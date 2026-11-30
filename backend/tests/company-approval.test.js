@@ -179,7 +179,7 @@ describe('Company approval (REQ-JOB-007)', { timeout: 120000 }, () => {
     }
   });
 
-  test('REQ-JOB-007 system admin approves then company can POST job to a chosen school', async () => {
+  test('REQ-JOB-007 system admin approves then company can POST global job', async () => {
     const loginSys = await jsonRequest('POST', '/api/auth/login', {
       body: { email: EMAIL_SYS, password: PASSWORD },
     });
@@ -206,11 +206,10 @@ describe('Company approval (REQ-JOB-007)', { timeout: 120000 }, () => {
         location: '전주',
         job_type: 'full-time',
         deadline: '2026-12-31',
-        school_id: schoolA.id,
       },
     });
     assert.equal(job.status, 201, JSON.stringify(job.data));
-    assert.equal(Number(job.data.job.school_id), Number(schoolA.id));
+    assert.equal(job.data.job.school_id, null);
   });
 
   test('REQ-JOB-007 reject then cannot post again', async () => {

@@ -8,6 +8,7 @@ const { isSystemAdmin, isStaffAdmin } = require('../lib/roles');
 const { sendError } = require('../lib/httpErrors');
 const { writeAudit, requestIp } = require('../modules/audit');
 const { APPROVAL_STATUSES, isCompanyActor, loadCompanyApproval } = require('../lib/companyApproval');
+const notify = require('../modules/notify');
 
 /** REQ-JOB-007 / REQ-NFR-003: unapproved companies cannot browse member directory. */
 async function assertCompanyApprovedForDirectory(res, user) {
@@ -759,6 +760,26 @@ router.patch('/:id/company-approval', auth, authorize('company_approval', 'write
       payload: { status, company_name: target.company_name, rejection_reason: reason },
       ip: requestIp(req),
     });
+
+    try {
+      const title = status === 'approved' ? '기업 승인 완료' : (status === 'rejected' ? '기업 승인 반려' : '기업 승인 상태 변경');
+      const message = status === 'approved'
+        ? '기업 계정이 승인되었습니다. 채용 공고를 등록할 수 있습니다.'
+        : (status === 'rejected'
+          ? `기업 승인이 반려되었습니다.${reason ? ` 사유: ${reason}` : ''}`
+          : '기업 승인 상태가 변경되었습니다.');
+      await notify.emit('COMPANY_APPROVAL', {
+        userId: targetId,
+        type: 'company',
+        title,
+        message,
+        link: 'company-profile.html',
+        schoolId: target.school_id || req.user.school_id || null,
+        payload: { status, rejection_reason: reason },
+      });
+    } catch (notifyErr) {
+      console.warn('Company approval notify failed:', notifyErr.message);
+    }
 
     res.json({
       message: status === 'approved' ? '기업이 승인되었습니다' : (status === 'rejected' ? '기업이 반려되었습니다' : '승인 상태가 변경되었습니다'),

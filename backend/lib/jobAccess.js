@@ -14,7 +14,8 @@ function sameSchool(user, schoolId) {
 }
 
 /**
- * Visibility: same-school only. Null-school jobs are NOT global.
+ * Visibility: school-scoped jobs → same school only.
+ * Null-school jobs are global for any authenticated user (기업 공고 전교 공개).
  * system_admin sees all. Company owners see their own posts.
  */
 function canSeeJob(user, job) {
@@ -22,7 +23,7 @@ function canSeeJob(user, job) {
   if (!user) return false;
   if (isSystemAdmin(user)) return true;
   if (Number(job.company_id) === Number(user.id)) return true;
-  if (job.school_id == null) return false;
+  if (job.school_id == null) return true;
   return sameSchool(user, job.school_id);
 }
 
@@ -35,8 +36,8 @@ function canManageJob(user, job) {
 }
 
 /**
- * List filter: never OR school_id IS NULL for school-scoped users.
- * Anonymous / no-school → empty (no global null-school exposure).
+ * List filter: school users see same-school OR global (school_id IS NULL) jobs.
+ * Anonymous → empty. Company users see own posts (+ same-school if bound).
  */
 function appendJobSchoolFilter(queryText, params, paramCount, user) {
   if (!user) {
@@ -54,16 +55,18 @@ function appendJobSchoolFilter(queryText, params, paramCount, user) {
       queryText += ` OR j.school_id = $${paramCount}`;
       params.push(user.school_id);
     }
-    queryText += ')';
+    queryText += ' OR j.school_id IS NULL)';
     return { queryText, paramCount };
   }
   if (user.school_id) {
     paramCount += 1;
-    queryText += ` AND j.school_id = $${paramCount}`;
+    queryText += ` AND (j.school_id = $${paramCount} OR j.school_id IS NULL)`;
     params.push(user.school_id);
     return { queryText, paramCount };
   }
-  return { queryText: `${queryText} AND 1=0`, paramCount };
+  // Authenticated but no school (e.g. unbound company already handled): show globals only
+  queryText += ' AND j.school_id IS NULL';
+  return { queryText, paramCount };
 }
 
 module.exports = {

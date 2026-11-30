@@ -45,17 +45,24 @@ function canAccessSession(req, session) {
   return false;
 }
 
-/** Same rule as POST: active teacher, same school as the session (REQ-IAM-009). */
+const COUNSELOR_TYPES = `('teacher','admin','system_admin','school_admin')`;
+
+/** Active counselor (teacher or admin with is_counselor), same school when scoped. */
 async function validateCounselorForSession(res, counselorId, schoolId) {
   const counselor = await query(
-    `SELECT id, school_id, name FROM users WHERE id = $1 AND user_type = 'teacher' AND is_active = true`,
+    `SELECT id, school_id, name FROM users
+     WHERE id = $1 AND is_active = true
+       AND user_type IN ${COUNSELOR_TYPES}
+       AND COALESCE(is_counselor, false) = true`,
     [counselorId]
   );
   if (!counselor.rows.length) {
     sendError(res, 404, 'NOT_FOUND', '상담교사를 찾을 수 없습니다');
     return false;
   }
-  if (schoolId != null && Number(counselor.rows[0].school_id) !== Number(schoolId)) {
+  // system/admin counselors may have null school — allow same-school students only when counselor has school
+  if (schoolId != null && counselor.rows[0].school_id != null
+      && Number(counselor.rows[0].school_id) !== Number(schoolId)) {
     forbidCrossSchool(res);
     return false;
   }
@@ -81,17 +88,19 @@ router.get('/teachers', auth, schoolScope, async (req, res) => {
 
     const params = [];
     let sql = `
-      SELECT id, name, email, ${schoolNameSel}, school_id
+      SELECT id, name, email, ${schoolNameSel}, school_id, user_type
       FROM users
-      WHERE user_type = 'teacher' AND is_active = true
+      WHERE is_active = true
         AND COALESCE(is_counselor, false) = true
+        AND user_type IN ${COUNSELOR_TYPES}
     `;
     if (!isSystemAdmin(req.user)) {
       if (!req.user.school_id) {
         return res.json({ teachers: [] });
       }
       params.push(req.user.school_id);
-      sql += ` AND school_id = $1`;
+      // 같은 학교 상담자 + 학교 없는 시스템 관리자 상담자
+      sql += ` AND (school_id = $1 OR (school_id IS NULL AND user_type IN ('admin','system_admin')))`;
     }
     sql += ' ORDER BY name';
     const result = await query(sql, params);
@@ -111,13 +120,15 @@ router.get('/available-slots', auth, schoolScope, async (req, res) => {
     }
 
     const counselorParams = [];
-    let counselorSql = `SELECT id, name FROM users WHERE user_type = 'teacher' AND is_active = true`;
+    let counselorSql = `SELECT id, name FROM users
+      WHERE is_active = true AND COALESCE(is_counselor, false) = true
+        AND user_type IN ${COUNSELOR_TYPES}`;
     if (!isSystemAdmin(req.user)) {
       if (!req.user.school_id) {
         return res.json({ date, counselors: [], slots: [], bookedSessions: [] });
       }
       counselorParams.push(req.user.school_id);
-      counselorSql += ' AND school_id = $1';
+      counselorSql += ` AND (school_id = $1 OR (school_id IS NULL AND user_type IN ('admin','system_admin')))`;
     }
     const counselors = await query(counselorSql, counselorParams);
 
@@ -216,7 +227,10 @@ router.post('/', auth, async (req, res) => {
 
     if (counselor_id) {
       const counselor = await query(
-        `SELECT id, school_id, name FROM users WHERE id = $1 AND user_type = 'teacher' AND is_active = true`,
+        `SELECT id, school_id, name FROM users
+         WHERE id = $1 AND is_active = true
+           AND user_type IN ${COUNSELOR_TYPES}
+           AND COALESCE(is_counselor, false) = true`,
         [counselor_id]
       );
       if (!counselor.rows.length) {

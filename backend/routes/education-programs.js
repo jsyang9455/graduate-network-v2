@@ -9,6 +9,7 @@ const {
   appendSchoolColumnFilter,
   denySchoolResourceAccess,
 } = require('../lib/schoolResourceAccess');
+const notify = require('../modules/notify');
 
 // 테이블 자동 생성 (AWS DB 호환)
 async function ensureTable() {
@@ -176,6 +177,21 @@ router.post('/:id/apply', auth, checkRole('student', 'graduate'), async (req, re
         applicant_name, applicant_phone, applicant_email, message,
       ]
     );
+    if (program.created_by) {
+      try {
+        await notify.emit('EDU_APPLICATION_RECEIVED', {
+          userId: program.created_by,
+          type: 'education',
+          title: '교육프로그램 신청',
+          message: `「${program.title}」에 ${applicant_name}님이 신청했습니다.`,
+          link: 'education-programs.html',
+          schoolId: program.school_id || req.user.school_id || null,
+          payload: { application_id: result.rows[0].id, program_id: program.id },
+        });
+      } catch (notifyErr) {
+        console.warn('Education apply notify failed:', notifyErr.message);
+      }
+    }
     res.status(201).json({ message: '신청이 완료되었습니다.', application: result.rows[0] });
   } catch (err) {
     if (err.code === '23505') {
@@ -211,6 +227,20 @@ router.patch('/applications/:appId', auth, checkRole('admin', 'teacher', 'school
        WHERE id = $2 RETURNING *`,
       [status, req.params.appId]
     );
+    const statusLabel = { pending: '대기', approved: '승인', rejected: '거절', cancelled: '취소' }[status] || status;
+    try {
+      await notify.emit('EDU_APPLICATION_STATUS', {
+        userId: row.user_id,
+        type: 'education',
+        title: '교육프로그램 신청 상태 변경',
+        message: `「${row.title}」 신청이 「${statusLabel}」 상태로 변경되었습니다.`,
+        link: 'education-programs.html',
+        schoolId: row.program_school_id || row.school_id || null,
+        payload: { application_id: row.id, status },
+      });
+    } catch (notifyErr) {
+      console.warn('Education status notify failed:', notifyErr.message);
+    }
     res.json({ application: updated.rows[0] });
   } catch (err) {
     console.error('Patch education application error:', err);

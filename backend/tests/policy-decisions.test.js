@@ -212,31 +212,31 @@ describe('Policy decisions (Q1–Q7)', { timeout: 120000 }, () => {
     assert.equal(r.status, 400, JSON.stringify(r.data));
   });
 
-  test('jobs with school_id NULL are not listed for school users', async () => {
+  test('jobs with school_id NULL are listed for school users (global company jobs)', async () => {
     const list = await jsonRequest('GET', '/api/jobs?limit=100', { token: studentToken });
     assert.equal(list.status, 200, JSON.stringify(list.data));
     const ids = (list.data.jobs || []).map((j) => Number(j.id));
-    assert.ok(!ids.includes(Number(nullJobId)), 'null-school job must not appear');
+    assert.ok(ids.includes(Number(nullJobId)), 'null-school job must appear for school users');
     assert.ok(ids.includes(Number(schoolJobId)), 'same-school job should appear');
 
     const unit = appendJobSchoolFilter('SELECT * FROM jobs j WHERE 1=1', [], 0, {
       user_type: 'student',
       school_id: schoolA.id,
     });
-    assert.ok(!unit.queryText.includes('IS NULL'));
+    assert.ok(unit.queryText.includes('IS NULL'));
     assert.equal(canSeeJob({ user_type: 'student', school_id: schoolA.id }, {
       id: nullJobId, school_id: null, company_id: 0,
-    }), false);
+    }), true);
   });
 
-  test('system_admin can list null-school jobs; student cannot GET detail', async () => {
+  test('system_admin and student can GET null-school job detail', async () => {
     const sysList = await jsonRequest('GET', '/api/jobs?limit=100', { token: sysToken });
     assert.equal(sysList.status, 200);
     const ids = (sysList.data.jobs || []).map((j) => Number(j.id));
     assert.ok(ids.includes(Number(nullJobId)));
 
     const detail = await jsonRequest('GET', `/api/jobs/${nullJobId}`, { token: studentToken });
-    assert.ok([403, 404].includes(detail.status), `expected hide, got ${detail.status}`);
+    assert.equal(detail.status, 200, JSON.stringify(detail.data));
   });
 
   test('company_approval permission is configurable; teacher denied until granted', async () => {

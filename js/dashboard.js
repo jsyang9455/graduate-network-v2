@@ -133,16 +133,16 @@ function showTeacherDashboard() {
             statCards[3].querySelector('.stat-info p').textContent = '수료 완료 학생';
         }
         
-        // 내 채용공고 섹션: 헤더 변경 + 버튼 변경
+        // 내 교육프로그램 섹션
         const jobPostingsSection = document.getElementById('jobPostingsList')?.closest('.dashboard-section');
         if (jobPostingsSection) {
             jobPostingsSection.style.display = 'block';
             const h2 = jobPostingsSection.querySelector('.section-header h2');
-            if (h2) h2.textContent = '내 채용공고';
+            if (h2) h2.textContent = '내 교육프로그램';
             const createBtn = jobPostingsSection.querySelector('#createJobBtn');
             if (createBtn) {
-                createBtn.textContent = '채용공고 등록';
-                createBtn.onclick = () => window.location.href = 'job-create.html';
+                createBtn.textContent = '교육프로그램 등록';
+                createBtn.onclick = () => window.location.href = 'education-programs.html';
             }
         }
 
@@ -168,19 +168,67 @@ function showTeacherDashboard() {
         if (newsSection) newsSection.style.display = 'none';
     }
 
-    // 교사 전용 통계 데이터 로드
+    // 교사 전용 통계·목록
     loadTeacherDashboardStats();
-    loadJobPostings();  // 교사 등록 채용공고 (API에서 로드)
+    loadTeacherMyPrograms();
+    loadTeacherInboxMessages();
     loadTeacherCounseledStudents();
     loadTeacherCounselingRequests();
     loadEducationProgramsForCompany();
     loadTeacherCounselingJournal();
+    loadInAppNotifications();
 
     // 상담일지 섹션 표시
     const journalSection = document.getElementById('journalSection');
     if (journalSection) journalSection.style.display = '';
 
     setupCompanyEventListeners();
+}
+
+/** 교사/상담교사: 받은 메시지 (상담·대시보드에서 확인) */
+async function loadTeacherInboxMessages() {
+    const container = document.getElementById('teacherInboxList')
+        || document.getElementById('recentNewsCompany');
+    if (!container) return;
+    const section = container.closest('.dashboard-section');
+    if (section) {
+        section.style.display = 'block';
+        const h2 = section.querySelector('.section-header h2');
+        if (h2) h2.textContent = '받은 메시지';
+        const link = section.querySelector('.section-link');
+        if (link) {
+            link.textContent = '상담 페이지';
+            link.href = 'counseling.html';
+        }
+    }
+    try {
+        const data = await api.get('/messages/inbox');
+        const messages = data.messages || [];
+        if (!messages.length) {
+            container.innerHTML = '<p style="text-align:center;color:#6b7280;padding:1.5rem;">받은 메시지가 없습니다.</p>';
+            return;
+        }
+        container.innerHTML = messages.slice(0, 10).map((m) => `
+            <div class="news-item" data-msg-id="${m.id}">
+                <h4>${escapeHtmlDash(m.from_user_name || '학생')}</h4>
+                <p>${escapeHtmlDash(m.message || '')}</p>
+                <span style="font-size:0.8rem;color:#6b7280;">${formatLocalDateTime(m.sent_at)}${m.is_read ? '' : ' · 새 메시지'}</span>
+            </div>
+        `).join('');
+        messages.filter((m) => !m.is_read).slice(0, 10).forEach((m) => {
+            api.put(`/messages/${m.id}/read`).catch(() => {});
+        });
+    } catch (err) {
+        container.innerHTML = '<p style="text-align:center;color:#ef4444;padding:1.5rem;">메시지를 불러올 수 없습니다.</p>';
+    }
+}
+
+function escapeHtmlDash(str) {
+    return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
 }
 
 function showAdminDashboard() {
@@ -512,7 +560,35 @@ function showCompanyDashboard() {
     loadCompanyStats();
     loadCompanyJobPostings();
     loadRecentApplicants();
+    loadInAppNotificationsForCompany();
     setupCompanyEventListeners();
+}
+
+async function loadInAppNotificationsForCompany() {
+    const el = document.getElementById('recentNewsCompany') || document.getElementById('inAppNotifications');
+    if (!el) return;
+    const section = el.closest('.dashboard-section');
+    if (section) {
+        const h2 = section.querySelector('.section-header h2');
+        if (h2) h2.textContent = '알림';
+    }
+    try {
+        const data = await api.notifications.list();
+        const items = data.notifications || [];
+        if (!items.length) {
+            el.innerHTML = '<p style="text-align: center; color: #6b7280; padding: 1.5rem;">새 알림이 없습니다.</p>';
+            return;
+        }
+        el.innerHTML = items.slice(0, 8).map((n) => `
+            <div class="news-item" ${n.link ? `style="cursor:pointer;" onclick="location.href='${n.link}'"` : ''}>
+                <h4>${n.title || '알림'}</h4>
+                <p>${n.message || ''}</p>
+                <span style="font-size:0.8rem;color:#6b7280;">${formatLocalDateTime(n.created_at)}${n.is_read ? '' : ' · 새 알림'}</span>
+            </div>
+        `).join('');
+    } catch (e) {
+        el.innerHTML = '<p style="text-align: center; color: #6b7280; padding: 1.5rem;">알림을 불러오지 못했습니다.</p>';
+    }
 }
 
 async function loadCompanyApprovalBanner() {

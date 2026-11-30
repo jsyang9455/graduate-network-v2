@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const { query } = require('../config/database');
 const { auth } = require('../middleware/auth');
+const notify = require('../modules/notify');
 
 // 테이블 자동 생성 (AWS DB 호환)
 async function ensureTable() {
@@ -28,18 +29,43 @@ ensureTable().catch(err => console.error('messages 테이블 생성 실패:', er
 router.post('/', auth, async (req, res) => {
   try {
     const { to_user_id, message } = req.body;
-    if (!to_user_id || !message || !message.trim()) {
+    const toUserId = parseInt(to_user_id, 10);
+    if (!toUserId || !message || !message.trim()) {
       return res.status(400).json({ error: '받는 사람과 메시지 내용은 필수입니다.' });
     }
-    if (String(to_user_id) === String(req.user.id)) {
+    if (Number(toUserId) === Number(req.user.id)) {
       return res.status(400).json({ error: '자신에게는 메시지를 보낼 수 없습니다.' });
+    }
+
+    const recipient = await query(
+      `SELECT id, name, school_id FROM users WHERE id = $1 AND is_active = true`,
+      [toUserId]
+    );
+    if (!recipient.rows.length) {
+      return res.status(404).json({ error: '받는 사람을 찾을 수 없습니다.', code: 'NOT_FOUND' });
     }
 
     const result = await query(
       `INSERT INTO messages (from_user_id, to_user_id, message)
        VALUES ($1, $2, $3) RETURNING *`,
-      [req.user.id, to_user_id, message.trim()]
+      [req.user.id, toUserId, message.trim()]
     );
+
+    const preview = message.trim().length > 80 ? `${message.trim().slice(0, 80)}…` : message.trim();
+    try {
+      await notify.emit('MSG_RECEIVED', {
+        userId: toUserId,
+        type: 'message',
+        title: '새 메시지가 도착했습니다',
+        message: `${req.user.name || '사용자'}: ${preview}`,
+        link: 'dashboard.html',
+        schoolId: recipient.rows[0].school_id || req.user.school_id || null,
+        payload: { from_user_id: req.user.id, message_id: result.rows[0].id },
+      });
+    } catch (notifyErr) {
+      console.warn('Message notify failed:', notifyErr.message);
+    }
+
     res.status(201).json({ message: result.rows[0] });
   } catch (err) {
     console.error('Send message error:', err);

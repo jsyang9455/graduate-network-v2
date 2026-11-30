@@ -117,7 +117,7 @@ roles *──* menus          (role_menu_permissions)
 - **기본:** 업무 테이블 `school_id NOT NULL` + 인덱스 `(school_id, id)`.
 - **예외:** `system_admin` 전역 설정, 워크넷 원본(전역 수집 후 학교 필터), 기업 회원이 여러 학교에 공고를 여는 경우 `job_school_targets` M:N.
 - **상담:** `school_id` + `teacher_id` 이중 통제.
-- **기업:** `company` 역할은 `users.school_id`(협력/게시 학교)로 범위. `company_profiles.approval_status≠approved`이면 공고 생성·수정 불가(REQ-JOB-007). 승인은 `company_approval` 권한 + 동일 `school_id`(기본 school_admin/system_admin; 설정 가능). null-school 기업·공고는 전역 공개하지 않음.
+- **기업:** 가입 시 `users.school_id` null. `company_profiles.approval_status≠approved`이면 공고 생성·수정 불가(REQ-JOB-007). 승인은 `company_approval` 권한(학교 없는 기업은 system_admin). **기업 공고 `jobs.school_id` null = 전역**(로그인 학교 사용자 열람). 교사·학교관리자 공고는 학교 범위 유지.
 
 ## 5. 마이그레이션 전략
 

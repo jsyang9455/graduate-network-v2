@@ -1,8 +1,25 @@
 # STATUS — jjobb_v2 (living)
 
-최종 갱신: 2026-11-27  
-현재 단계: **Sprint 7+ / 학교 테넌트 UX·브랜딩 + DX 데모 시드**  
-전체 P0 구현: **약 72%** (Wave 1–Sprint 6 + Sprint 7 + 기업 승인 + 정책 Q1–Q7 + **STB**. **워크넷·알림톡 실연동 0%** — 게이트 `unknown`)
+최종 갱신: 2026-11-30  
+현재 단계: **Sprint 7+ / UX 일괄(로고·전역공고·상담메시지·알림·교육카테고리)**  
+전체 P0 구현: **약 73%** (Wave 1–Sprint 6 + Sprint 7 + 기업 승인 + 정책 Q1–Q7 + **STB** + 2026-11-30 UX. **워크넷·알림톡 실연동 0%** — 게이트 `unknown`)
+
+## Active work order (2026-11-30 UX batch) — **done / QA Go**
+
+- **로고→홈 / 기업 공고 전역 / 관리자 상담교사 / 메시지 수신함 / 교사 내 교육프로그램 / 인앱 알림 벨 / 교육 카테고리 8종**
+- REQ: REQ-PLT-002, REQ-JOB-007, REQ-IAM-008/009, REQ-JOB-004, REQ-MSG (인앱), REQ-CNS
+- 구현: `jobAccess` null=전역, messages→`MSG_RECEIVED`, counseling 메시지 탭 API 로드, 헤더 알림 벨, admin `is_counselor`, 교사 대시보드 교육프로그램
+- QA: API+브라우저 1–7 **Pass**, `npm test` **145/145** (ux-batch-2026-11-30 5건 포함)
+- 게이트: 워크넷·알림톡 **미변경** (`NOT_CONFIGURED`)
+
+```
+Handoff: frontend/backend/api → qa → done
+REQ: REQ-PLT-002, REQ-JOB-007, REQ-IAM-008/009, REQ-MSG, REQ-CNS
+Need: AWS deploy 시 프론트 정적+API 동일 출처 확인
+Done: UX batch 2026-11-30 구현·테스트·문서
+```
+
+- **QA 수용 (2026-11-30):** 항목 1–7 **Pass** · `npm test` **145/145** · 브라우저(8080)+API(5050) 검증 · **Go** for commit. 로컬 브라우저 API는 `jjobb_api_base=http://localhost:5050/api` 필요(기본 :5000)
 
 ## Active work order (2026-09-16)
 
@@ -93,7 +110,7 @@ Architect가 확인 후 `ready` / `blocked`로 바꾼다. **게이트 전 실연
 
 | 스트림 | Owner | % | 메모 |
 |--------|-------|---|------|
-| 멀티스쿨 스키마/가드 | backend | 98 | 020 logo + primary_admin; null-school 공고 비노출 |
+| 멀티스쿨 스키마/가드 | backend | 98 | 020 logo + primary_admin; 기업 null-school 공고=전역 |
 | IAM API·OpenAPI | api | 97 | roles permissions + company_approval + PW8 |
 | 권한 메뉴·schools UI | frontend | 99 | STB + **menu line SVG icons** (data-icon); RBAC attrs unchanged |
 | 이력서 PDF | backend/frontend | 90 | |
@@ -163,7 +180,7 @@ Architect가 확인 후 `ready` / `blocked`로 바꾼다. **게이트 전 실연
 | 재학생 졸업년도 | 예정 필수 | register API+UI |
 | 비밀번호 | 최소 8자 | auth register/change-password |
 | 레거시 null school | 전주공고 자동 바인딩 **금지** | 018 개정 + 019 |
-| null-school 공고 | 전역 노출 **금지** | `jobAccess` |
+| null-school 공고 | 기업 전역 공고로 **로그인 사용자 노출** (2026-11-30) | `jobAccess` |
 | v1 `admin` 표기 | 시스템 관리자 | `js/role-labels.js` + badges |
 
 ```

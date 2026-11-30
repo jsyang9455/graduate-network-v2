@@ -425,29 +425,12 @@ function setupJobApplications() {
     // applyJob 함수가 직접 처리
 }
 
-async function setupTargetSchoolSelect() {
-    const group = document.getElementById('targetSchoolGroup');
-    const select = document.getElementById('targetSchool');
-    if (!group || !select) return;
-    const user = await auth.whenUserLoaded();
-    if (!user || !['company', 'admin'].includes(user.user_type)) return;
-    group.style.display = '';
-    select.required = true;
-    try {
-        const data = await api.schools.list();
-        (data.schools || []).forEach((school) => {
-            select.add(new Option(school.name, school.id));
-        });
-        if (user.school_id) select.value = String(user.school_id);
-    } catch (err) {
-        console.error('학교 목록 로드 실패:', err);
-    }
-}
-
 function setupJobCreateForm() {
     const form = document.getElementById('jobCreateForm');
     if (!form) return;
-    setupTargetSchoolSelect();
+    // 기업 공고는 전교 공개 — 게시 대상 학교 UI 제거
+    const targetGroup = document.getElementById('targetSchoolGroup');
+    if (targetGroup) targetGroup.style.display = 'none';
 
     form.addEventListener('submit', async function(e) {
         e.preventDefault();
@@ -474,14 +457,6 @@ function setupJobCreateForm() {
             headcount:        parseInt(document.getElementById('headcount')?.value) || 1,
             deadline:         document.getElementById('deadline')?.value     || null,
         };
-        const targetSchool = document.getElementById('targetSchool');
-        if (targetSchool && targetSchool.required) {
-            if (!targetSchool.value) {
-                alert('게시 대상 학교를 선택해주세요.');
-                return;
-            }
-            payload.school_id = parseInt(targetSchool.value, 10);
-        }
 
         try {
             await api.post('/jobs', payload);

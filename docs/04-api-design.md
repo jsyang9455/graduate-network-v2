@@ -46,7 +46,7 @@
 
 | Method | Path | v2 |
 |--------|------|----|
-| GET | `/` | `source=internal\|worknet\|all`, **동일 `school_id`만** (null-school 공고 전역 노출 금지). system_admin은 전체 |
+| GET | `/` | `source=internal\|worknet\|all`, 동일 `school_id` **또는** `school_id IS NULL`(기업 전역 공고). 비로그인 비노출. system_admin은 전체 |
 | POST | `/` | 가드 | 기업(`user_type=company`)은 `company_profiles.approval_status=approved` 필수. 아니면 **403 `COMPANY_NOT_APPROVED`**. 교사/school_admin/system_admin 대행 등록은 승인 검사 생략 |
 | GET/PUT/DELETE | `/:id` | 가드 | 미승인 기업의 PUT/DELETE도 `COMPANY_NOT_APPROVED` |
 | POST | `/:id/apply` | `resume_id` 수용 (소유 이력서만). 없으면 대표 이력서 자동 첨부. 중복 지원 → **409 `CONFLICT`** (`error: 'Already applied to this job'`, 2026-11-09 D13: 400→409) |
@@ -191,8 +191,9 @@
 - Sprint 4 구현: `GET /api/recommendations/me`, `POST /api/recommendations/recompute`, `POST /api/recommendations/feedback`; `GET/POST /api/field-trips`, `GET/PUT /api/field-trips/:id`, `POST /api/field-trips/:id/apply`, `PATCH /api/field-trips/applications/:id`, `GET /api/field-trips/:id/roster`, `PATCH /api/field-trips/:id/attendance`; networking mentors/connect schoolScope. 워크넷·알림톡 실연동 없음.
 - Sprint 5 구현: `GET /api/posts/categories`, `GET /api/posts?sort=popular`, scrap/report/blind, `GET/PUT /api/users/company-profile`. 워크넷·알림톡 실연동 없음.
 - Sprint 6 구현: `GET /api/recommendations/associated` (REC-002), `POST/DELETE /api/jobs/:id/scrap`, posts `tags`/`file_ids` + `?tag=`, `POST /api/files`, `GET/PUT /api/field-trips/:id/report`, `GET /api/worknet/status` 스텁. 워크넷·알림톡 실연동 없음.
-- 기업 승인(REQ-JOB-007): register → `company_profiles.approval_status=pending`; `GET /api/users/companies`, `PATCH /api/users/:id/company-approval` (`company_approval` 메뉴); `POST /api/jobs` 미승인 시 `COMPANY_NOT_APPROVED`. null `jobs.school_id`는 목록·상세에서 학교 사용자에게 비노출(system_admin·소유 기업만). 레거시 null-school 기업은 전주공고 자동 바인딩하지 않음(마이그레이션 018 개정 + 019).
-- 기업 가입·공고 (2026-11-27 정책 변경, REQ-IAM-006·REQ-JOB-007·REQ-PLT-002): 기업은 가입 시 **학교 없음**(`school_id`·`school_name` 보내도 무시하고 null). **`biz_no` 필수**(숫자 10자리 + 국세청 검증번호, 아니면 400) — 별도 비밀번호 없이 `biz_no` 숫자가 비밀번호(요청의 `password`는 무시). 로그인은 `123-45-67890`/`1234567890` 둘 다 허용. 학교 없는 기업의 승인 목록·승인은 **system_admin만**(school_admin 목록에 안 보이고 PATCH 403). `POST /api/jobs`: 기업·system_admin은 body `school_id`로 **게시 대상 학교** 지정(활성 학교만, 없으면 400). 학교 없는 기업이 `school_id`를 빠뜨리면 400 `게시 대상 학교를 선택해주세요`. `GET /api/users/companies` 응답에 `biz_no` 포함.
+- 기업 승인(REQ-JOB-007): register → `company_profiles.approval_status=pending`; `GET /api/users/companies`, `PATCH /api/users/:id/company-approval` (`company_approval` 메뉴); `POST /api/jobs` 미승인 시 `COMPANY_NOT_APPROVED`. **기업 공고 `school_id` null = 전역** — 로그인 학교 사용자 목록·상세에 노출. 레거시 null-school 기업은 전주공고 자동 바인딩하지 않음(마이그레이션 018 개정 + 019).
+- 기업 가입·공고 (2026-11-27 + 2026-11-30, REQ-IAM-006·REQ-JOB-007·REQ-PLT-002): 기업은 가입 시 **학교 없음**. **`biz_no` 필수**(10자리 검증번호). 학교 없는 기업 승인은 **system_admin만**. `POST /api/jobs`: 기업·system_admin은 `school_id` 생략 시 **전역 공고**(null). 선택적으로 학교 지정 가능. 교사·school_admin은 자기 학교 필수. `GET /api/users/companies` 응답에 `biz_no` 포함.
+- 상담교사 (2026-11-30): `is_counselor`는 teacher·admin·system_admin·school_admin에 지정 가능. `GET /counseling/teachers`·예약 검증에 포함. 메시지 `POST /messages` 시 수신자 인앱 알림(`MSG_RECEIVED`).
 
 ## 5. OpenAPI
 

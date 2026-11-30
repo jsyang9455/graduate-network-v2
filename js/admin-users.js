@@ -37,12 +37,13 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     });
 
-    // 회원 유형 변경 시 상담교사 섹션 표시/숨김
+    // 회원 유형 변경 시 상담교사 섹션 표시/숨김 (교사·관리자)
     document.getElementById('editUserType')?.addEventListener('change', function() {
         const counselorSection = document.getElementById('counselorSection');
         if (counselorSection) {
-            counselorSection.style.display = this.value === 'teacher' ? 'block' : 'none';
-            if (this.value !== 'teacher') {
+            const canCounsel = ['teacher', 'admin', 'system_admin', 'school_admin'].includes(this.value);
+            counselorSection.style.display = canCounsel ? 'block' : 'none';
+            if (!canCounsel) {
                 const cb = document.getElementById('editUserIsCounselor');
                 if (cb) cb.checked = false;
             }
@@ -141,8 +142,9 @@ function displayUsers(userList) {
         const phone = user.phone || '-';
         const schoolName = user.school_name || user.current_company || '-';
         const major = user.major || '-';
-        // 상담교사 배지 (교사 유형 + is_counselor = true 일 때)
-        const counselorBadge = (user.user_type === 'teacher' && user.is_counselor)
+        // 상담교사 배지 (교사·관리자 + is_counselor)
+        const counselorTypes = ['teacher', 'admin', 'system_admin', 'school_admin'];
+        const counselorBadge = (counselorTypes.includes(user.user_type) && user.is_counselor)
             ? ' <span style="background:#dcfce7;color:#166534;font-size:0.72rem;padding:1px 6px;border-radius:10px;font-weight:600;">상담교사</span>'
             : '';
         const displayTypeLabel = `<span class="badge badge-${badgeKey}">${userTypeLabel}</span>${counselorBadge}`;
@@ -208,12 +210,13 @@ function editUser(userId) {
     document.getElementById('editUserGradYear').value = user.graduation_year || '';
     document.getElementById('editUserDesiredJob').value = user.desired_job || '';
 
-    // 상담교사 체크박스 설정 (교사 유형일 때만 표시)
+    // 상담교사 체크박스 (교사·관리자)
     const counselorSection = document.getElementById('counselorSection');
     const isCounselorCheck = document.getElementById('editUserIsCounselor');
     if (counselorSection && isCounselorCheck) {
         isCounselorCheck.checked = user.is_counselor === true;
-        counselorSection.style.display = user.user_type === 'teacher' ? 'block' : 'none';
+        const canCounsel = ['teacher', 'admin', 'system_admin', 'school_admin'].includes(user.user_type);
+        counselorSection.style.display = canCounsel ? 'block' : 'none';
     }
 
     document.getElementById('editUserModal').style.display = 'block';
@@ -251,8 +254,8 @@ async function saveUser(event) {
         desired_job:     document.getElementById('editUserDesiredJob').value,
     };
 
-    // 교사 유형인 경우만 is_counselor 포함
-    if (userType === 'teacher') {
+    // 교사·관리자는 상담교사 지정 가능
+    if (['teacher', 'admin', 'system_admin', 'school_admin'].includes(userType)) {
         payload.is_counselor = document.getElementById('editUserIsCounselor')?.checked === true;
     } else {
         payload.is_counselor = false;

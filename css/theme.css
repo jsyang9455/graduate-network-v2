@@ -2081,3 +2081,124 @@ footer {
         padding: 1rem 0.25rem;
     }
 }
+
+/* ---------- Header in-app notifications ---------- */
+.header-notify-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+    margin-right: 0.5rem;
+}
+
+.header-notify-btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border: 1px solid var(--border-color, #e5e7eb);
+    border-radius: 10px;
+    background: #fff;
+    cursor: pointer;
+    padding: 0;
+}
+
+.header-notify-btn:hover {
+    border-color: var(--primary-color, #03c75a);
+}
+
+.header-notify-icon {
+    font-size: 1.05rem;
+    line-height: 1;
+}
+
+.header-notify-badge {
+    position: absolute;
+    top: -4px;
+    right: -4px;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    border-radius: 999px;
+    background: #ef4444;
+    color: #fff;
+    font-size: 0.68rem;
+    font-weight: 700;
+    line-height: 18px;
+    text-align: center;
+}
+
+.header-notify-panel {
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    width: min(360px, 92vw);
+    max-height: 420px;
+    overflow: auto;
+    background: #fff;
+    border: 1px solid var(--border-color, #e5e7eb);
+    border-radius: 12px;
+    box-shadow: 0 12px 32px rgba(15, 23, 42, 0.12);
+    z-index: 1200;
+}
+
+.header-notify-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid var(--border-color, #e5e7eb);
+}
+
+.header-notify-readall {
+    border: 0;
+    background: transparent;
+    color: var(--primary-color, #03c75a);
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.header-notify-list {
+    padding: 0.35rem;
+}
+
+.header-notify-item {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    width: 100%;
+    text-align: left;
+    border: 0;
+    background: transparent;
+    border-radius: 8px;
+    padding: 0.7rem 0.75rem;
+    cursor: pointer;
+}
+
+.header-notify-item:hover {
+    background: #f8fafc;
+}
+
+.header-notify-item.is-unread {
+    background: #f0fdf4;
+}
+
+.header-notify-item strong {
+    font-size: 0.875rem;
+}
+
+.header-notify-item span {
+    font-size: 0.8rem;
+    color: #6b7280;
+    line-height: 1.35;
+}
+
+.header-notify-empty {
+    margin: 0;
+    padding: 1.25rem;
+    text-align: center;
+    color: #6b7280;
+    font-size: 0.875rem;
+}

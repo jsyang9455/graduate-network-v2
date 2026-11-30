@@ -1,3 +1,11 @@
+function isCounselorPersona(user) {
+    if (!user) return false;
+    if (user.is_counselor) {
+        return ['teacher', 'admin', 'system_admin', 'school_admin'].includes(user.user_type);
+    }
+    return false;
+}
+
 // Counseling page functionality
 document.addEventListener('DOMContentLoaded', async function() {
     // Hide student-only menus for company users and redirect
@@ -8,7 +16,7 @@ document.addEventListener('DOMContentLoaded', async function() {
         return;
     }
 
-    // 교사 계정이지만 상담교사로 지정되지 않은 경우 차단
+    // 교사인데 상담교사 미지정 → 차단 (관리자 상담교사는 허용)
     if (user && user.user_type === 'teacher' && !user.is_counselor) {
         alert('상담교사로 지정된 교사만 진로 상담 서비스를 이용할 수 있습니다.\n관리자에게 상담교사 권한을 요청하세요.');
         window.location.href = 'dashboard.html';
@@ -33,8 +41,7 @@ document.addEventListener('DOMContentLoaded', async function() {
     }
     
     // Show/hide tabs based on user type
-    if (user && user.user_type === 'teacher') {
-        // Hide career menu for teacher
+    if (user && isCounselorPersona(user)) {
         const careerMenu = document.getElementById('careerMenu');
         if (careerMenu) careerMenu.style.display = 'none';
         
@@ -44,11 +51,11 @@ document.addEventListener('DOMContentLoaded', async function() {
         document.getElementById('requests-tab').style.display = 'block';
         document.getElementById('pageSubtitle').textContent = '학생들의 상담 요청을 관리하고 응답하세요';
         
-        // Load counseling requests for teacher
         loadTeacherCounselingRequests();
+        loadCounselingMessages();
     } else {
-        // Load student's counseling requests
         loadMyCounselingRequests();
+        loadCounselingMessages();
     }
 });
 
@@ -71,8 +78,69 @@ function setupTabNavigation() {
             if (targetTab) {
                 targetTab.style.display = 'block';
             }
+            if (tabName === 'message') {
+                loadCounselingMessages();
+            }
         });
     });
+}
+
+function escapeCounselHtml(str) {
+    return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+}
+
+async function loadCounselingMessages() {
+    const container = document.getElementById('messageList');
+    if (!container) return;
+    container.innerHTML = '<p style="text-align:center;color:#6b7280;padding:2rem;">불러오는 중...</p>';
+    try {
+        const [inbox, sent] = await Promise.all([
+            api.get('/messages/inbox'),
+            api.get('/messages/sent'),
+        ]);
+        const received = inbox.messages || [];
+        const outgoing = sent.messages || [];
+        if (!received.length && !outgoing.length) {
+            container.innerHTML = '<p style="text-align: center; color: #6b7280; padding: 2rem;">메시지가 없습니다.</p>';
+            return;
+        }
+        const blocks = [];
+        if (received.length) {
+            blocks.push('<h3 style="margin:0 0 0.75rem;font-size:1rem;">받은 메시지</h3>');
+            blocks.push(received.map((m) => `
+                <div class="request-card" style="margin-bottom:0.75rem;">
+                    <div class="request-header">
+                        <div><h3>${escapeCounselHtml(m.from_user_name || '사용자')}</h3>
+                        ${m.is_read ? '' : '<span class="request-status status-pending">새 메시지</span>'}</div>
+                        <div class="request-date">${m.sent_at ? new Date(m.sent_at).toLocaleString('ko-KR') : ''}</div>
+                    </div>
+                    <div class="request-body"><p>${escapeCounselHtml(m.message)}</p></div>
+                </div>
+            `).join(''));
+            received.filter((m) => !m.is_read).forEach((m) => {
+                api.put(`/messages/${m.id}/read`).catch(() => {});
+            });
+        }
+        if (outgoing.length) {
+            blocks.push('<h3 style="margin:1.25rem 0 0.75rem;font-size:1rem;">보낸 메시지</h3>');
+            blocks.push(outgoing.map((m) => `
+                <div class="request-card" style="margin-bottom:0.75rem;opacity:0.92;">
+                    <div class="request-header">
+                        <div><h3>→ ${escapeCounselHtml(m.to_user_name || '사용자')}</h3></div>
+                        <div class="request-date">${m.sent_at ? new Date(m.sent_at).toLocaleString('ko-KR') : ''}</div>
+                    </div>
+                    <div class="request-body"><p>${escapeCounselHtml(m.message)}</p></div>
+                </div>
+            `).join(''));
+        }
+        container.innerHTML = blocks.join('');
+    } catch (err) {
+        container.innerHTML = `<p style="text-align:center;color:#e74c3c;padding:2rem;">메시지를 불러오지 못했습니다: ${escapeCounselHtml(err.message)}</p>`;
+    }
 }
 
 async function loadTeachers() {
@@ -285,7 +353,7 @@ function setupHistoryActions() {
 // Load teacher's counseling requests
 async function loadTeacherCounselingRequests() {
     const user = auth.getCurrentUser();
-    if (!user || user.user_type !== 'teacher') return;
+    if (!user || !isCounselorPersona(user)) return;
 
     const container = document.getElementById('counselingRequestsList');
     if (!container) return;
@@ -371,7 +439,7 @@ async function rejectCounselingRequest(sessionId, studentName) {
 // Load student's counseling requests
 async function loadMyCounselingRequests() {
     const user = auth.getCurrentUser();
-    if (!user || user.user_type === 'teacher') return;
+    if (!user || isCounselorPersona(user)) return;
 
     const container = document.getElementById('myCounselingList');
     if (!container) return;

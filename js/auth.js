@@ -556,11 +556,132 @@ function ensureBrandSlogan() {
     label.hidden = false;
 }
 
+/** 헤더 JJOBB 로고 클릭 → 홈(index.html) */
+function ensureLogoHomeLink() {
+    const logo = document.querySelector('header .logo');
+    if (!logo || !logo.querySelector('.logo-img')) return;
+    if (logo.tagName === 'A') {
+        logo.setAttribute('href', 'index.html');
+        logo.setAttribute('aria-label', 'JJOBB 홈');
+        return;
+    }
+    if (logo.dataset.homeLinked === '1') return;
+    logo.dataset.homeLinked = '1';
+    logo.setAttribute('role', 'link');
+    logo.setAttribute('tabindex', '0');
+    logo.setAttribute('aria-label', 'JJOBB 홈');
+    logo.style.cursor = 'pointer';
+    const goHome = (e) => {
+        if (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ') return;
+        e.preventDefault();
+        window.location.href = 'index.html';
+    };
+    logo.addEventListener('click', goHome);
+    logo.addEventListener('keydown', goHome);
+}
+
+/** 헤더 인앱 알림 벨 (로그인 시) */
+async function initHeaderNotifications() {
+    if (!auth.isLoggedIn()) return;
+    const nav = document.querySelector('header#mainHeader nav, body > header:not(.content-header) nav');
+    const userMenu = document.getElementById('userMenu') || document.querySelector('header .user-menu');
+    if (!nav || !userMenu) return;
+    let wrap = document.getElementById('headerNotifyWrap');
+    if (!wrap) {
+        wrap = document.createElement('div');
+        wrap.id = 'headerNotifyWrap';
+        wrap.className = 'header-notify-wrap';
+        wrap.innerHTML = `
+            <button type="button" id="headerNotifyBtn" class="header-notify-btn" aria-label="알림" aria-expanded="false">
+                <span class="header-notify-icon" aria-hidden="true">🔔</span>
+                <span id="headerNotifyBadge" class="header-notify-badge" hidden>0</span>
+            </button>
+            <div id="headerNotifyPanel" class="header-notify-panel" hidden role="dialog" aria-label="알림 목록">
+                <div class="header-notify-head">
+                    <strong>알림</strong>
+                    <button type="button" id="headerNotifyReadAll" class="header-notify-readall">모두 읽음</button>
+                </div>
+                <div id="headerNotifyList" class="header-notify-list"></div>
+            </div>`;
+        userMenu.parentNode.insertBefore(wrap, userMenu);
+        const btn = wrap.querySelector('#headerNotifyBtn');
+        const panel = wrap.querySelector('#headerNotifyPanel');
+        btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const open = panel.hidden;
+            panel.hidden = !open;
+            btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+            if (open) refreshHeaderNotifications();
+        });
+        wrap.querySelector('#headerNotifyReadAll').addEventListener('click', async (e) => {
+            e.stopPropagation();
+            try {
+                await api.notifications.markAllRead();
+                await refreshHeaderNotifications();
+            } catch (_) { /* ignore */ }
+        });
+        document.addEventListener('click', (e) => {
+            if (!wrap.contains(e.target)) {
+                panel.hidden = true;
+                btn.setAttribute('aria-expanded', 'false');
+            }
+        });
+    }
+    await refreshHeaderNotifications();
+}
+
+async function refreshHeaderNotifications() {
+    const list = document.getElementById('headerNotifyList');
+    const badge = document.getElementById('headerNotifyBadge');
+    if (!list || !badge) return;
+    try {
+        const data = await api.notifications.list();
+        const items = data.notifications || [];
+        const unread = typeof data.unread_count === 'number'
+            ? data.unread_count
+            : items.filter((n) => !n.is_read).length;
+        if (unread > 0) {
+            badge.hidden = false;
+            badge.textContent = unread > 99 ? '99+' : String(unread);
+        } else {
+            badge.hidden = true;
+        }
+        if (!items.length) {
+            list.innerHTML = '<p class="header-notify-empty">새 알림이 없습니다.</p>';
+            return;
+        }
+        list.innerHTML = items.slice(0, 12).map((n) => {
+            const link = n.link ? String(n.link).replace(/"/g, '') : '';
+            const title = String(n.title || '알림').replace(/</g, '&lt;');
+            const msg = String(n.message || '').replace(/</g, '&lt;');
+            return `<button type="button" class="header-notify-item${n.is_read ? '' : ' is-unread'}" data-id="${n.id}" data-link="${link}">
+                <strong>${title}</strong>
+                <span>${msg}</span>
+            </button>`;
+        }).join('');
+        list.querySelectorAll('.header-notify-item').forEach((el) => {
+            el.addEventListener('click', async () => {
+                const id = el.getAttribute('data-id');
+                const link = el.getAttribute('data-link');
+                try { if (id) await api.notifications.markRead(id); } catch (_) { /* ignore */ }
+                if (link) window.location.href = link;
+                else refreshHeaderNotifications();
+            });
+        });
+    } catch (err) {
+        list.innerHTML = '<p class="header-notify-empty">알림을 불러오지 못했습니다.</p>';
+    }
+}
+
+window.initHeaderNotifications = initHeaderNotifications;
+
 document.addEventListener('DOMContentLoaded', function() {
     ensureBrandSlogan();
+    ensureLogoHomeLink();
     auth.updateAuthUI();
     if (auth.isLoggedIn()) {
         auth.applyPermissionMenus();
+        initHeaderNotifications();
     } else {
         document.documentElement.classList.remove('rbac-pending');
     }

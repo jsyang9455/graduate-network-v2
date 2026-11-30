@@ -197,7 +197,7 @@
       bar.id = 'mobileSidebarBar';
       bar.className = 'mobile-sidebar-bar';
       bar.innerHTML =
-        '<a class="mobile-sidebar-brand" href="dashboard.html">' +
+        '<a class="mobile-sidebar-brand" href="index.html" aria-label="JJOBB 홈">' +
         '<img src="images/logo-jjobb.svg" alt="JJOBB" class="logo-img" width="126" height="32">' +
         '</a>';
       document.body.insertBefore(bar, document.body.firstChild);

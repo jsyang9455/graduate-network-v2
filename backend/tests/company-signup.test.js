@@ -204,31 +204,25 @@ describe('Company signup + job scope', { timeout: 120000 }, () => {
       [EMAIL_A]
     );
 
-    const noTarget = await jsonRequest('POST', '/api/jobs', {
-      token,
-      body: { title: 'QA 대상 없음', description: 'x', job_type: 'full-time' },
-    });
-    assert.equal(noTarget.status, 400, JSON.stringify(noTarget.data));
-
     const badTarget = await jsonRequest('POST', '/api/jobs', {
       token,
       body: { title: 'QA 없는 학교', description: 'x', job_type: 'full-time', school_id: 99999999 },
     });
     assert.equal(badTarget.status, 400, JSON.stringify(badTarget.data));
 
+    // 기업 공고는 게시 대상 학교 없이 전역(school_id null) 등록
     const { status, data } = await jsonRequest('POST', '/api/jobs', {
       token,
       body: {
         title: 'QA 기업 공고 A',
-        description: '학교 A 대상 채용',
+        description: '전교 공개 채용',
         location: '전주',
         job_type: 'full-time',
         deadline: '2026-12-31',
-        school_id: schoolA.id,
       },
     });
     assert.equal(status, 201, JSON.stringify(data));
-    assert.equal(Number(data.job.school_id), Number(schoolA.id));
+    assert.equal(data.job.school_id, null);
     assert.ok(data.job.company_id);
 
     const mine = await jsonRequest('GET', '/api/jobs?status=all', { token });

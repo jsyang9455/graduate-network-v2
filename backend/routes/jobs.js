@@ -349,24 +349,28 @@ router.post('/', auth, checkRole('company', 'admin', 'teacher', 'school_admin'),
       school_id,
     } = req.body;
 
-    let schoolId = req.user.school_id || null;
-    if ((isSystemAdmin(req.user) || req.user.user_type === 'company') && school_id) {
-      const target = await query(
-        `SELECT id FROM schools WHERE id = $1 AND status = 'active'`,
-        [school_id]
-      );
-      if (!target.rows.length) {
-        return sendError(res, 400, 'VALIDATION', '게시 대상 학교를 찾을 수 없습니다');
+    // 기업·system_admin 공고: school_id 없으면 전역(모든 학교 졸업생 열람). 교사·school_admin은 자기 학교.
+    let schoolId = null;
+    if (req.user.user_type === 'company' || isSystemAdmin(req.user)) {
+      if (school_id) {
+        const target = await query(
+          `SELECT id FROM schools WHERE id = $1 AND status = 'active'`,
+          [school_id]
+        );
+        if (!target.rows.length) {
+          return sendError(res, 400, 'VALIDATION', '게시 대상 학교를 찾을 수 없습니다');
+        }
+        schoolId = target.rows[0].id;
       }
-      schoolId = target.rows[0].id;
-    }
-    if (!schoolId && !isSystemAdmin(req.user)) {
-      return res.status(400).json({
-        error: req.user.user_type === 'company'
-          ? '게시 대상 학교를 선택해주세요'
-          : 'school_id is required for job posting',
-        code: 'VALIDATION',
-      });
+      // else: null = 전역 공개 (기업 공고 기본)
+    } else {
+      schoolId = req.user.school_id || null;
+      if (!schoolId) {
+        return res.status(400).json({
+          error: 'school_id is required for job posting',
+          code: 'VALIDATION',
+        });
+      }
     }
 
     const colCheck = await query(
