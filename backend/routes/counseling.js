@@ -47,6 +47,16 @@ function canAccessSession(req, session) {
 
 const COUNSELOR_TYPES = `('teacher','admin','system_admin','school_admin')`;
 
+/** ISO(+09:00 등)를 Date로 파싱. pg에 Date를 넘기면 timestamptz에 UTC 절대시각으로 저장됨. */
+function parseSessionDate(input) {
+  if (input == null || input === '') return null;
+  if (input instanceof Date) {
+    return Number.isNaN(input.getTime()) ? null : input;
+  }
+  const d = new Date(String(input).trim());
+  return Number.isNaN(d.getTime()) ? null : d;
+}
+
 /** Active counselor (teacher or admin with is_counselor), same school when scoped. */
 async function validateCounselorForSession(res, counselorId, schoolId) {
   const counselor = await query(
@@ -224,6 +234,10 @@ router.post('/', auth, async (req, res) => {
     if (!session_date) {
       return res.status(400).json({ error: 'Session date is required' });
     }
+    const parsedSessionDate = parseSessionDate(session_date);
+    if (!parsedSessionDate) {
+      return sendError(res, 400, 'VALIDATION', '상담 일시 형식이 올바르지 않습니다');
+    }
 
     if (counselor_id) {
       const counselor = await query(
@@ -269,7 +283,7 @@ router.post('/', auth, async (req, res) => {
          (user_id, counselor_id, session_type, session_date, duration_minutes, topic, status, school_id)
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
          RETURNING *`,
-        [req.user.id, counselor_id || null, session_type, session_date, duration_minutes, topic, insertStatus, schoolId]
+        [req.user.id, counselor_id || null, session_type, parsedSessionDate, duration_minutes, topic, insertStatus, schoolId]
       );
     } else {
       result = await query(
@@ -277,7 +291,7 @@ router.post('/', auth, async (req, res) => {
          (user_id, session_type, session_date, duration_minutes, topic, status, school_id)
          VALUES ($1, $2, $3, $4, $5, $6, $7)
          RETURNING *`,
-        [req.user.id, session_type, session_date, duration_minutes, topic, insertStatus, schoolId]
+        [req.user.id, session_type, parsedSessionDate, duration_minutes, topic, insertStatus, schoolId]
       );
     }
 
@@ -347,6 +361,14 @@ router.put('/:id', auth, async (req, res) => {
       if (!(await validateCounselorForSession(res, counselor_id, schoolId))) return;
     }
 
+    let parsedSessionDate = null;
+    if (session_date != null && session_date !== '') {
+      parsedSessionDate = parseSessionDate(session_date);
+      if (!parsedSessionDate) {
+        return sendError(res, 400, 'VALIDATION', '상담 일시 형식이 올바르지 않습니다');
+      }
+    }
+
     const result = await query(
       `UPDATE counseling_sessions
        SET counselor_id = COALESCE($1, counselor_id),
@@ -357,7 +379,7 @@ router.put('/:id', auth, async (req, res) => {
            updated_at = CURRENT_TIMESTAMP
        WHERE id = $6
        RETURNING *`,
-      [counselor_id, session_date, duration_minutes, status, notes, id]
+      [counselor_id, parsedSessionDate, duration_minutes, status, notes, id]
     );
 
     const updated = result.rows[0];

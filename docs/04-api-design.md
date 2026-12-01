@@ -46,7 +46,7 @@
 
 | Method | Path | v2 |
 |--------|------|----|
-| GET | `/` | `source=internal\|worknet\|all`, 동일 `school_id` **또는** `school_id IS NULL`(기업 전역 공고). 비로그인 비노출. system_admin은 전체 |
+| GET | `/` | `status=active`(기본)\|`closed`\|`all`. 목록 진입 시 마감일 지난 active → closed(작성자 무관). `source=internal\|worknet\|all`, 동일 `school_id` **또는** `school_id IS NULL`(기업 전역). 비로그인 비노출. system_admin은 전체 |
 | POST | `/` | 가드 | 기업(`user_type=company`)은 `company_profiles.approval_status=approved` 필수. 아니면 **403 `COMPANY_NOT_APPROVED`**. 교사/school_admin/system_admin 대행 등록은 승인 검사 생략 |
 | GET/PUT/DELETE | `/:id` | 가드 | 미승인 기업의 PUT/DELETE도 `COMPANY_NOT_APPROVED` |
 | POST | `/:id/apply` | `resume_id` 수용 (소유 이력서만). 없으면 대표 이력서 자동 첨부. 중복 지원 → **409 `CONFLICT`** (`error: 'Already applied to this job'`, 2026-11-09 D13: 400→409) | **2026-12-01 (REQ-JOB-001)**: `status≠active` 또는 `deadline` < 오늘(KST) → **400 `JOB_CLOSED`** (한글 메시지). `GET /api/recommendations/me`도 마감 공고 제외 |

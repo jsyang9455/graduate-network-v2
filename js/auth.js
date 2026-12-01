@@ -596,12 +596,13 @@ function linkifyLogo(logo) {
     anchor.dataset.homeLinked = '1';
 }
 
-/** 헤더 인앱 알림 벨 (로그인 시) */
+/** 헤더/콘텐츠헤더 인앱 알림 벨 (로그인 시; admin·community 포함) */
 async function initHeaderNotifications() {
     if (!auth.isLoggedIn()) return;
-    const nav = document.querySelector('header#mainHeader nav, body > header:not(.content-header) nav');
-    const userMenu = document.getElementById('userMenu') || document.querySelector('header .user-menu');
-    if (!nav || !userMenu) return;
+    const userMenu = document.getElementById('userMenu')
+        || document.querySelector('header .user-menu')
+        || document.querySelector('.content-header .user-info');
+    if (!userMenu || !userMenu.parentNode) return;
     let wrap = document.getElementById('headerNotifyWrap');
     if (!wrap) {
         wrap = document.createElement('div');

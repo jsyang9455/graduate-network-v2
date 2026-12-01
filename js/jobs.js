@@ -94,10 +94,15 @@ async function loadJobs() {
     const container = jobsListContainer();
     if (container) container.innerHTML = '<p class="jobs-empty">불러오는 중...</p>';
     try {
-        const data = await api.get('/jobs');
+        // 기본 전체(active+closed). 필터: open→active, closed→closed
+        const statusFilter = document.getElementById('statusFilter')?.value || '';
+        let statusParam = 'all';
+        if (statusFilter === 'open') statusParam = 'active';
+        else if (statusFilter === 'closed') statusParam = 'closed';
+        const data = await api.get(`/jobs?status=${encodeURIComponent(statusParam)}&limit=100`);
         allJobs = (data.jobs || []).map(normalizeJob);
-        filteredJobs = [...allJobs];
-        displayJobs(filteredJobs);
+        // status=all로 받은 뒤 클라이언트 필터도 유지(지역·유형 등과 조합)
+        applyCurrentFilters();
     } catch (e) {
         console.error('채용 공고 로드 실패:', e);
         if (container) container.innerHTML = '<p class="jobs-empty jobs-empty--error">채용 공고를 불러오지 못했습니다.</p>';
@@ -213,11 +218,14 @@ function setupFilters() {
         filterBtn.addEventListener('click', applyCurrentFilters);
     }
     
-    // 필터 변경 시 자동 적용
+    // 필터 변경 시 자동 적용 (상태 변경 시 서버 재조회)
     filterSelects.forEach(id => {
         const select = document.getElementById(id);
         if (select) {
-            select.addEventListener('change', applyCurrentFilters);
+            select.addEventListener('change', () => {
+                if (id === 'statusFilter') loadJobs();
+                else applyCurrentFilters();
+            });
         }
     });
 }

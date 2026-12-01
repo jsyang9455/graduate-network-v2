@@ -604,7 +604,15 @@ async function loadRecommendedJobs() {
         }
 
         if (items.length === 0) {
-            recommendedJobsContainer.innerHTML = '<p style="text-align: center; color: #6b7280; padding: 2rem;">추천 채용공고가 없습니다. 이력서를 등록하면 맞춤 추천이 생성됩니다.</p>';
+            let emptyMsg = '현재 추천할 채용공고가 없습니다.';
+            try {
+                const resumes = await api.resumes.list();
+                const hasResume = (resumes.resumes || resumes || []).length > 0;
+                if (!hasResume) {
+                    emptyMsg = '추천 채용공고가 없습니다. 이력서를 등록하면 맞춤 추천이 생성됩니다.';
+                }
+            } catch (_) { /* keep default */ }
+            recommendedJobsContainer.innerHTML = `<p style="text-align: center; color: #6b7280; padding: 2rem;">${emptyMsg}</p>`;
             return;
         }
 

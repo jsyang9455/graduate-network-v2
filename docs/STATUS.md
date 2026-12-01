@@ -1,19 +1,33 @@
 # STATUS — jjobb_v2 (living)
 
 최종 갱신: 2026-12-01  
-현재 단계: **Sprint 7+ / QA 2026-12-01 수정(P0–P1)**  
-전체 P0 구현: **약 74%** (Wave 1–Sprint 6 + Sprint 7 + 기업 승인 + STB + UX + **QA 1201**. **워크넷·알림톡 실연동 0%** — 게이트 `unknown`)
+현재 단계: **Sprint 7+ / QA 2026-12-01 2차 수정**  
+전체 P0 구현: **약 74%** (Wave 1–Sprint 6 + Sprint 7 + 기업 승인 + STB + UX + **QA 1201 2차**. **워크넷·알림톡 실연동 0%** — 게이트 `unknown`)
 
-## QA 2026-12-01 P1 (Frontend/API 병행) — 구현 완료, 브라우저 미검증
+## QA 2026-12-01 2차 (남은 6건) — 구현 완료
 
-- REQ-JOB-001/003, REQ-IAM-009, REQ-CNS: 마감 공고 지원 400 `JOB_CLOSED`·추천 제외, 지원 취소 `DELETE /api/jobs/applications/:id`(+대시보드 내 지원 내역), 메시지·상담교사 동일 학교 한정, 상담 예약 KST(+09:00), 상담 메시지 답장, 프로필 활동 통계 API 연동, 관리자/기업 대시보드 정리, 네트워킹 "정보 미입력", register/jobs/counseling/career P2.
-- 테스트: `backend/tests/qa-2026-12-01-fixes.test.js`, 전체 `npm test` 149/149. 남은 일: UI 브라우저 검증(QA), 진척 % 변동 없음.
+- REQ-CNS: `session_date` → `TIMESTAMPTZ`(`026`) + 서버 `Date` 파싱(오프셋 유지). 10:00+09:00 → DB 01:00Z.
+- REQ-JOB-001: 목록 `status=all|active|closed` 클라이언트 전달; 마감일 지난 **전** 공고 `closeExpiredJobs`(작성자 무관); 마감 배지/비활성 지원.
+- REQ-PLT: `register.html` 홈 로고, nginx `*.html` `Cache-Control: no-cache`, admin/community 알림 벨, community 사이드바 정렬, 추천 공고 빈 문구 분기, QA cancelled 세션 hard delete(`026`).
+- 테스트: `qa-2026-12-01-fixes.test.js` 타임존·만료마감 추가, `npm test` **153/153**.
+- 게이트: 워크넷·알림톡 **미변경**
 
-## Active work order (2026-12-01 QA fixes) — P2 follow-up
+```
+Handoff: frontend/backend → qa
+REQ: REQ-CNS, REQ-JOB-001, REQ-PLT
+Need: AWS `git pull` + `./scripts/aws-up.sh` (nginx html no-cache 반영), 브라우저: 상담 10:00→오전 10:00 / 마감 공고 목록 / register 로고
+Done: QA 2차 6건 코드·마이그레이션·테스트
+```
 
-- P0–P1: done (`d34d899`)
-- P2: 푸터 링크, 관리자 ID열(실ID), admin-announcements→dashboard 리다이렉트, 상담 부제, 교육신청 모달, 대시보드 커뮤니티→밴드, 잡데이터 `025`, 마감 표시
-- 테스트: `qa-2026-12-01-fixes.test.js` + 회귀 `npm test`
+## QA 2026-12-01 P1 (Frontend/API 병행) — 구현 완료
+
+- REQ-JOB-001/003, REQ-IAM-009, REQ-CNS: 마감 공고 지원 400 `JOB_CLOSED`·추천 제외, 지원 취소, 메시지·상담교사 동일 학교, 상담 KST, 등.
+- 테스트: `qa-2026-12-01-fixes.test.js` (1차).
+
+## Active work order (2026-12-01 QA fixes) — P2 follow-up — done
+
+- P0–P1: done (`d34d899` / `5fd1b43`)
+- P2 + 2차: `026` timestamptz·전공고 마감·HTML no-cache 등
 - 게이트: 워크넷·알림톡 **미변경**
 
 ## Active work order (2026-11-30 UX batch) — **done / QA Go**

@@ -275,6 +275,58 @@ describe('QA 2026-12-01 fixes (apply deadline, messages, counseling school, with
     assert.ok(notes.rows.length >= 1, 'student got CNS_STATUS');
   });
 
+  test('REQ-CNS session_date: +09:00 offset stored as UTC absolute (10:00 KST → 01:00Z)', async () => {
+    const booked = await jsonRequest('POST', '/api/counseling', {
+      token: tokens.studentA,
+      body: {
+        counselor_id: ids.teacherA,
+        session_date: '2099-12-23T10:00:00+09:00',
+        topic: 'QA1201 timezone',
+        session_type: '진로 상담',
+      },
+    });
+    assert.equal(booked.status, 201, JSON.stringify(booked.data));
+    const sessionId = booked.data.session.id;
+    const row = await query(
+      `SELECT session_date AT TIME ZONE 'UTC' AS utc_wall,
+              EXTRACT(EPOCH FROM session_date) AS epoch
+       FROM counseling_sessions WHERE id = $1`,
+      [sessionId]
+    );
+    const iso = new Date(booked.data.session.session_date).toISOString();
+    assert.ok(iso.includes('T01:00:00.000Z') || iso.startsWith('2099-12-23T01:00:00'), `got ${iso}`);
+    // DB absolute instant = 2099-12-23 01:00 UTC
+    const epoch = Number(row.rows[0].epoch);
+    assert.equal(epoch, Date.parse('2099-12-23T01:00:00.000Z') / 1000);
+  });
+
+  test('REQ-JOB-001 expired jobs close for all posters; status=all returns closed', async () => {
+    const past = await query(
+      `INSERT INTO jobs (company_id, title, description, location, job_type, status, school_id, deadline)
+       VALUES ($1, 'QA1201 admin past deadline', 'x', '전주', 'full-time', 'active', $2, '2020-01-01')
+       RETURNING id`,
+      [ids.adminNull, schoolA.id]
+    );
+    createdJobIds.push(past.rows[0].id);
+
+    const listActive = await jsonRequest('GET', '/api/jobs?status=active&limit=100', { token: tokens.studentA });
+    assert.equal(listActive.status, 200);
+    assert.equal(
+      (listActive.data.jobs || []).some((j) => Number(j.id) === Number(past.rows[0].id)),
+      false,
+      'expired should not appear in active'
+    );
+
+    const listAll = await jsonRequest('GET', '/api/jobs?status=all&limit=100', { token: tokens.studentA });
+    assert.equal(listAll.status, 200);
+    const found = (listAll.data.jobs || []).find((j) => Number(j.id) === Number(past.rows[0].id));
+    assert.ok(found, 'expired job visible in status=all');
+    assert.equal(found.status, 'closed');
+
+    const db = await query('SELECT status FROM jobs WHERE id = $1', [past.rows[0].id]);
+    assert.equal(db.rows[0].status, 'closed');
+  });
+
   test('REQ-JOB-007 company-owned jobs cleared to school_id null (migration 024)', async () => {
     const job = await query(
       `INSERT INTO jobs (company_id, title, description, location, job_type, status, school_id, deadline)

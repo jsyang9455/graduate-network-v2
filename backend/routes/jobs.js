@@ -34,6 +34,17 @@ function denyJobAccess(res, user) {
   return forbidCrossSchool(res);
 }
 
+/** 마감일 지난 active 공고를 closed로 (작성자 유형 무관) */
+async function closeExpiredJobs() {
+  await query(
+    `UPDATE jobs
+     SET status = 'closed', updated_at = CURRENT_TIMESTAMP
+     WHERE status = 'active'
+       AND deadline IS NOT NULL
+       AND deadline < (CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Seoul')::date`
+  );
+}
+
 async function loadApplicationWithJob(id) {
   const result = await query(
     `SELECT ja.*,
@@ -52,6 +63,8 @@ async function loadApplicationWithJob(id) {
 // Get all jobs (with filters) — school-scoped when authenticated (REQ-IAM-009)
 router.get('/', optionalAuth, async (req, res) => {
   try {
+    await closeExpiredJobs().catch((err) => console.warn('closeExpiredJobs:', err.message));
+
     const {
       search,
       location,
