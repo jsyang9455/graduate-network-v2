@@ -38,11 +38,24 @@ router.post('/', auth, async (req, res) => {
     }
 
     const recipient = await query(
-      `SELECT id, name, school_id FROM users WHERE id = $1 AND is_active = true`,
+      `SELECT id, name, school_id, user_type, COALESCE(is_counselor, false) AS is_counselor
+       FROM users WHERE id = $1 AND is_active = true`,
       [toUserId]
     );
     if (!recipient.rows.length) {
       return res.status(404).json({ error: '받는 사람을 찾을 수 없습니다.', code: 'NOT_FOUND' });
+    }
+
+    // 학생·졸업생 → 교사/상담 담당 관리자: 같은 학교만 (REQ-IAM-009)
+    const to = recipient.rows[0];
+    const toIsCounselor = to.user_type === 'teacher'
+      || (['admin', 'system_admin', 'school_admin'].includes(to.user_type) && to.is_counselor);
+    if (['student', 'graduate'].includes(req.user.user_type) && toIsCounselor
+        && (!req.user.school_id || Number(to.school_id) !== Number(req.user.school_id))) {
+      return res.status(403).json({
+        error: '같은 학교 소속 교사에게만 메시지를 보낼 수 있습니다.',
+        code: 'FORBIDDEN',
+      });
     }
 
     const result = await query(

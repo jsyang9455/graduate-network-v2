@@ -133,10 +133,10 @@ function displayAlumni(users) {
         
         const displayName = isStudentView ? maskName(user.name) : (user.name || '이름 없음');
         const avatar = displayName.charAt(0);
-        const graduationYear = user.graduation_year || user.gp_graduation_year || '미상';
-        const major = user.gp_major || user.major || '전공 미상';
+        const graduationYear = user.graduation_year || user.gp_graduation_year || null;
+        const major = user.gp_major || user.major || '정보 미입력';
         const company = user.current_company || '정보 없음';
-        const position = user.current_position || '직책 미상';
+        const position = user.current_position || '정보 미입력';
         
         return `
             <div class="alumni-card" data-user-id="${user.id}">
@@ -152,7 +152,7 @@ function displayAlumni(users) {
                     <p class="alumni-company">${company}</p>
                     <p class="alumni-position">${position}</p>
                     <div class="alumni-details">
-                        <span class="detail-tag">📅 ${graduationYear}년 졸업</span>
+                        <span class="detail-tag">📅 ${graduationYear ? graduationYear + '년 졸업' : '졸업년도 정보 미입력'}</span>
                         <span class="detail-tag">🎓 ${major}</span>
                     </div>
                 </div>
@@ -214,11 +214,11 @@ function viewProfile(userId) {
     }
     
     const displayName = isStudentView ? maskName(user.name) : (user.name || '이름 없음');
-    const graduationYear = user.graduation_year || user.gp_graduation_year || '미상';
-    const major = user.gp_major || user.major || '전공 미상';
+    const graduationYear = user.graduation_year || user.gp_graduation_year || null;
+    const major = user.gp_major || user.major || '정보 미입력';
     const company = user.current_company || '정보 없음';
-    const position = user.current_position || '직책 미상';
-    const schoolName = user.school_name || '학교 미상';
+    const position = user.current_position || '정보 미입력';
+    const schoolName = user.school_name || '정보 미입력';
     
     const profileInfo = `
 ========== 프로필 정보 ==========
@@ -229,7 +229,7 @@ function viewProfile(userId) {
 학력:
 - 학교: ${schoolName}
 - 전공: ${major}
-- 졸업년도: ${graduationYear}년
+- 졸업년도: ${graduationYear ? graduationYear + '년' : '정보 미입력'}
 
 경력:
 - 회사: ${company}

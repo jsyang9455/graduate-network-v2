@@ -471,6 +471,39 @@
             document.getElementById('statConnections').textContent = 0;
             document.getElementById('statMessages').textContent = 0;
             document.getElementById('statCounseling').textContent = 0;
+            loadProfileActivityStats(user);
+        }
+
+        // REQ-PLT-001: 활동 통계는 API에서 조회 (localStorage 저장 없음)
+        async function loadProfileActivityStats(user) {
+            const isTeacher = user.user_type === 'teacher';
+            const setStat = (id, value) => {
+                const el = document.getElementById(id);
+                if (el) el.textContent = value;
+            };
+            const safe = (p) => p.catch(() => null);
+            const [apps, inbox, sent, counseling, conns] = await Promise.all([
+                isTeacher ? Promise.resolve(null) : safe(api.get('/jobs/my/applications')),
+                safe(api.get('/messages/inbox')),
+                safe(api.get('/messages/sent')),
+                safe(api.get('/counseling')),
+                safe(api.get('/networking/connections')),
+            ]);
+            const msgCount = ((inbox && inbox.messages) || []).length + ((sent && sent.messages) || []).length;
+            const connCount = ((conns && conns.connections) || []).length;
+            const sessions = (counseling && counseling.sessions) || [];
+            if (isTeacher) {
+                const mine = sessions.filter((x) => String(x.counselor_id) === String(user.id));
+                setStat('statCounselingRequests', mine.length);
+                setStat('statStudents', new Set(mine.map((x) => x.user_id)).size);
+                setStat('statTeacherMessages', msgCount);
+                setStat('statTeacherNetwork', connCount);
+            } else {
+                setStat('statApplications', ((apps && apps.applications) || []).length);
+                setStat('statConnections', connCount);
+                setStat('statMessages', msgCount);
+                setStat('statCounseling', sessions.filter((x) => String(x.user_id) === String(user.id)).length);
+            }
         }
 
         function showTeacherProfile(user) {
@@ -489,6 +522,7 @@
             document.getElementById('statStudents').textContent = 0;
             document.getElementById('statTeacherMessages').textContent = 0;
             document.getElementById('statTeacherNetwork').textContent = 0;
+            loadProfileActivityStats(user);
         }
 
         async function editProfile() {

@@ -142,7 +142,11 @@ function showTeacherDashboard() {
             const createBtn = jobPostingsSection.querySelector('#createJobBtn');
             if (createBtn) {
                 createBtn.textContent = '교육프로그램 등록';
-                createBtn.onclick = () => window.location.href = 'education-programs.html';
+                createBtn.onclick = (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    window.location.href = 'education-programs.html?openAdd=1';
+                };
             }
         }
 
@@ -153,22 +157,21 @@ function showTeacherDashboard() {
             const h2 = applicantsSection.querySelector('.section-header h2');
             if (h2) h2.textContent = '상담한 학생 내역';
             const link = applicantsSection.querySelector('.section-link');
-            if (link) link.href = 'counseling.html';
+            if (link) {
+                link.href = 'counseling.html';
+                link.textContent = '상담 목록 →';
+            }
         }
 
-        // 평생교육프로그램 섹션 헤더 확인
+        // 교사에게 기업용 평생교육 섹션은 별도 목록으로 유지하되 헤더만 정리
         const eduSection = document.getElementById('educationProgramsCompany')?.closest('.dashboard-section');
         if (eduSection) {
             const h2 = eduSection.querySelector('.section-header h2');
             if (h2) h2.textContent = 'JJOBB 교육프로그램';
         }
-
-        // 최근 소식 섹션은 교사에게 불필요 → 숨김
-        const newsSection = document.getElementById('recentNewsCompany')?.closest('.dashboard-section');
-        if (newsSection) newsSection.style.display = 'none';
     }
 
-    // 교사 전용 통계·목록
+    // 교사 전용 통계·목록 (기업용 setupCompanyEventListeners 호출 금지 — createJobBtn 충돌)
     loadTeacherDashboardStats();
     loadTeacherMyPrograms();
     loadTeacherInboxMessages();
@@ -178,11 +181,8 @@ function showTeacherDashboard() {
     loadTeacherCounselingJournal();
     loadInAppNotifications();
 
-    // 상담일지 섹션 표시
     const journalSection = document.getElementById('journalSection');
     if (journalSection) journalSection.style.display = '';
-
-    setupCompanyEventListeners();
 }
 
 /** 교사/상담교사: 받은 메시지 (상담·대시보드에서 확인) */
@@ -246,11 +246,24 @@ function showAdminDashboard() {
         welcomeMessage.textContent = `환영합니다, ${user.name} 시스템 관리자님!`;
     }
     
+    // 관리자용 통계 카드 라벨 (전체 공고 / 전체 회원 / 상담 건수)
+    const statCards = defaultDashboard ? defaultDashboard.querySelectorAll('.stats-grid .stat-card') : [];
+    const adminLabels = ['전체 공고', '전체 회원', '상담 건수'];
+    adminLabels.forEach((label, i) => {
+        const p = statCards[i] && statCards[i].querySelector('.stat-info p');
+        if (p) p.textContent = label;
+    });
+    if (statCards[3]) statCards[3].style.display = 'none';
+
+    // 학생용 추천 공고 섹션은 관리자에게 불필요 → 숨김
+    const recSection = document.getElementById('recommendedJobs')?.closest('.dashboard-section');
+    if (recSection) recSection.style.display = 'none';
+
     // Load admin dashboard data
     loadAdminStats();
-    loadRecommendedJobs();
     loadRecentNews();
     loadEducationPrograms();
+    loadInAppNotifications();
 }
 
 async function loadAdminStats() {
@@ -260,30 +273,30 @@ async function loadAdminStats() {
     // 전체 채용공고 수 - API에서 로드
     try {
         const data = await api.get('/jobs?status=all&limit=1');
-        const totalJobsElement = document.getElementById('appliedJobsCount');
+        const totalJobsElement = document.getElementById('newJobCount');
         if (totalJobsElement) totalJobsElement.textContent = (data.pagination && data.pagination.total) || (data.jobs || []).length;
     } catch (e) {
-        const el = document.getElementById('appliedJobsCount');
+        const el = document.getElementById('newJobCount');
         if (el) el.textContent = 0;
     }
 
     // 전체 유저 수
     try {
         const uData = await api.get('/users?limit=1');
-        const totalUsersElement = document.getElementById('networkCount');
+        const totalUsersElement = document.getElementById('applicationCount');
         if (totalUsersElement) totalUsersElement.textContent = (uData.pagination && uData.pagination.total) || (uData.users || []).length;
     } catch (e) {
-        const el = document.getElementById('networkCount');
+        const el = document.getElementById('applicationCount');
         if (el) el.textContent = 0;
     }
 
     // 상담 건수
     try {
         const cData = await api.get('/counseling');
-        const counselingCountElement = document.getElementById('savedJobsCount');
+        const counselingCountElement = document.getElementById('networkCount');
         if (counselingCountElement) counselingCountElement.textContent = (cData.sessions || []).length;
     } catch (e) {
-        const el = document.getElementById('savedJobsCount');
+        const el = document.getElementById('networkCount');
         if (el) el.textContent = 0;
     }
 }
@@ -292,28 +305,71 @@ function loadTeacherStats() {
     // legacy: not used anymore, replaced by loadTeacherDashboardStats()
 }
 
+const COUNSELING_STATUS_LABEL = {
+    pending: '대기중',
+    approved: '승인됨',
+    rejected: '거절됨',
+    scheduled: '예약확정',
+    completed: '완료',
+    cancelled: '취소',
+    'no-show': '미참석',
+};
+
+function normalizeEduTypeLabel(type) {
+    const map = { offline: '오프라인', online: '온라인', hybrid: '혼합' };
+    return map[String(type || '').toLowerCase()] || type || '-';
+}
+
+function counselingTopicTitle(topic) {
+    if (!topic) return '';
+    return String(topic).split('\n')[0].trim();
+}
+
 async function loadTeacherDashboardStats() {
     const user = auth.getCurrentUser();
     if (!user) return;
 
-    // 진행 중 프로그램 수 (API)
     try {
         const pData = await api.get('/education-programs?limit=200');
-        const myPrograms = (pData.programs || []).filter(p => String(p.created_by) === String(user.id));
+        const myPrograms = (pData.programs || []).filter((p) => String(p.created_by) === String(user.id));
         const el = document.getElementById('activeJobCount');
         if (el) el.textContent = myPrograms.length;
-        const hiredEl = document.getElementById('hiredCount');
-        if (hiredEl) hiredEl.textContent = myPrograms.length;
+
+        let applicantCount = 0;
+        let completedCount = 0;
+        await Promise.all(myPrograms.map(async (p) => {
+            try {
+                const apps = await api.get(`/education-programs/${p.id}/applications`);
+                const rows = (apps.applications || []).filter((a) => a.status !== 'cancelled');
+                applicantCount += rows.length;
+                completedCount += rows.filter((a) => a.status === 'approved' || a.status === 'completed').length;
+            } catch (_) { /* ignore per-program errors */ }
+        }));
+
         const totalApplicantsEl = document.getElementById('totalApplicants');
-        if (totalApplicantsEl) totalApplicantsEl.textContent = myPrograms.length;
+        if (totalApplicantsEl) totalApplicantsEl.textContent = applicantCount;
+        const hiredEl = document.getElementById('hiredCount');
+        if (hiredEl) hiredEl.textContent = completedCount;
+        // 회사 레이아웃 4번째 카드(hiredCount)가 「수료 완료」 — approved를 수료 근사치로 사용
+        const companyDash = document.getElementById('companyDashboard');
+        if (companyDash) {
+            const cards = companyDash.querySelectorAll('.stat-card');
+            if (cards[3]) {
+                const p = cards[3].querySelector('.stat-info p');
+                if (p) p.textContent = '승인·수료 학생';
+            }
+        }
     } catch (e) {
-        ['activeJobCount','hiredCount','totalApplicants'].forEach(id => { const el=document.getElementById(id); if(el) el.textContent=0; });
+        ['activeJobCount', 'hiredCount', 'totalApplicants'].forEach((id) => {
+            const el = document.getElementById(id);
+            if (el) el.textContent = 0;
+        });
     }
 
-    // 상담 진행 건수 (API)
     try {
         const cData = await api.get('/counseling');
-        const sessions = cData.sessions || [];
+        const sessions = (cData.sessions || []).filter((s) => String(s.counselor_id) === String(user.id)
+            && !['cancelled', 'rejected'].includes(s.status));
         const el = document.getElementById('totalViews');
         if (el) el.textContent = sessions.length;
     } catch (e) {
@@ -347,7 +403,7 @@ async function loadTeacherMyPrograms() {
                     <div class="job-posting-title">${program.title}</div>
                     <div class="job-posting-meta">
                         <span class="job-status active">${program.category || '-'}</span>
-                        <span>${program.type || '-'}</span>
+                        <span>${normalizeEduTypeLabel(program.type)}</span>
                         <span>기간: ${program.duration || '-'}</span>
                         <span>수강료: ${program.cost || '무료'}</span>
                     </div>
@@ -386,27 +442,32 @@ window.teacherEditProgram = teacherEditProgram;
 async function loadTeacherCounseledStudents() {
     const container = document.getElementById('recentApplicantsList');
     if (!container) return;
+    const user = auth.getCurrentUser();
 
     try {
         const data = await api.get('/counseling');
-        const sessions = (data.sessions || []).filter(s => s.status && s.status !== 'pending').slice(0, 5);
+        const sessions = (data.sessions || [])
+            .filter((s) => s.status && s.status !== 'pending' && s.status !== 'cancelled'
+                && (!user || String(s.counselor_id) === String(user.id)))
+            .slice(0, 5);
 
         if (sessions.length === 0) {
             container.innerHTML = '<p style="text-align: center; color: #6b7280; padding: 2rem;">상담한 학생 내역이 없습니다.</p>';
             return;
         }
 
-        container.innerHTML = sessions.map(s => {
-            const statusText = s.status === 'approved' ? '승인됨' : s.status === 'completed' ? '완료됨' : '거절됨';
-            const statusClass = s.status === 'approved' || s.status === 'completed' ? 'interview' : 'rejected';
+        container.innerHTML = sessions.map((s) => {
+            const statusText = COUNSELING_STATUS_LABEL[s.status] || s.status || '-';
+            const statusClass = (s.status === 'approved' || s.status === 'completed' || s.status === 'scheduled')
+                ? 'interview' : (s.status === 'rejected' ? 'rejected' : '');
             const date = new Date(s.updated_at || s.created_at).toLocaleDateString('ko-KR');
             return `
                 <div class="applicant-item">
                     <div class="applicant-info">
-                        <h4>${s.student_name || s.requester_name || '학생'}</h4>
-                        <p>${s.title || s.subject || ''}</p>
+                        <h4>${escapeHtmlDash(s.user_name || s.student_name || '학생')}</h4>
+                        <p>${escapeHtmlDash(counselingTopicTitle(s.topic) || s.title || '')}</p>
                         <span class="applicant-status ${statusClass}">${statusText}</span>
-                        <p style="margin-top:0.5rem;font-size:0.85rem;">처리일: ${date}</p>
+                        <p style="margin-top:0.5rem;font-size:0.85rem;">${escapeHtmlDash(s.session_type || '')} · 처리일: ${date}</p>
                     </div>
                     <div class="applicant-actions">
                         <a href="counseling.html" class="btn btn-secondary">상세보기</a>
@@ -417,6 +478,40 @@ async function loadTeacherCounseledStudents() {
         container.innerHTML = '<p style="text-align:center;color:#6b7280;padding:2rem;">데이터를 불러올 수 없습니다.</p>';
     }
 }
+
+const APPLICATION_STATUS_LABELS = { pending: '접수', reviewed: '서류검토', interviewed: '면접', accepted: '합격', rejected: '불합격' };
+
+function renderMyApplications(applications) {
+    const section = document.getElementById('myApplicationsSection');
+    const list = document.getElementById('myApplicationsList');
+    if (!section || !list) return;
+    if (!applications.length) {
+        section.style.display = 'none';
+        return;
+    }
+    section.style.display = '';
+    list.innerHTML = applications.map((a) => {
+        const canWithdraw = a.status === 'pending' || a.status === 'reviewed';
+        return `
+        <div class="news-item">
+            <h4>${escapeHtmlDash(a.title || '-')} <small style="color:#6b7280;">${escapeHtmlDash(a.company_name || '')}</small></h4>
+            <p>상태: ${escapeHtmlDash(APPLICATION_STATUS_LABELS[a.status] || a.status)}${a.applied_at ? ' · ' + formatLocalDate(a.applied_at) + ' 지원' : ''}</p>
+            ${canWithdraw ? `<button type="button" class="btn btn-secondary btn-sm" onclick="withdrawMyApplication(${Number(a.id)})">지원 취소</button>` : ''}
+        </div>`;
+    }).join('');
+}
+
+async function withdrawMyApplication(applicationId) {
+    if (!confirm('지원을 취소하시겠습니까? 취소 후 다시 지원할 수 있습니다.')) return;
+    try {
+        await api.jobs.withdrawApplication(applicationId);
+        alert('지원이 취소되었습니다.');
+        await loadStudentStats();
+    } catch (err) {
+        alert('지원 취소 실패: ' + err.message);
+    }
+}
+window.withdrawMyApplication = withdrawMyApplication;
 
 async function loadStudentStats() {
     const user = auth.getCurrentUser();
@@ -437,6 +532,7 @@ async function loadStudentStats() {
         const appData = await api.get('/jobs/my/applications');
         const applicationCount = document.getElementById('applicationCount');
         if (applicationCount) applicationCount.textContent = (appData.applications || []).length;
+        renderMyApplications(appData.applications || []);
     } catch (e) {
         const el = document.getElementById('applicationCount');
         if (el) el.textContent = 0;
@@ -555,6 +651,10 @@ function showCompanyDashboard() {
     if (defaultDashboard) defaultDashboard.style.display = 'none';
     if (companyDashboard) companyDashboard.style.display = 'block';
     
+    // 기업에는 평생교육프로그램 섹션 불필요 → 숨김 (교사 대시보드 전용)
+    const companyEduSection = document.getElementById('educationProgramsCompany')?.closest('.dashboard-section');
+    if (companyEduSection) companyEduSection.style.display = 'none';
+
     // Load company dashboard data
     loadCompanyApprovalBanner();
     loadCompanyStats();
@@ -828,31 +928,35 @@ function setupCompanyEventListeners() {
 
 async function loadTeacherCounselingRequests() {
     const user = auth.getCurrentUser();
-    if (!user || user.user_type !== 'teacher') return;
+    if (!user || (user.user_type !== 'teacher' && !user.is_counselor)) return;
 
     const container = document.getElementById('counselingRequestsList');
     if (!container) return;
 
     try {
         const data = await api.get('/counseling');
-        const sessions = (data.sessions || []).slice(0, 5);
+        const sessions = (data.sessions || [])
+            .filter((s) => String(s.counselor_id) === String(user.id))
+            .slice(0, 5);
 
         if (sessions.length === 0) {
             container.innerHTML = '<p style="text-align: center; color: #6b7280; padding: 2rem;">상담 신청 내역이 없습니다.</p>';
             return;
         }
 
-        container.innerHTML = sessions.map(s => {
-            const statusText = s.status === 'pending' ? '대기중' : s.status === 'approved' ? '승인됨' : s.status === 'completed' ? '완료됨' : '거절됨';
-            const statusClass = s.status === 'pending' ? 'status-pending' : s.status === 'approved' || s.status === 'completed' ? 'status-approved' : 'status-rejected';
+        container.innerHTML = sessions.map((s) => {
+            const statusText = COUNSELING_STATUS_LABEL[s.status] || s.status || '-';
+            const statusClass = s.status === 'pending' ? 'status-pending'
+                : (s.status === 'approved' || s.status === 'completed' || s.status === 'scheduled') ? 'status-approved'
+                    : (s.status === 'rejected' || s.status === 'cancelled') ? 'status-rejected' : '';
             const date = new Date(s.created_at).toLocaleDateString('ko-KR');
             return `
                 <div class="counseling-request-item">
                     <div class="request-info">
-                        <h4>${s.student_name || s.requester_name || '학생'}</h4>
-                        <p class="request-title">${s.title || s.subject || ''}</p>
+                        <h4>${escapeHtmlDash(s.user_name || s.student_name || '학생')}</h4>
+                        <p class="request-title">${escapeHtmlDash(counselingTopicTitle(s.topic) || s.title || '')}</p>
                         <div class="request-meta">
-                            <span class="request-type-badge">${s.type || ''}</span>
+                            <span class="request-type-badge">${escapeHtmlDash(s.session_type || '')}</span>
                             <span class="request-date">${date}</span>
                             <span class="request-status ${statusClass}">${statusText}</span>
                         </div>

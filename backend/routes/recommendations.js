@@ -23,6 +23,7 @@ router.get('/me', auth, authorize('recommendations', 'read'), schoolScope, async
        JOIN jobs j ON j.id = jr.job_id
        LEFT JOIN users u ON u.id = j.company_id
        WHERE jr.user_id = $1 AND j.status = 'active'
+         AND (j.deadline IS NULL OR j.deadline >= (CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Seoul')::date)
        ORDER BY jr.score DESC, jr.computed_at DESC
        LIMIT $2`,
       [req.user.id, limit]
@@ -39,6 +40,7 @@ router.get('/me', auth, authorize('recommendations', 'read'), schoolScope, async
          JOIN jobs j ON j.id = jr.job_id
          LEFT JOIN users u ON u.id = j.company_id
          WHERE jr.user_id = $1 AND j.status = 'active'
+         AND (j.deadline IS NULL OR j.deadline >= (CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Seoul')::date)
          ORDER BY jr.score DESC, jr.computed_at DESC
          LIMIT $2`,
         [req.user.id, limit]

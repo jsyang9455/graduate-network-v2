@@ -111,7 +111,8 @@ function fillBasicInfoForm() {
     set('basicName', info.name);
     set('basicEmail', info.email);
     set('basicPhone', info.phone);
-    set('basicSchool', info.school_name);
+    const sessionUser = (typeof auth !== 'undefined' && auth.getCurrentUser) ? auth.getCurrentUser() : null;
+    set('basicSchool', info.school_name || (sessionUser && sessionUser.school_name));
     set('basicMajor', info.major);
 }
 

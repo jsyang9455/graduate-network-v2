@@ -49,7 +49,8 @@
 | GET | `/` | `source=internal\|worknet\|all`, 동일 `school_id` **또는** `school_id IS NULL`(기업 전역 공고). 비로그인 비노출. system_admin은 전체 |
 | POST | `/` | 가드 | 기업(`user_type=company`)은 `company_profiles.approval_status=approved` 필수. 아니면 **403 `COMPANY_NOT_APPROVED`**. 교사/school_admin/system_admin 대행 등록은 승인 검사 생략 |
 | GET/PUT/DELETE | `/:id` | 가드 | 미승인 기업의 PUT/DELETE도 `COMPANY_NOT_APPROVED` |
-| POST | `/:id/apply` | `resume_id` 수용 (소유 이력서만). 없으면 대표 이력서 자동 첨부. 중복 지원 → **409 `CONFLICT`** (`error: 'Already applied to this job'`, 2026-11-09 D13: 400→409) |
+| POST | `/:id/apply` | `resume_id` 수용 (소유 이력서만). 없으면 대표 이력서 자동 첨부. 중복 지원 → **409 `CONFLICT`** (`error: 'Already applied to this job'`, 2026-11-09 D13: 400→409) | **2026-12-01 (REQ-JOB-001)**: `status≠active` 또는 `deadline` < 오늘(KST) → **400 `JOB_CLOSED`** (한글 메시지). `GET /api/recommendations/me`도 마감 공고 제외 |
+| DELETE | `/applications/:id` | **2026-12-01 (REQ-JOB-003)** 지원 취소: **본인만**(타인 403), `pending`·`reviewed`만(그 외 400), 행 삭제 → 재지원 가능, 기업에 `JOB_APPLICATION_WITHDRAWN` 인앱 알림. 응답 `{ message, application_id, status: 'withdrawn' }`. (`job_applications(job_id,user_id)` DB unique 없음 — 중복은 앱 레벨 409) |
 | GET | `/:id/applicants` | 기업/관리 |
 | GET | `/my/applications` | 워크플로우 상태 |
 | POST | `/admin/sync-counts` | 유지 |
@@ -64,6 +65,8 @@
 ### Counseling
 
 - `/api/counseling` 예약 유지 + school_id. `GET /teachers`, sessions list/get/update는 소속 학교 범위. 타교 403.
+- 2026-12-01 (REQ-IAM-009): `GET /counseling/teachers`·`/available-slots`는 **같은 학교 상담자만** (school_id NULL 시스템 관리자 상담자는 학교 사용자에게 미노출, `system_admin`은 전체). 기업(`company`)은 빈 목록. `POST /counseling`에서 상담자 학교≠신청자 학교(또는 NULL 학교 상담자) → 403.
+- 2026-12-01 (REQ-IAM-009): `POST /api/messages` — 학생·졸업생이 교사 또는 상담 담당 관리자(`is_counselor`)에게 보낼 때 **같은 학교만**, 아니면 **403** `같은 학교 소속 교사에게만 메시지를 보낼 수 있습니다.`
 - `PUT /api/counseling/:id` (REQ-CNS-006, REQ-IAM-009, 2026-11-09 D1/D3/D4):
   - `counselor_id` 변경 시 POST와 동일 검증: 활성 `user_type=teacher`가 아니면 **404 `NOT_FOUND`**, 세션 `school_id`와 다른 학교면 **403 `FORBIDDEN`**.
   - 담당 교사는 세션과 **같은 학교**일 때만 접근(타교로 배정된 교사 403).
@@ -194,6 +197,7 @@
 - 기업 승인(REQ-JOB-007): register → `company_profiles.approval_status=pending`; `GET /api/users/companies`, `PATCH /api/users/:id/company-approval` (`company_approval` 메뉴); `POST /api/jobs` 미승인 시 `COMPANY_NOT_APPROVED`. **기업 공고 `school_id` null = 전역** — 로그인 학교 사용자 목록·상세에 노출. 레거시 null-school 기업은 전주공고 자동 바인딩하지 않음(마이그레이션 018 개정 + 019).
 - 기업 가입·공고 (2026-11-27 + 2026-11-30, REQ-IAM-006·REQ-JOB-007·REQ-PLT-002): 기업은 가입 시 **학교 없음**. **`biz_no` 필수**(10자리 검증번호). 학교 없는 기업 승인은 **system_admin만**. `POST /api/jobs`: 기업·system_admin은 `school_id` 생략 시 **전역 공고**(null). 선택적으로 학교 지정 가능. 교사·school_admin은 자기 학교 필수. `GET /api/users/companies` 응답에 `biz_no` 포함.
 - 상담교사 (2026-11-30): `is_counselor`는 teacher·admin·system_admin·school_admin에 지정 가능. `GET /counseling/teachers`·예약 검증에 포함. 메시지 `POST /messages` 시 수신자 인앱 알림(`MSG_RECEIVED`).
+- QA 2026-12-01: 기업 공고 `school_id` null 전역(마이그레이션 `024`). 상담 `PUT` 상태변경 → 신청자 `CNS_STATUS` 알림. 학생↔상담교사 메시지·상담은 **같은 `school_id`만**. `DELETE /jobs/applications/:id` 지원취소(pending/reviewed). `POST /jobs/:id/apply` 마감·비active → `JOB_CLOSED`.
 
 ## 5. OpenAPI
 

@@ -288,6 +288,47 @@ router.patch('/applications/:id/status', auth, checkRole('company', 'admin', 'te
   }
 });
 
+// REQ-JOB-003 — applicant withdraws own pending/reviewed application (row removed → re-apply allowed)
+router.delete('/applications/:id', auth, async (req, res) => {
+  try {
+    const application = await loadApplicationWithJob(req.params.id);
+    if (!application) {
+      return sendError(res, 404, 'NOT_FOUND', '지원 내역을 찾을 수 없습니다');
+    }
+    if (Number(application.user_id) !== Number(req.user.id)) {
+      return sendError(res, 403, 'FORBIDDEN', '본인의 지원만 취소할 수 있습니다');
+    }
+    if (!['pending', 'reviewed'].includes(application.status)) {
+      return sendError(res, 400, 'VALIDATION', '접수 또는 서류검토 상태에서만 지원을 취소할 수 있습니다');
+    }
+
+    await query('DELETE FROM job_applications WHERE id = $1', [application.id]);
+    await query(
+      'UPDATE jobs SET applications_count = GREATEST(applications_count - 1, 0) WHERE id = $1',
+      [application.job_id]
+    );
+
+    try {
+      await notify.emit('JOB_APPLICATION_WITHDRAWN', {
+        userId: application.company_id,
+        type: 'job_withdrawn',
+        title: '지원이 취소되었습니다',
+        message: `「${application.job_title}」 공고에서 ${application.applicant_name || '지원자'}님이 지원을 취소했습니다.`,
+        link: '/dashboard.html',
+        schoolId: application.job_school_id,
+        payload: { application_id: application.id, job_id: application.job_id, status: 'withdrawn' },
+      });
+    } catch (notifyErr) {
+      console.warn('Withdraw notify failed:', notifyErr.message);
+    }
+
+    res.json({ message: 'Application withdrawn', application_id: application.id, status: 'withdrawn' });
+  } catch (error) {
+    console.error('Withdraw application error:', error);
+    res.status(500).json({ error: 'Failed to withdraw application' });
+  }
+});
+
 router.get('/applications/:id', auth, async (req, res) => {
   try {
     const application = await loadApplicationWithJob(req.params.id);
@@ -443,6 +484,10 @@ router.put('/:id', auth, checkRole('company', 'admin', 'teacher', 'school_admin'
       return forbidCrossSchool(res);
     }
 
+    // 기업(user_type=company) 소유 공고는 전역 공개 유지 (school_id null)
+    const ownerType = await query('SELECT user_type FROM users WHERE id = $1', [jobCheck.rows[0].company_id]);
+    const clearSchool = ownerType.rows[0] && ownerType.rows[0].user_type === 'company';
+
     const result = await query(
       `UPDATE jobs
        SET title = COALESCE($1, title),
@@ -455,11 +500,12 @@ router.put('/:id', auth, checkRole('company', 'admin', 'teacher', 'school_admin'
            headcount = COALESCE($8, headcount),
            deadline = COALESCE($9, deadline),
            status = COALESCE($10, status),
+           school_id = CASE WHEN $12::boolean THEN NULL ELSE school_id END,
            updated_at = CURRENT_TIMESTAMP
        WHERE id = $11
        RETURNING *`,
       [title, description, requirements, location, job_type, salary_range,
-        experience_level, headcount, deadline, status, id]
+        experience_level, headcount, deadline, status, id, Boolean(clearSchool)]
     );
 
     res.json({
@@ -554,7 +600,9 @@ router.post('/:id/apply', auth, async (req, res) => {
     }
 
     const jobCheck = await query(
-      'SELECT id, status, company_id, school_id, title FROM jobs WHERE id = $1',
+      `SELECT id, status, company_id, school_id, title,
+              (deadline IS NOT NULL AND deadline < (CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Seoul')::date) AS is_expired
+       FROM jobs WHERE id = $1`,
       [id]
     );
 
@@ -568,7 +616,10 @@ router.post('/:id/apply', auth, async (req, res) => {
     }
 
     if (job.status !== 'active') {
-      return res.status(400).json({ error: 'Job is not active' });
+      return sendError(res, 400, 'JOB_CLOSED', '마감되었거나 모집 중이 아닌 공고에는 지원할 수 없습니다');
+    }
+    if (job.is_expired) {
+      return sendError(res, 400, 'JOB_CLOSED', '지원 마감일이 지난 공고입니다');
     }
 
     if (!resumeId) {

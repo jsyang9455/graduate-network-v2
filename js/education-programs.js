@@ -60,6 +60,10 @@ document.addEventListener('DOMContentLoaded', async function() {
     if (editProgramId) {
         sessionStorage.removeItem('editProgramId');
         setTimeout(() => editProgram(Number(editProgramId)), 300);
+    } else if (new URLSearchParams(window.location.search).get('openAdd') === '1') {
+        setTimeout(() => {
+            if (typeof openAddProgramModal === 'function') openAddProgramModal();
+        }, 300);
     }
 
     const searchEl = document.getElementById('searchProgram');
@@ -97,6 +101,24 @@ async function loadMyApplications() {
     }
 }
 
+function normalizeEduType(type) {
+    const map = { offline: '오프라인', online: '온라인', hybrid: '혼합' };
+    const key = String(type || '').toLowerCase();
+    return map[key] || type || '';
+}
+
+function ensureSelectHasValue(selectEl, value, labelSuffix) {
+    if (!selectEl || value == null || value === '') return;
+    const exists = Array.from(selectEl.options).some((o) => o.value === value);
+    if (!exists) {
+        const opt = document.createElement('option');
+        opt.value = value;
+        opt.textContent = `${value}${labelSuffix || '(구)'}`;
+        selectEl.appendChild(opt);
+    }
+    selectEl.value = value;
+}
+
 // 프로그램 목록 표시
 function displayPrograms(programList) {
     const grid = document.getElementById('programsGrid');
@@ -116,6 +138,7 @@ function displayPrograms(programList) {
         const shortDesc = desc.length > 100 ? desc.substring(0, 100) + '...' : desc;
         const isStaff = isAdmin || (isTeacher && String(program.created_by) === String(currentUser.id));
         const myApp = myApplications.get(String(program.id));
+        const typeLabel = normalizeEduType(program.type) || '-';
         const applyButton = !canApply ? ''
             : myApp
                 ? `<button class="btn btn-secondary" disabled>신청완료 (${esc(APPLICATION_STATUS_LABEL[myApp.status] || myApp.status)})</button>`
@@ -124,7 +147,7 @@ function displayPrograms(programList) {
             <div class="program-card" data-program-id="${Number(program.id)}">
                 <div class="program-header">
                     <span class="program-category">${esc(program.category || '-')}</span>
-                    <span class="program-type">${esc(program.type || '-')}</span>
+                    <span class="program-type">${esc(typeLabel)}</span>
                 </div>
                 <h3 class="program-title">${esc(program.title)}</h3>
                 <p class="program-description">${esc(shortDesc)}</p>
@@ -242,8 +265,16 @@ function editProgram(programId) {
     document.getElementById('programModalTitle').textContent = '프로그램 수정';
     document.getElementById('programId').value = program.id;
     document.getElementById('programTitle').value = program.title;
-    document.getElementById('programCategory').value = program.category || '';
-    document.getElementById('programType').value = program.type || '';
+    const catSel = document.getElementById('programCategory');
+    const typeSel = document.getElementById('programType');
+    ensureSelectHasValue(catSel, program.category || '', '');
+    const typeVal = normalizeEduType(program.type) || program.type || '';
+    ensureSelectHasValue(typeSel, typeVal, '');
+    // 영문 원본도 임시 옵션으로 유지
+    if (program.type && program.type !== typeVal) {
+        ensureSelectHasValue(typeSel, program.type, '(구)');
+        typeSel.value = typeVal || program.type;
+    }
     document.getElementById('programDuration').value = program.duration || '';
     document.getElementById('programDescription').value = program.description || '';
     document.getElementById('programInstructor').value = program.instructor || '';
@@ -367,8 +398,10 @@ function applyFilters() {
     const q = document.getElementById('searchProgram').value.toLowerCase();
 
     let filtered = [...programs];
-    if (category) filtered = filtered.filter(p => p.category === category);
-    if (type) filtered = filtered.filter(p => p.type === type);
+    if (category) filtered = filtered.filter((p) => p.category === category);
+    if (type) {
+        filtered = filtered.filter((p) => normalizeEduType(p.type) === type || p.type === type);
+    }
     if (q) filtered = filtered.filter(p =>
         (p.title || '').toLowerCase().includes(q) ||
         (p.description || '').toLowerCase().includes(q) ||

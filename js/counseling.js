@@ -8,6 +8,9 @@ function isCounselorPersona(user) {
 
 // Counseling page functionality
 document.addEventListener('DOMContentLoaded', async function() {
+    // 비로그인: 로그인 화면으로 안내 (returnUrl 유지)
+    if (!auth.requireAuth()) return;
+
     // Hide student-only menus for company users and redirect
     const user = await auth.whenUserLoaded();
     if (user && user.user_type === 'company') {
@@ -119,6 +122,7 @@ async function loadCounselingMessages() {
                         <div class="request-date">${m.sent_at ? new Date(m.sent_at).toLocaleString('ko-KR') : ''}</div>
                     </div>
                     <div class="request-body"><p>${escapeCounselHtml(m.message)}</p></div>
+                    ${m.from_user_id ? `<div class="request-actions"><button type="button" class="btn btn-secondary btn-sm" onclick="replyCounselingMessage(${Number(m.from_user_id)})">답장</button></div>` : ''}
                 </div>
             `).join(''));
             received.filter((m) => !m.is_read).forEach((m) => {
@@ -142,6 +146,23 @@ async function loadCounselingMessages() {
         container.innerHTML = `<p style="text-align:center;color:#e74c3c;padding:2rem;">메시지를 불러오지 못했습니다: ${escapeCounselHtml(err.message)}</p>`;
     }
 }
+
+async function replyCounselingMessage(toUserId) {
+    const message = prompt('답장 내용을 입력하세요:');
+    if (message === null) return;
+    if (!message.trim()) {
+        alert('메시지 내용을 입력해주세요.');
+        return;
+    }
+    try {
+        await api.post('/messages', { to_user_id: toUserId, message: message.trim() });
+        alert('답장을 보냈습니다.');
+        await loadCounselingMessages();
+    } catch (err) {
+        alert('답장 실패: ' + err.message);
+    }
+}
+window.replyCounselingMessage = replyCounselingMessage;
 
 async function loadTeachers() {
     const counselorSelect = document.getElementById('counselor');
@@ -266,7 +287,7 @@ function setupCounselingForm() {
             return;
         }
 
-        const sessionDatetime = counselingDate + 'T' + counselingTime + ':00';
+        const sessionDatetime = counselingDate + 'T' + counselingTime + ':00+09:00'; // KST
 
         try {
             await api.post('/counseling', {

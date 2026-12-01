@@ -112,7 +112,9 @@ function displayJobs(jobs) {
     if (countEl) countEl.textContent = `${jobs.length}개의 공고`;
 
     if (jobs.length === 0) {
-        container.innerHTML = '<p class="jobs-empty">검색 결과가 없습니다.</p>';
+        container.innerHTML = !auth.isLoggedIn() && allJobs.length === 0
+            ? '<p class="jobs-empty">로그인 후 채용 공고를 확인할 수 있습니다. <a href="login.html?returnUrl=jobs.html">로그인</a></p>'
+            : '<p class="jobs-empty">검색 결과가 없습니다.</p>';
         return;
     }
 
@@ -165,7 +167,9 @@ function displayJobs(jobs) {
                         <button class="btn btn-danger btn-sm" onclick="deleteJob(${job.id})">삭제</button>
                     ` : ''}
                     ${!isCompanyOrAdmin ? `<button class="btn btn-secondary btn-sm" onclick="toggleJobScrap(${job.id}, this)">관심</button>` : ''}
-                    <button class="btn btn-primary btn-sm" onclick="applyJob(${job.id})">지원하기</button>
+                    ${isJobClosed(job)
+                        ? '<button class="btn btn-primary btn-sm" disabled title="지원 마감된 공고입니다">마감</button>'
+                        : `<button class="btn btn-primary btn-sm" onclick="applyJob(${job.id})">지원하기</button>`}
                 </div>
             </article>
         `;
@@ -310,7 +314,9 @@ function viewJobDetail(jobId) {
         ${job.requirements ? `<section class="job-detail-section"><h3>자격 요건</h3><p>${escHtmlJ(job.requirements)}</p></section>` : ''}
         <div class="job-modal-actions">
             <button type="button" class="btn btn-secondary" onclick="closeJobDetailModal()">닫기</button>
-            <button type="button" class="btn btn-primary" onclick="closeJobDetailModal(); applyJob(${job.id})">지원하기</button>
+            ${isJobClosed(job)
+                ? '<button type="button" class="btn btn-primary" disabled>마감된 공고</button>'
+                : `<button type="button" class="btn btn-primary" onclick="closeJobDetailModal(); applyJob(${job.id})">지원하기</button>`}
         </div>
     `;
 
@@ -333,6 +339,12 @@ function closeApplyResumeModal() {
 }
 window.closeApplyResumeModal = closeApplyResumeModal;
 
+// 마감일(YYYY-MM-DD)이 오늘(로컬)보다 이전이면 마감 (REQ-JOB-001; 서버도 KST 기준으로 400)
+function isJobClosed(job) {
+    if (!job || !job.deadline) return false;
+    return String(job.deadline).slice(0, 10) < formatLocalDate(new Date());
+}
+
 async function applyJob(jobId) {
     if (!auth.isLoggedIn()) {
         alert('로그인이 필요한 서비스입니다.');
@@ -342,6 +354,10 @@ async function applyJob(jobId) {
 
     const job = allJobs.find(j => j.id === jobId);
     if (!job) return;
+    if (isJobClosed(job)) {
+        alert('지원 마감일이 지난 공고입니다.');
+        return;
+    }
 
     try {
         const data = await api.resumes.list();

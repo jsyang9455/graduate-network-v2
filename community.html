@@ -164,6 +164,16 @@
             }
         }
 
+        const CATEGORY_LABEL = {
+            news: '소식',
+            job_qa: '취업 Q&A',
+            employment_review: '취업후기',
+            notice: '공지',
+        };
+        function categoryLabel(code) {
+            return CATEGORY_LABEL[code] || code || '';
+        }
+
         function renderPosts(posts, fromScrap) {
             const list = document.getElementById('postsList');
             if (!posts.length) {
@@ -174,7 +184,7 @@
                 const tags = Array.isArray(p.tags) ? p.tags : [];
                 return `
                 <article style="background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:1rem 1.25rem;cursor:pointer;" onclick="openPost(${p.id})">
-                    <div style="font-size:0.8rem;color:#6b7280;margin-bottom:0.35rem;">${esc(p.category || '')} · ${new Date(p.created_at).toLocaleDateString('ko-KR')}</div>
+                    <div style="font-size:0.8rem;color:#6b7280;margin-bottom:0.35rem;">${esc(categoryLabel(p.category))} · ${new Date(p.created_at).toLocaleDateString('ko-KR')}</div>
                     <h3 style="margin:0 0 0.5rem;font-size:1.05rem;">${esc(p.title)}</h3>
                     <p style="margin:0;color:#4b5563;font-size:0.9rem;">${esc((p.content || '').slice(0, 120))}${(p.content || '').length > 120 ? '…' : ''}</p>
                     ${tags.length ? `<div style="margin-top:0.6rem;display:flex;flex-wrap:wrap;gap:0.35rem;">${tags.map((t) => `<span style="background:#eff6ff;color:#1d4ed8;padding:0.15rem 0.5rem;border-radius:6px;font-size:0.75rem;">#${esc(t)}</span>`).join('')}</div>` : ''}
@@ -191,7 +201,7 @@
                 currentScraped = Boolean(data.scraped);
                 document.getElementById('postModalTitle').textContent = post.title;
                 document.getElementById('postMeta').textContent =
-                    `${post.category || ''} · ${post.author_name || ''} · ${new Date(post.created_at).toLocaleString('ko-KR')}`;
+                    `${categoryLabel(post.category)} · ${post.author_name || ''} · ${new Date(post.created_at).toLocaleString('ko-KR')}`;
                 const tags = Array.isArray(post.tags) ? post.tags : [];
                 document.getElementById('postTags').innerHTML = tags.map((t) =>
                     `<span style="background:#eff6ff;color:#1d4ed8;padding:0.2rem 0.55rem;border-radius:6px;font-size:0.8rem;margin-right:0.35rem;">#${esc(t)}</span>`

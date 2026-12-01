@@ -136,6 +136,8 @@ document.addEventListener('DOMContentLoaded', function() {
     });
 
     function applyUserTypeUI(userType) {
+        const graduateTip = document.getElementById('graduateTip');
+        if (graduateTip) graduateTip.style.display = userType === 'company' ? 'none' : '';
         const nameLabel = document.getElementById('nameLabel');
         const nameInput = document.getElementById('name');
         const schoolLabel = document.getElementById('schoolLabel');

@@ -95,12 +95,12 @@ router.get('/teachers', auth, schoolScope, async (req, res) => {
         AND user_type IN ${COUNSELOR_TYPES}
     `;
     if (!isSystemAdmin(req.user)) {
-      if (!req.user.school_id) {
+      if (req.user.user_type === 'company' || !req.user.school_id) {
         return res.json({ teachers: [] });
       }
       params.push(req.user.school_id);
-      // 같은 학교 상담자 + 학교 없는 시스템 관리자 상담자
-      sql += ` AND (school_id = $1 OR (school_id IS NULL AND user_type IN ('admin','system_admin')))`;
+      // 같은 학교 상담자만 (학교 없는 시스템 관리자 제외)
+      sql += ` AND school_id = $1`;
     }
     sql += ' ORDER BY name';
     const result = await query(sql, params);
@@ -124,11 +124,11 @@ router.get('/available-slots', auth, schoolScope, async (req, res) => {
       WHERE is_active = true AND COALESCE(is_counselor, false) = true
         AND user_type IN ${COUNSELOR_TYPES}`;
     if (!isSystemAdmin(req.user)) {
-      if (!req.user.school_id) {
+      if (req.user.user_type === 'company' || !req.user.school_id) {
         return res.json({ date, counselors: [], slots: [], bookedSessions: [] });
       }
       counselorParams.push(req.user.school_id);
-      counselorSql += ` AND (school_id = $1 OR (school_id IS NULL AND user_type IN ('admin','system_admin')))`;
+      counselorSql += ` AND school_id = $1`;
     }
     const counselors = await query(counselorSql, counselorParams);
 
@@ -236,10 +236,11 @@ router.post('/', auth, async (req, res) => {
       if (!counselor.rows.length) {
         return sendError(res, 404, 'NOT_FOUND', '상담교사를 찾을 수 없습니다');
       }
-      if (!isSystemAdmin(req.user) && req.user.school_id
-          && counselor.rows[0].school_id != null
-          && Number(counselor.rows[0].school_id) !== Number(req.user.school_id)) {
-        return forbidCrossSchool(res);
+      if (!isSystemAdmin(req.user)) {
+        if (req.user.user_type === 'company' || !req.user.school_id
+            || Number(counselor.rows[0].school_id) !== Number(req.user.school_id)) {
+          return forbidCrossSchool(res);
+        }
       }
     }
 
@@ -359,9 +360,37 @@ router.put('/:id', auth, async (req, res) => {
       [counselor_id, session_date, duration_minutes, status, notes, id]
     );
 
+    const updated = result.rows[0];
+    if (status != null && String(status) !== String(session.status) && updated.user_id) {
+      const statusLabel = {
+        pending: '대기중',
+        approved: '승인됨',
+        rejected: '거절됨',
+        scheduled: '예약확정',
+        completed: '완료',
+        cancelled: '취소',
+        'no-show': '미참석',
+      }[status] || status;
+      try {
+        await notify.emit('CNS_STATUS', {
+          userId: updated.user_id,
+          type: 'counseling',
+          title: '상담 신청 상태가 변경되었습니다',
+          message: notes
+            ? `상태가 「${statusLabel}」로 변경되었습니다. ${String(notes).slice(0, 120)}`
+            : `상태가 「${statusLabel}」로 변경되었습니다.`,
+          link: '/counseling.html',
+          schoolId: updated.school_id || req.user.school_id || null,
+          payload: { session_id: updated.id, status, notes: notes || null },
+        });
+      } catch (notifyErr) {
+        console.warn('CNS_STATUS notify failed:', notifyErr.message);
+      }
+    }
+
     res.json({
       message: 'Session updated successfully',
-      session: result.rows[0],
+      session: updated,
     });
   } catch (error) {
     console.error('Update session error:', error);

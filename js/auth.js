@@ -556,9 +556,30 @@ function ensureBrandSlogan() {
     label.hidden = false;
 }
 
-/** 헤더 JJOBB 로고 클릭 → 홈(index.html) */
+/** 헤더·사이드바 JJOBB 로고 → 홈(index.html). 가능하면 <a>로 교체 */
 function ensureLogoHomeLink() {
-    const logo = document.querySelector('header .logo');
+    document.querySelectorAll('header .logo, .content-header .logo').forEach((logo) => {
+        linkifyLogo(logo);
+    });
+    // admin 등 사이드바만 있는 페이지: 상단에 홈 로고 삽입
+    const sidebar = document.querySelector('.dashboard-container > aside.sidebar');
+    if (sidebar && !document.querySelector('header#mainHeader .logo') && !sidebar.querySelector('.sidebar-home-logo')) {
+        const brand = document.createElement('a');
+        brand.className = 'sidebar-home-logo';
+        brand.href = 'index.html';
+        brand.setAttribute('aria-label', 'JJOBB 홈');
+        brand.innerHTML = '<img src="images/logo-jjobb.svg" alt="JJOBB" class="logo-img" width="126" height="32">';
+        brand.style.cssText = 'display:flex;align-items:center;padding:1rem 1.25rem 0.5rem;text-decoration:none;';
+        sidebar.insertBefore(brand, sidebar.firstChild);
+    }
+    // register 등 auth-buttons만 있는 페이지
+    document.querySelectorAll('.logo').forEach((logo) => {
+        if (!logo.closest('header') && !logo.classList.contains('sidebar-home-logo')) return;
+        linkifyLogo(logo);
+    });
+}
+
+function linkifyLogo(logo) {
     if (!logo || !logo.querySelector('.logo-img')) return;
     if (logo.tagName === 'A') {
         logo.setAttribute('href', 'index.html');
@@ -566,18 +587,13 @@ function ensureLogoHomeLink() {
         return;
     }
     if (logo.dataset.homeLinked === '1') return;
-    logo.dataset.homeLinked = '1';
-    logo.setAttribute('role', 'link');
-    logo.setAttribute('tabindex', '0');
-    logo.setAttribute('aria-label', 'JJOBB 홈');
-    logo.style.cursor = 'pointer';
-    const goHome = (e) => {
-        if (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ') return;
-        e.preventDefault();
-        window.location.href = 'index.html';
-    };
-    logo.addEventListener('click', goHome);
-    logo.addEventListener('keydown', goHome);
+    const anchor = document.createElement('a');
+    anchor.href = 'index.html';
+    anchor.className = logo.className || 'logo';
+    anchor.setAttribute('aria-label', 'JJOBB 홈');
+    while (logo.firstChild) anchor.appendChild(logo.firstChild);
+    logo.parentNode.replaceChild(anchor, logo);
+    anchor.dataset.homeLinked = '1';
 }
 
 /** 헤더 인앱 알림 벨 (로그인 시) */

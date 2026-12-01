@@ -208,12 +208,14 @@ describe('UX batch 2026-11-30', () => {
     assert.equal(detail.status, 200);
   });
 
-  test('admin counselor appears in /counseling/teachers', async () => {
+  test('/counseling/teachers is same-school only (QA 2026-12-01: null-school admin excluded for students)', async () => {
     const list = await jsonRequest('GET', '/api/counseling/teachers', { token: tokens.studentA });
     assert.equal(list.status, 200, JSON.stringify(list.data));
     const ids = (list.data.teachers || []).map((t) => Number(t.id));
     assert.ok(ids.includes(Number(teacher.id)));
-    assert.ok(ids.includes(Number(admin.id)), 'system admin counselor should be listed');
+    assert.equal(ids.includes(Number(admin.id)), false, 'null-school admin counselor must not be listed for school users');
+    const adminList = await jsonRequest('GET', '/api/counseling/teachers', { token: tokens.admin });
+    assert.ok((adminList.data.teachers || []).some((t) => Number(t.id) === Number(admin.id)));
   });
 
   test('student message to teacher lands in inbox + notification', async () => {

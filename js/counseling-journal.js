@@ -107,8 +107,10 @@ function renderJournals() {
         );
     }
 
-    // 최신순 정렬
-    list.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+    // 최신순 정렬 (상담일 → 작성일)
+    list.sort((a, b) =>
+        (new Date(b.counseling_date || 0) - new Date(a.counseling_date || 0)) ||
+        (new Date(b.created_at || 0) - new Date(a.created_at || 0)));
 
     if (list.length === 0) {
         container.innerHTML = `<div class="empty-state"><p>📭 등록된 상담일지가 없습니다.</p></div>`;

@@ -386,6 +386,10 @@ const api = {
       return api.get('/jobs/my/applications');
     },
 
+    async withdrawApplication(id) {
+      return api.delete(`/jobs/applications/${id}`);
+    },
+
     async getApplicants(jobId) {
       return api.get(`/jobs/${jobId}/applicants`);
     },
