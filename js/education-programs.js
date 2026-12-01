@@ -170,35 +170,60 @@ function displayPrograms(programList) {
     }).join('');
 }
 
-async function applyProgram(programId) {
-    const program = programs.find((p) => p.id === programId);
+function openApplyProgramModal(programId) {
+    const program = programs.find((p) => Number(p.id) === Number(programId));
     if (!program) return;
-    const name = prompt('신청자 이름', currentUser?.name || '');
-    if (name === null) return;
-    const phone = prompt('연락처', currentUser?.phone || '');
-    if (phone === null) return;
-    if (!name.trim() || !phone.trim()) {
+    document.getElementById('applyProgramId').value = program.id;
+    document.getElementById('applyProgramTitle').textContent = program.title || '';
+    document.getElementById('applyApplicantName').value = currentUser?.name || '';
+    document.getElementById('applyApplicantPhone').value = currentUser?.phone || '';
+    document.getElementById('applyApplicantEmail').value = currentUser?.email || '';
+    document.getElementById('applyApplicantMessage').value = '';
+    document.getElementById('applyProgramModal').style.display = 'block';
+}
+
+function closeApplyProgramModal() {
+    const modal = document.getElementById('applyProgramModal');
+    if (modal) modal.style.display = 'none';
+}
+window.closeApplyProgramModal = closeApplyProgramModal;
+
+async function applyProgram(programId) {
+    openApplyProgramModal(programId);
+}
+window.applyProgram = applyProgram;
+
+async function submitApplyProgram(event) {
+    event.preventDefault();
+    const programId = document.getElementById('applyProgramId').value;
+    const name = document.getElementById('applyApplicantName').value.trim();
+    const phone = document.getElementById('applyApplicantPhone').value.trim();
+    const email = document.getElementById('applyApplicantEmail').value.trim();
+    const message = document.getElementById('applyApplicantMessage').value.trim();
+    if (!name || !phone) {
         alert('이름과 연락처는 필수입니다.');
         return;
     }
-    if (!/^0\d{1,2}-?\d{3,4}-?\d{4}$/.test(phone.trim())) {
+    if (!/^0\d{1,2}-?\d{3,4}-?\d{4}$/.test(phone)) {
         alert('올바른 연락처 형식이 아닙니다. (예: 010-1234-5678)');
         return;
     }
     try {
         await api.post(`/education-programs/${programId}/apply`, {
-            applicant_name: name.trim(),
-            applicant_phone: phone.trim(),
-            applicant_email: currentUser?.email || null,
+            applicant_name: name,
+            applicant_phone: phone,
+            applicant_email: email || currentUser?.email || null,
+            message: message || null,
         });
         alert('신청이 완료되었습니다.');
+        closeApplyProgramModal();
     } catch (err) {
         alert(err.message || '신청에 실패했습니다.');
     }
     await loadMyApplications();
     displayPrograms(programs);
 }
-window.applyProgram = applyProgram;
+window.submitApplyProgram = submitApplyProgram;
 
 async function viewApplicants(programId) {
     try {

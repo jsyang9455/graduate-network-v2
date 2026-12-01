@@ -13,6 +13,16 @@ document.addEventListener('DOMContentLoaded', function() {
     applyUserTypeUI(document.querySelector('input[name="userType"]:checked')?.value || 'graduate');
     setupPrivacyAgreeAll();
 
+    // 푸터 등에서 #privacy / #terms 로 진입 시 약관 모달 오픈
+    const hash = (location.hash || '').replace('#', '');
+    if (hash === 'privacy' || hash === 'terms') {
+        const modal = document.getElementById('termsModal');
+        if (modal) {
+            modal.style.display = 'block';
+            if (typeof switchTab === 'function') switchTab(hash === 'privacy' ? 'privacy' : 'terms');
+        }
+    }
+
     userTypeRadios.forEach(radio => {
         radio.addEventListener('change', function() {
             applyUserTypeUI(this.value);

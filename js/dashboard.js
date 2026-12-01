@@ -1081,7 +1081,7 @@ async function loadEducationPrograms() {
 
         eduContainer.innerHTML = programs.map(program => `
             <div class="news-item" onclick="showEducationDetail(${program.id})" style="cursor: pointer;">
-                <div class="news-date">${program.type || ''} | ${program.duration || '-'}</div>
+                <div class="news-date">${normalizeEduTypeLabel(program.type)} | ${program.duration || '-'}</div>
                 <div class="news-content">
                     <h4>${program.title}</h4>
                     <p>강사: ${program.instructor || '-'} | 수강료: ${program.cost || '-'}</p>
@@ -1101,7 +1101,7 @@ async function showEducationDetail(programId) {
         if (!program) return;
 
         document.getElementById('educationDetailTitle').textContent = program.title;
-        document.getElementById('educationDetailPeriod').textContent = `${program.type || '-'} | ${program.duration || '-'}`;
+        document.getElementById('educationDetailPeriod').textContent = `${normalizeEduTypeLabel(program.type)} | ${program.duration || '-'}`;
         document.getElementById('educationDetailDeadline').textContent = program.category || '-';
         document.getElementById('educationDetailFee').textContent = program.cost || '-';
         document.getElementById('educationDetailDescription').textContent = program.description || '';
@@ -1159,7 +1159,7 @@ async function loadEducationProgramsForCompany() {
 
         eduContainer.innerHTML = programs.map(program => `
             <div class="news-item" onclick="showEducationDetail(${program.id})" style="cursor: pointer;">
-                <div class="news-date">${program.type || ''} | ${program.duration || '-'}</div>
+                <div class="news-date">${normalizeEduTypeLabel(program.type)} | ${program.duration || '-'}</div>
                 <div class="news-content">
                     <h4>${program.title}</h4>
                     <p>강사: ${program.instructor || '-'} | 수강료: ${program.cost || '-'}</p>

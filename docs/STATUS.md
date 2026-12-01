@@ -9,11 +9,11 @@
 - REQ-JOB-001/003, REQ-IAM-009, REQ-CNS: 마감 공고 지원 400 `JOB_CLOSED`·추천 제외, 지원 취소 `DELETE /api/jobs/applications/:id`(+대시보드 내 지원 내역), 메시지·상담교사 동일 학교 한정, 상담 예약 KST(+09:00), 상담 메시지 답장, 프로필 활동 통계 API 연동, 관리자/기업 대시보드 정리, 네트워킹 "정보 미입력", register/jobs/counseling/career P2.
 - 테스트: `backend/tests/qa-2026-12-01-fixes.test.js`, 전체 `npm test` 149/149. 남은 일: UI 브라우저 검증(QA), 진척 % 변동 없음.
 
-## Active work order (2026-12-01 QA fixes)
+## Active work order (2026-12-01 QA fixes) — P2 follow-up
 
-- P0: 교사 교육등록 버튼, 상담 목록 필드/상태, 통계 실값, 교육 카테고리·유형, 기업 공고 school_id NULL(`024`), CNS_STATUS 알림, admin 사이드바 로고홈
-- P1: 마감 지원 차단, KST 상담시간, 프로필 통계, 관리자/기업 대시보드, 메시지 답장, 같은학교 상담, 지원취소
-- 테스트: `backend/tests/qa-2026-12-01-fixes.test.js`
+- P0–P1: done (`d34d899`)
+- P2: 푸터 링크, 관리자 ID열(실ID), admin-announcements→dashboard 리다이렉트, 상담 부제, 교육신청 모달, 대시보드 커뮤니티→밴드, 잡데이터 `025`, 마감 표시
+- 테스트: `qa-2026-12-01-fixes.test.js` + 회귀 `npm test`
 - 게이트: 워크넷·알림톡 **미변경**
 
 ## Active work order (2026-11-30 UX batch) — **done / QA Go**

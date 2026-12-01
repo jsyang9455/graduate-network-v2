@@ -292,7 +292,11 @@
                 return;
             }
 
-            tbody.innerHTML = jobs.map((job, index) => {
+            tbody.innerHTML = jobs.map((job) => {
+                const todayKst = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Seoul' });
+                const pastDeadline = job.deadline && String(job.deadline).slice(0, 10) < todayKst;
+                let statusKey = job.status;
+                if (job.status === 'active' && pastDeadline) statusKey = 'closed';
                 const statusText = { 'active': '진행중', 'closed': '마감', 'expired': '만료' };
                 const statusClass = { 'active': 'success', 'closed': 'warning', 'expired': 'danger' };
                 const applicantCount = job.applications_count || job.applicants || 0;
@@ -302,7 +306,7 @@
 
                 return `
                     <tr style="border-bottom: 1px solid #e5e7eb;">
-                        <td style="padding: 1rem;">${index + 1}</td>
+                        <td style="padding: 1rem;">${job.id}</td>
                         <td style="padding: 1rem;">${company}</td>
                         <td style="padding: 1rem;">${title}</td>
                         <td style="padding: 1rem;">${deadline}</td>
@@ -313,7 +317,7 @@
                                 title="클릭하면 지원자 목록을 볼 수 있습니다"
                             >${applicantCount}명</span>
                         </td>
-                        <td style="padding: 1rem;"><span class="badge badge-${statusClass[job.status] || 'secondary'}">${statusText[job.status] || job.status}</span></td>
+                        <td style="padding: 1rem;"><span class="badge badge-${statusClass[statusKey] || 'secondary'}">${statusText[statusKey] || job.status}</span></td>
                         <td style="padding: 1rem; text-align: center;">
                             <button onclick="editJob(${job.id})" class="btn btn-sm btn-primary" style="margin-right: 0.5rem;">수정</button>
                             <button onclick="expireJob(${job.id})" class="btn btn-sm btn-warning" style="margin-right: 0.5rem;">만료</button>

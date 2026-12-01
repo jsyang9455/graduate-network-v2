@@ -407,6 +407,42 @@
         </div>
     </div>
 
+    <!-- 교육 신청 모달 -->
+    <div id="applyProgramModal" class="modal" style="display: none;">
+        <div class="modal-content" style="max-width: 480px;">
+            <div class="modal-header">
+                <h2>프로그램 신청</h2>
+                <span class="close" onclick="closeApplyProgramModal()">&times;</span>
+            </div>
+            <div class="modal-body">
+                <p id="applyProgramTitle" style="margin:0 0 1rem;color:#374151;font-weight:600;"></p>
+                <form id="applyProgramForm" onsubmit="submitApplyProgram(event)">
+                    <input type="hidden" id="applyProgramId">
+                    <div class="form-section">
+                        <label for="applyApplicantName">이름 *</label>
+                        <input type="text" id="applyApplicantName" required>
+                    </div>
+                    <div class="form-section">
+                        <label for="applyApplicantPhone">연락처 *</label>
+                        <input type="tel" id="applyApplicantPhone" placeholder="010-1234-5678" required>
+                    </div>
+                    <div class="form-section">
+                        <label for="applyApplicantEmail">이메일</label>
+                        <input type="email" id="applyApplicantEmail">
+                    </div>
+                    <div class="form-section">
+                        <label for="applyApplicantMessage">요청사항</label>
+                        <textarea id="applyApplicantMessage" rows="3" placeholder="선택 입력"></textarea>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" onclick="closeApplyProgramModal()">취소</button>
+                        <button type="submit" class="btn btn-primary">신청하기</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
     <footer>
         <div class="footer-content">
             <div class="footer-about">

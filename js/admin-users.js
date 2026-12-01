@@ -152,7 +152,7 @@ function displayUsers(userList) {
         if (currentView === 'withdrawn') {
             return `
                 <tr style="background:#fff5f5;">
-                    <td>${index2 + 1}</td>
+                    <td>${user.id}</td>
                     <td>${user.name || '-'}</td>
                     <td>${user.email || '-'}</td>
                     <td>${displayTypeLabel}</td>
@@ -174,7 +174,7 @@ function displayUsers(userList) {
         
         return `
             <tr>
-                <td>${index2 + 1}</td>
+                <td>${user.id}</td>
                 <td>${user.name || '-'}</td>
                 <td>${user.email || '-'}</td>
                 <td>${displayTypeLabel}</td>
