@@ -596,7 +596,7 @@ function linkifyLogo(logo) {
     anchor.dataset.homeLinked = '1';
 }
 
-/** 헤더/콘텐츠헤더 인앱 알림 벨 (로그인 시; admin·community 포함) */
+/** 헤더/콘텐츠헤더 인앱 알림 벨 — 유저명·로그아웃 바로 왼쪽 */
 async function initHeaderNotifications() {
     if (!auth.isLoggedIn()) return;
     const userMenu = document.getElementById('userMenu')
@@ -620,7 +620,13 @@ async function initHeaderNotifications() {
                 </div>
                 <div id="headerNotifyList" class="header-notify-list"></div>
             </div>`;
-        userMenu.parentNode.insertBefore(wrap, userMenu);
+        // user-menu 안 맨 앞(이름·로그아웃 옆). content-header .user-info도 동일
+        if (userMenu.classList.contains('user-menu') || userMenu.classList.contains('user-info')) {
+            userMenu.insertBefore(wrap, userMenu.firstChild);
+            userMenu.classList.add('has-notify');
+        } else {
+            userMenu.parentNode.insertBefore(wrap, userMenu);
+        }
         const btn = wrap.querySelector('#headerNotifyBtn');
         const panel = wrap.querySelector('#headerNotifyPanel');
         btn.addEventListener('click', (e) => {

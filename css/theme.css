@@ -2083,18 +2083,20 @@ footer {
 }
 
 /* ---------- Header in-app notifications ---------- */
-.content-header > .header-notify-wrap {
+header .user-menu.has-notify,
+.content-header .user-info.has-notify {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
     margin-left: auto;
-}
-.content-header > .user-info {
-    margin-left: 0.35rem;
 }
 
 .header-notify-wrap {
     position: relative;
     display: flex;
     align-items: center;
-    margin-right: 0.5rem;
+    margin-right: 0;
+    flex-shrink: 0;
 }
 
 .header-notify-btn {

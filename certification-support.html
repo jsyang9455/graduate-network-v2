@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>기술 자격증 지원 - 졸업생 네트워크</title>
+    <title>청년취업지원 - 졸업생 네트워크</title>
     <link rel="icon" type="image/svg+xml" href="images/logo-symbol.svg">
     <link rel="stylesheet" href="css/style.css">
     <link rel="stylesheet" href="css/announcements.css">
@@ -17,13 +17,11 @@
                 <img src="images/logo-jjobb.svg" alt="JJOBB 전북지역 졸업생 취업지원플랫폼" class="logo-img" width="126" height="32">
             </div>
             <ul class="nav-links">
-                <li><a href="index.html">홈</a></li>
-                <li><a href="jobs.html">채용정보</a></li>
-                <li><a href="networking.html">네트워킹</a></li>
-                <li><a href="counseling.html">진로상담</a></li>
-                <li><a href="job-fair.html">취업박람회</a></li>
-                <li><a href="industry-visit.html">산업체 견학</a></li>
-                <li><a href="certification-support.html" class="active">자격증 지원</a></li>
+                <li><a href="dashboard.html">대시보드</a></li>
+                <li><a href="jobs.html">채용 정보</a></li>
+                <li><a href="networking.html">JJOBB 밴드</a></li>
+                <li><a href="counseling.html">진로 상담</a></li>
+                <li><a href="help.html">도움말</a></li>
             </ul>
             <div class="auth-buttons" id="authButtons">
                 <a href="login.html" class="btn-login">로그인</a>
@@ -84,7 +82,7 @@
                 </a>
                 <a href="certification-support.html" class="menu-item active">
                     <span class="icon" data-icon="cert" aria-hidden="true"></span>
-                    <span>자격증 지원</span>
+                    <span>청년취업지원</span>
                 </a>
                 <!-- 관리자 메뉴 -->
                 <div id="adminMenuSection" style="display: none;">
@@ -117,8 +115,8 @@
 
         <main class="announcements-container" style="flex: 1; min-width: 0;">
         <div class="page-header">
-            <h1>기술 자격증 지원</h1>
-            <p>산업 기술 자격증 취득을 위한 정보 제공, 교육 과정 안내 및 지원 서비스</p>
+            <h1>청년취업지원</h1>
+            <p>청년 취업·자격·지원 제도를 안내합니다 (신청은 각 기관 안내를 따릅니다)</p>
         </div>
 
         <div class="filter-section">
@@ -158,8 +156,8 @@
 
         <div id="emptyState" class="empty-state" style="display: none;">
             <div class="empty-state-icon">📜</div>
-            <h3>등록된 자격증 지원 프로그램이 없습니다</h3>
-            <p>새로운 자격증 지원 정보가 곧 업데이트될 예정입니다.</p>
+            <h3>등록된 청년취업지원 안내가 없습니다</h3>
+            <p>새로운 안내가 곧 업데이트될 예정입니다.</p>
         </div>
     </main>
     </div>
@@ -243,7 +241,7 @@
                 announcements = response.announcements || [];
                 displayAnnouncements(announcements);
             } catch (error) {
-                console.error('자격증 지원 정보 로드 실패:', error);
+                console.error('청년취업지원 정보 로드 실패:', error);
                 document.getElementById('emptyState').style.display = 'block';
                 document.getElementById('emptyState').querySelector('p').textContent = '데이터를 불러오지 못했습니다. 서버가 실행 중인지 확인해주세요.';
             }
@@ -350,7 +348,7 @@
                             <button onclick="openDetailModal(${item.id})" class="btn btn-secondary">상세보기</button>
                         </div>
 
-                        ${deadline !== '-' ? `<p style="text-align: center; margin-top: 1rem; color: #ef4444; font-size: 0.9rem;">신청마감: ${deadline}</p>` : ''}
+                        ${deadline !== '-' ? `<p style="text-align: center; margin-top: 1rem; color: #ef4444; font-size: 0.9rem;">안내 마감: ${deadline}</p>` : ''}
                     </div>
                 </div>
             `;

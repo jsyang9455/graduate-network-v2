@@ -310,7 +310,7 @@
         <div class="tabs">
             <button class="tab active" data-type="job-fair" onclick="switchTab('job-fair')">취업 박람회</button>
             <button class="tab" data-type="industry-visit" onclick="switchTab('industry-visit')">산업체 견학</button>
-            <button class="tab" data-type="certification" onclick="switchTab('certification')">기술 자격증</button>
+            <button class="tab" data-type="certification" onclick="switchTab('certification')">청년취업지원</button>
             <button class="tab" data-type="applications" onclick="switchTab('applications')">📝 신청 내역</button>
         </div>
 
@@ -332,7 +332,7 @@
                         <option value="">전체 유형</option>
                         <option value="job-fair">취업박람회</option>
                         <option value="industry-visit">산업체견학</option>
-                        <option value="certification">기술자격증</option>
+                        <option value="certification">청년취업지원</option>
                     </select>
                     <button class="btn btn-secondary" onclick="loadApplications()">새로고침</button>
                 </div>
@@ -359,7 +359,7 @@
                     <select id="announcementType" required>
                         <option value="job-fair">🏢 취업박람회</option>
                         <option value="industry-visit">🏭 산업체 견학</option>
-                        <option value="certification">📜 기술 자격증</option>
+                        <option value="certification">📜 청년취업지원</option>
                     </select>
                 </div>
 
@@ -617,7 +617,7 @@
                 document.getElementById('announcementSection').style.display = 'block';
                 document.getElementById('applicationsSection').style.display = 'none';
 
-                const titles = { 'job-fair': '취업 박람회', 'industry-visit': '산업체 견학', 'certification': '기술 자격증' };
+                const titles = { 'job-fair': '취업 박람회', 'industry-visit': '산업체 견학', 'certification': '청년취업지원' };
                 document.getElementById('sectionTitle').textContent = titles[type];
                 loadAnnouncements();
             }
@@ -821,7 +821,7 @@
                 return;
             }
 
-            const typeName = { 'job-fair': '취업박람회', 'industry-visit': '산업체견학', 'certification': '기술자격증' };
+            const typeName = { 'job-fair': '취업박람회', 'industry-visit': '산업체견학', 'certification': '청년취업지원' };
             const statusLabel = { 'pending': '⏳ 접수중', 'approved': '✅ 승인', 'rejected': '❌ 반려' };
             const statusColor = { 'pending': '#f59e0b', 'approved': '#10b981', 'rejected': '#ef4444' };
 

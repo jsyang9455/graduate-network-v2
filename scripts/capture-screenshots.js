@@ -54,7 +54,7 @@ const PAGES = [
   { id: '11_student_community', url: '/community.html', auth: 'student', title: '커뮤니티' },
   { id: '12_student_jobfair', url: '/job-fair.html', auth: 'student', title: '취업 박람회' },
   { id: '13_student_industryvisit', url: '/industry-visit.html', auth: 'student', title: '산업체 견학' },
-  { id: '14_student_certification', url: '/certification-support.html', auth: 'student', title: '자격증 지원' },
+  { id: '14_student_certification', url: '/certification-support.html', auth: 'student', title: '청년취업지원' },
 
   // 교사
   { id: '15_teacher_dashboard', url: '/dashboard.html', auth: 'teacher', title: '교사 대시보드' },
