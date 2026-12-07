@@ -5,10 +5,58 @@ const { auth, checkRole } = require('../middleware/auth');
 const { schoolScope, assertSameSchool, forbidCrossSchool } = require('../middleware/schoolScope');
 const { isSystemAdmin, isSchoolAdmin } = require('../lib/roles');
 const { sendError } = require('../lib/httpErrors');
+const path = require('path');
 const { saveGeneratedFile } = require('../modules/documents/store');
 const { renderCounselingPdf, renderCounselingDocx } = require('../modules/documents/counseling');
+const {
+  buildCardView,
+  renderEmploymentCardPdf,
+  renderEmploymentCardDocx,
+} = require('../modules/documents/employment-card');
 const notify = require('../modules/notify');
 const { isValidCounselingType } = require('../lib/counselingTypes');
+
+async function loadStudentForCard(journal) {
+  if (!journal?.student_id) {
+    return {
+      name: journal?.student_name || null,
+      phone: null,
+      school_name: null,
+      graduation_year: null,
+      major: null,
+      department_name: null,
+      desired_job: null,
+      privacy_consent_at: null,
+    };
+  }
+  const r = await query(
+    `SELECT u.id, u.name, u.phone, u.school_name, u.graduation_year, u.major, u.department_name,
+            u.desired_job, u.privacy_consent_at, u.profile_image,
+            s.name AS school_table_name
+     FROM users u
+     LEFT JOIN schools s ON s.id = u.school_id
+     WHERE u.id = $1`,
+    [journal.student_id]
+  );
+  if (!r.rows.length) return { name: journal.student_name };
+  const row = r.rows[0];
+  return {
+    ...row,
+    school_name: row.school_table_name || row.school_name || null,
+  };
+}
+
+async function resolvePhotoPath(fileId) {
+  if (!fileId) return null;
+  const f = await query('SELECT id, bucket_key FROM files WHERE id = $1', [fileId]);
+  if (!f.rows.length || !f.rows[0].bucket_key) return null;
+  try {
+    const { getStorage } = require('../modules/storage');
+    const storage = getStorage();
+    if (storage.root) return path.join(storage.root, f.rows[0].bucket_key);
+  } catch (_) { /* fall through */ }
+  return null;
+}
 
 async function notifyFollowUp(journal) {
     if (!journal || !journal.follow_up_at || !journal.student_id) return;
@@ -152,16 +200,58 @@ async function persistCounselingExport(req, res, format) {
         return forbidCrossSchool(res);
     }
 
-    const kind = req.body?.kind === 'confirm' ? 'confirm' : 'journal';
+    // enrich teacher/student display names when missing
+    if (!journal.teacher_name && journal.teacher_id) {
+      const t = await query('SELECT name FROM users WHERE id = $1', [journal.teacher_id]);
+      journal.teacher_name = t.rows[0]?.name || null;
+    }
+
+    const kindRaw = req.body?.kind || 'journal';
+    const kind = kindRaw === 'confirm' ? 'confirm'
+      : (kindRaw === 'employment_card' || kindRaw === 'card' ? 'employment_card' : 'journal');
     const isPdf = format === 'pdf';
-    const buffer = isPdf
+    let buffer;
+    let originalName;
+
+    if (kind === 'employment_card') {
+      const student = await loadStudentForCard(journal);
+      const cardBody = (req.body && typeof req.body.card === 'object') ? req.body.card : {};
+      const mergedCard = {
+        ...(journal.card_payload && typeof journal.card_payload === 'object' ? journal.card_payload : {}),
+        ...cardBody,
+      };
+      const photoFileId = req.body?.photo_file_id || journal.card_photo_file_id || null;
+      if (photoFileId) {
+        mergedCard.photo_path = await resolvePhotoPath(photoFileId);
+      }
+      // persist teacher edits for next export
+      try {
+        await query(
+          `UPDATE counseling_journals
+           SET card_payload = $1::jsonb,
+               card_photo_file_id = COALESCE($2, card_photo_file_id),
+               updated_at = CURRENT_TIMESTAMP
+           WHERE id = $3`,
+          [JSON.stringify(mergedCard), photoFileId || null, journal.id]
+        );
+      } catch (err) {
+        if (err.code !== '42703') console.warn('card_payload save:', err.message);
+      }
+      buffer = isPdf
+        ? await renderEmploymentCardPdf(journal, student, mergedCard)
+        : await renderEmploymentCardDocx(journal, student, mergedCard);
+      originalName = `졸업생취업상담카드-${journal.id}.${isPdf ? 'pdf' : 'docx'}`;
+    } else {
+      buffer = isPdf
         ? await renderCounselingPdf(journal, { kind })
         : await renderCounselingDocx(journal, { kind });
+      originalName = `${kind === 'confirm' ? '상담확인서' : '상담일지'}-${journal.id}.${isPdf ? 'pdf' : 'docx'}`;
+    }
+
     const mime = isPdf
         ? 'application/pdf'
         : 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
     const ext = isPdf ? 'pdf' : 'docx';
-    const originalName = `${kind === 'confirm' ? '상담확인서' : '상담일지'}-${journal.id}.${ext}`;
     const file = await saveGeneratedFile({
         buffer,
         mime,
@@ -181,7 +271,7 @@ async function persistCounselingExport(req, res, format) {
         res.setHeader('Content-Disposition', `attachment; filename*=UTF-8''${encodeURIComponent(originalName)}`);
         return res.send(buffer);
     }
-    return res.status(201).json({ file, document: { journal_id: journal.id, file_id: file.id, format: ext } });
+    return res.status(201).json({ file, document: { journal_id: journal.id, file_id: file.id, format: ext, kind } });
 }
 
 router.post('/:id/pdf', auth, schoolScope, async (req, res) => {
@@ -200,6 +290,49 @@ router.post('/:id/docx', auth, schoolScope, async (req, res) => {
         console.error('Counseling DOCX error:', error);
         return sendError(res, 500, 'INTERNAL', '상담 DOCX 생성에 실패했습니다.');
     }
+});
+
+// GET /api/counseling-journals/:id/card-prefill — 취업상담카드 자동기입 값
+router.get('/:id/card-prefill', auth, schoolScope, async (req, res) => {
+  try {
+    const result = await query(`SELECT * FROM counseling_journals WHERE id = $1`, [req.params.id]);
+    if (!result.rows.length) return sendError(res, 404, 'NOT_FOUND', '상담일지를 찾을 수 없습니다.');
+    const journal = result.rows[0];
+    if (!canStaffReadJournal(req.user, journal)) return forbidCrossSchool(res);
+    if (!journal.teacher_name && journal.teacher_id) {
+      const t = await query('SELECT name FROM users WHERE id = $1', [journal.teacher_id]);
+      journal.teacher_name = t.rows[0]?.name || null;
+    }
+    const student = await loadStudentForCard(journal);
+    const saved = journal.card_payload && typeof journal.card_payload === 'object' ? journal.card_payload : {};
+    const card = buildCardView(journal, student, saved);
+    delete card.photo_path;
+    res.json({
+      journal: {
+        id: journal.id,
+        title: journal.title,
+        type: journal.type,
+        counseling_date: journal.counseling_date,
+        student_id: journal.student_id,
+        teacher_id: journal.teacher_id,
+        card_photo_file_id: journal.card_photo_file_id || null,
+      },
+      student: {
+        id: student.id || journal.student_id || null,
+        name: student.name || journal.student_name,
+        phone: student.phone,
+        school_name: student.school_name,
+        graduation_year: student.graduation_year,
+        major: student.major || student.department_name,
+        desired_job: student.desired_job,
+        privacy_consent_at: student.privacy_consent_at,
+      },
+      card,
+    });
+  } catch (error) {
+    console.error('card-prefill error:', error);
+    return sendError(res, 500, 'INTERNAL', '취업상담카드 정보를 불러오지 못했습니다.');
+  }
 });
 
 // ─── GET /api/counseling-journals/:id ────────────────────────

@@ -50,14 +50,32 @@ document.addEventListener('DOMContentLoaded', function() {
             formData.major = document.getElementById('major')?.value || '';
             formData.departmentName = document.getElementById('departmentName')?.value || '';
             formData.desiredJob = document.getElementById('desiredJob')?.value || '';
-            formData.privacyConsent = !!(document.getElementById('privacyPersonal')?.checked
+            const followupOk = document.getElementById('followupConfirmed')?.value === '1';
+            const allcareOpt = !!document.getElementById('allcareOptIn')?.checked;
+            formData.privacyConsent = !!(followupOk
+                && document.getElementById('privacyPersonal')?.checked
                 && document.getElementById('privacyUnique')?.checked
                 && document.getElementById('privacyDisadvantage')?.checked);
             formData.privacyItems = {
                 personal: !!document.getElementById('privacyPersonal')?.checked,
                 unique_id: !!document.getElementById('privacyUnique')?.checked,
                 disadvantage: !!document.getElementById('privacyDisadvantage')?.checked,
+                followup_confirmed: followupOk,
+                allcare: {
+                    opt_in: allcareOpt,
+                    personal: !!document.getElementById('allcarePersonal')?.checked,
+                    unique_id: !!document.getElementById('allcareUnique')?.checked,
+                    third_party: !!document.getElementById('allcareThird')?.checked,
+                    disadvantage: !!document.getElementById('allcareDisadvantage')?.checked,
+                },
             };
+            if (allcareOpt) {
+                const a = formData.privacyItems.allcare;
+                if (!a.personal || !a.unique_id || !a.third_party || !a.disadvantage) {
+                    formData.privacyConsent = false;
+                    formData.allcareIncomplete = true;
+                }
+            }
         } else if (userType === 'company') {
             formData.companyName = document.getElementById('companyName')?.value.trim() || '';
             formData.phone = document.getElementById('companyPhone')?.value || '';
@@ -228,19 +246,7 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     function setupPrivacyAgreeAll() {
-        const all = document.getElementById('agreeAllPrivacy');
-        if (!all) return;
-        all.addEventListener('change', () => {
-            document.querySelectorAll('.privacy-item').forEach((el) => {
-                el.checked = all.checked;
-            });
-        });
-        document.querySelectorAll('.privacy-item').forEach((el) => {
-            el.addEventListener('change', () => {
-                const items = [...document.querySelectorAll('.privacy-item')];
-                all.checked = items.every((i) => i.checked);
-            });
-        });
+        /* 필수/선택 동의는 전문 확인 후 체크 — 전체동의 토글 제거 */
     }
 
     function populateGraduationYears() {
@@ -277,7 +283,9 @@ document.addEventListener('DOMContentLoaded', function() {
                 return false;
             }
             if (!data.privacyConsent) {
-                showError('고졸자 후속관리 개인정보 동의(필수)에 모두 동의해주세요.');
+                showError(data.allcareIncomplete
+                    ? '올케어 선택 동의 시 관련 항목을 모두 체크해 주세요.'
+                    : '고졸자 후속관리 동의서 전문을 확인한 뒤 필수 항목에 모두 동의해 주세요.');
                 return false;
             }
             const phoneRegex = /^01[0-9]-?[0-9]{3,4}-?[0-9]{4}$/;

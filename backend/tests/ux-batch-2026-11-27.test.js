@@ -76,7 +76,12 @@ async function login(key) {
   return data.token;
 }
 
-const FULL_CONSENT = { personal: true, unique_id: true, disadvantage: true };
+const FULL_CONSENT = {
+  personal: true,
+  unique_id: true,
+  disadvantage: true,
+  followup_confirmed: true,
+};
 
 describe('UX batch 2026-11-27', { timeout: 120000 }, () => {
   before(async () => {
@@ -217,8 +222,12 @@ describe('UX batch 2026-11-27', { timeout: 120000 }, () => {
     );
     const u = row.rows[0];
     assert.ok(u.privacy_consent_at, 'consent timestamp');
-    assert.equal(u.privacy_consent_version, 'kosaf-2026');
-    assert.deepEqual(u.privacy_consent_items, FULL_CONSENT);
+    assert.equal(u.privacy_consent_version, 'kosaf-2026-v2');
+    assert.equal(u.privacy_consent_items.personal, true);
+    assert.equal(u.privacy_consent_items.unique_id, true);
+    assert.equal(u.privacy_consent_items.disadvantage, true);
+    assert.equal(u.privacy_consent_items.followup_confirmed, true);
+    assert.equal(u.privacy_consent_items.allcare?.opt_in, false);
     assert.equal(u.privacy_consent_name, '<b>졸업A</b>');
     assert.equal(Number(u.graduation_year), 2026);
     await login('gA');
@@ -292,8 +301,8 @@ describe('UX batch 2026-11-27', { timeout: 120000 }, () => {
     const { status, data } = await jsonRequest('GET', `/api/users/${accounts.gA.id}/privacy-consent`, { token: tokens.saA });
     assert.equal(status, 200, JSON.stringify(data));
     assert.ok(data.user.privacy_consent_at);
-    assert.deepEqual(data.user.privacy_consent_items, FULL_CONSENT);
-    assert.equal(data.user.privacy_consent_version, 'kosaf-2026');
+    assert.equal(data.user.privacy_consent_items.personal, true);
+    assert.equal(data.user.privacy_consent_version, 'kosaf-2026-v2');
     assert.equal(data.user.password_hash, undefined);
   });
 

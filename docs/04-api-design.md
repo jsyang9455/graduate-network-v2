@@ -93,8 +93,8 @@
 | GET | `/api/me/permissions` | 로그인 | IAM-008 |
 | GET/PUT | `/api/roles/:code/permissions` | system 관리 (`schools` manage) | IAM-008 — 기업 승인(`company_approval`) 등 역할별 부여/회수 |
 | GET | `/api/roles` | system 관리 | IAM-008 — 역할+권한 요약 |
-| GET | `/api/users/:id/privacy-consent` | `users:read` + 같은 학교 관리자 / system | IAM-006, NFR-006 — 고졸자 후속관리 동의 내역(동의 시각·버전·항목·서명 이름). 타교 school_admin·교사·학생·기업 403, 없는 회원 404. `consent-print.html` 출력용 |
-| POST | `/api/auth/register` | 공개 | IAM-006 — `user_type=graduate`는 `privacy_consent: true` 필수, `privacy_consent_items`를 보내면 `personal`·`unique_id`·`disadvantage` 모두 true여야 함(아니면 400). 교사·기업은 동의 불필요. 기업은 `biz_no` 필수(검증번호 확인, 숫자만 저장, 로그인 비밀번호로 사용)·`industry`·`company_size`, 학교 없음, 승인 `pending` |
+| GET | `/api/users/:id/privacy-consent` | `users:read` + 같은 학교 관리자 / system | IAM-006, NFR-006 — 고졸자 후속관리(+선택 올케어) 동의 내역. `privacy_consent_items.allcare`. `consent-print.html` 2장 증빙 출력 |
+| POST | `/api/auth/register` | 공개 | IAM-006 — graduate: 후속관리 필수(`personal`/`unique_id`/`disadvantage`/`followup_confirmed`) + 선택 `allcare{opt_in,...}`. 버전 `kosaf-2026-v2`. 기업은 `biz_no` 비밀번호·학교 없음·승인 pending |
 | POST | `/api/users/:id/roles` | 회원 관리 | IAM-007 |
 | POST | `/api/users/:id/transfer` | 회원 관리 | IAM-005 |
 | GET | `/api/audit-logs` | system/school 관리 | IAM-010 |
@@ -114,8 +114,9 @@
 
 | Method | Path | REQ |
 |--------|------|-----|
-| POST | `/api/counseling-journals/:id/pdf` | CNS-004 |
-| POST | `/api/counseling-journals/:id/docx` | CNS-004 |
+| POST | `/api/counseling-journals/:id/pdf` | CNS-004 — body `kind=journal\|confirm\|employment_card`, 카드 시 `card`·`photo_file_id` (자동기입 덮어쓰기·저장) |
+| POST | `/api/counseling-journals/:id/docx` | CNS-004 — 동일 |
+| GET | `/api/counseling-journals/:id/card-prefill` | CNS-004 — 취업상담카드 자동기입 값(교사 수정용) |
 | GET | `/api/counseling-journals/stats` | CNS-005 |
 | GET | `/api/counseling-journals/timeline/:studentId` | CNS-002 |
 

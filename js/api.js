@@ -459,19 +459,28 @@ const api = {
     async timeline(studentId) {
       return api.get(`/counseling-journals/timeline/${studentId}`);
     },
-    async pdf(id, kind) {
+    async pdf(id, kindOrBody) {
+      const body = kindOrBody && typeof kindOrBody === 'object'
+        ? kindOrBody
+        : (kindOrBody ? { kind: kindOrBody } : {});
       return api.download(`/counseling-journals/${id}/pdf?download=1`, {
         method: 'POST',
-        body: kind ? { kind } : {},
-        filename: 'counseling.pdf',
+        body,
+        filename: body.kind === 'employment_card' ? '취업상담카드.pdf' : 'counseling.pdf',
       });
     },
-    async docx(id, kind) {
+    async docx(id, kindOrBody) {
+      const body = kindOrBody && typeof kindOrBody === 'object'
+        ? kindOrBody
+        : (kindOrBody ? { kind: kindOrBody } : {});
       return api.download(`/counseling-journals/${id}/docx?download=1`, {
         method: 'POST',
-        body: kind ? { kind } : {},
-        filename: 'counseling.docx',
+        body,
+        filename: body.kind === 'employment_card' ? '취업상담카드.docx' : 'counseling.docx',
       });
+    },
+    async cardPrefill(id) {
+      return api.get(`/counseling-journals/${id}/card-prefill`);
     },
   },
 

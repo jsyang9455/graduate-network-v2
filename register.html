@@ -160,25 +160,59 @@
                 </div>
 
                 <div id="privacyConsentBox" class="form-group" style="border:1px solid #e5e7eb;border-radius:10px;padding:1rem;background:#fafafa;">
-                    <p style="font-weight:600;margin:0 0 0.75rem;">고졸자 후속관리 지원모델 — 개인정보 동의 *</p>
-                    <label class="checkbox-label" style="display:flex;gap:8px;align-items:flex-start;margin-bottom:0.5rem;">
-                        <input type="checkbox" id="agreeAllPrivacy">
-                        <span>전체 동의</span>
-                    </label>
-                    <label class="checkbox-label" style="display:flex;gap:8px;align-items:flex-start;margin-bottom:0.4rem;">
-                        <input type="checkbox" id="privacyPersonal" class="privacy-item" required>
-                        <span>[필수] 개인정보 수집·이용에 동의합니다</span>
-                    </label>
-                    <label class="checkbox-label" style="display:flex;gap:8px;align-items:flex-start;margin-bottom:0.4rem;">
-                        <input type="checkbox" id="privacyUnique" class="privacy-item" required>
-                        <span>[필수] 고유식별정보 제공에 동의합니다</span>
-                    </label>
-                    <label class="checkbox-label" style="display:flex;gap:8px;align-items:flex-start;margin-bottom:0.4rem;">
-                        <input type="checkbox" id="privacyDisadvantage" class="privacy-item" required>
-                        <span>[필수] 동의 거부 시 서비스 제한 안내를 확인했습니다</span>
-                    </label>
-                    <button type="button" onclick="openPrivacyModal()" style="margin-top:0.5rem;padding:4px 10px;font-size:0.8rem;background:#0f2b4c;color:#fff;border:none;border-radius:4px;cursor:pointer;">동의서 전문 보기</button>
-                    <p style="font-size:0.8rem;color:#6b7280;margin:0.5rem 0 0;">동의 내역은 관리자가 출력·확인할 수 있습니다.</p>
+                    <p style="font-weight:600;margin:0 0 0.35rem;">개인정보 동의서 (온라인 확인·체크) *</p>
+                    <p style="font-size:0.8rem;color:#6b7280;margin:0 0 0.85rem;">보험 가입처럼 동의서 전문을 확인한 뒤 항목에 체크합니다. 동의 내역은 관리자가 증빙으로 출력할 수 있습니다.</p>
+
+                    <div style="border:1px solid #c7d2fe;border-radius:8px;padding:0.85rem;margin-bottom:0.85rem;background:#fff;">
+                        <div style="display:flex;justify-content:space-between;gap:0.75rem;align-items:flex-start;flex-wrap:wrap;">
+                            <p style="font-weight:600;margin:0;">① [필수] 고졸자 후속관리 전용</p>
+                            <button type="button" id="btnOpenFollowupConsent" onclick="openFollowupConsentModal()" style="padding:4px 10px;font-size:0.8rem;background:#0f2b4c;color:#fff;border:none;border-radius:4px;cursor:pointer;">동의서 확인</button>
+                        </div>
+                        <p id="followupConfirmHint" style="font-size:0.78rem;color:#b45309;margin:0.5rem 0;">※ 동의서 전문을 확인해야 체크할 수 있습니다.</p>
+                        <label class="checkbox-label" style="display:flex;gap:8px;align-items:flex-start;margin-bottom:0.4rem;">
+                            <input type="checkbox" id="privacyPersonal" class="privacy-item" required disabled>
+                            <span>[필수] 개인정보 수집·이용에 동의합니다</span>
+                        </label>
+                        <label class="checkbox-label" style="display:flex;gap:8px;align-items:flex-start;margin-bottom:0.4rem;">
+                            <input type="checkbox" id="privacyUnique" class="privacy-item" required disabled>
+                            <span>[필수] 고유식별정보 제공에 동의합니다</span>
+                        </label>
+                        <label class="checkbox-label" style="display:flex;gap:8px;align-items:flex-start;margin-bottom:0.2rem;">
+                            <input type="checkbox" id="privacyDisadvantage" class="privacy-item" required disabled>
+                            <span>[필수] 동의 거부 시 서비스 제한 안내를 확인했습니다</span>
+                        </label>
+                        <input type="hidden" id="followupConfirmed" value="0">
+                    </div>
+
+                    <div style="border:1px solid #e5e7eb;border-radius:8px;padding:0.85rem;background:#fff;">
+                        <div style="display:flex;justify-content:space-between;gap:0.75rem;align-items:flex-start;flex-wrap:wrap;">
+                            <p style="font-weight:600;margin:0;">② [선택] 고졸자 올케어 서비스 (청년고용올케어)</p>
+                            <button type="button" id="btnOpenAllcareConsent" onclick="openAllcareConsentModal()" style="padding:4px 10px;font-size:0.8rem;background:#4a90d9;color:#fff;border:none;border-radius:4px;cursor:pointer;">동의서 확인</button>
+                        </div>
+                        <label class="checkbox-label" style="display:flex;gap:8px;align-items:flex-start;margin:0.5rem 0;">
+                            <input type="checkbox" id="allcareOptIn" disabled>
+                            <span>올케어 서비스 제공에 동의합니다 (선택)</span>
+                        </label>
+                        <div id="allcareItems" style="display:none;padding-left:0.25rem;">
+                            <label class="checkbox-label" style="display:flex;gap:8px;align-items:flex-start;margin-bottom:0.35rem;">
+                                <input type="checkbox" id="allcarePersonal" class="allcare-item" disabled>
+                                <span>개인정보 수집·이용에 동의합니다</span>
+                            </label>
+                            <label class="checkbox-label" style="display:flex;gap:8px;align-items:flex-start;margin-bottom:0.35rem;">
+                                <input type="checkbox" id="allcareUnique" class="allcare-item" disabled>
+                                <span>고유식별정보 제공에 동의합니다</span>
+                            </label>
+                            <label class="checkbox-label" style="display:flex;gap:8px;align-items:flex-start;margin-bottom:0.35rem;">
+                                <input type="checkbox" id="allcareThird" class="allcare-item" disabled>
+                                <span>제3자 제공(한국고용정보원·고용노동부·대학일자리플러스센터 등)에 동의합니다</span>
+                            </label>
+                            <label class="checkbox-label" style="display:flex;gap:8px;align-items:flex-start;">
+                                <input type="checkbox" id="allcareDisadvantage" class="allcare-item" disabled>
+                                <span>동의 거부 시 올케어 안내가 제한됨을 확인했습니다</span>
+                            </label>
+                        </div>
+                        <input type="hidden" id="allcareConfirmed" value="0">
+                    </div>
                 </div>
                 
                 <div class="form-group checkbox-group">
@@ -390,29 +424,78 @@
         });
     </script>
 
-    <div id="privacyModal" style="display:none; position:fixed; inset:0; z-index:10000; background:rgba(0,0,0,0.5); overflow-y:auto;">
+    <div id="followupConsentModal" style="display:none; position:fixed; inset:0; z-index:10000; background:rgba(0,0,0,0.5); overflow-y:auto;">
         <div style="background:#fff; max-width:720px; margin:40px auto; border-radius:10px; padding:24px 28px; max-height:calc(100vh - 80px); overflow-y:auto;">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
-                <h2 style="margin:0;font-size:1.1rem;color:#0f2b4c;">개인 신용정보 수집·이용·제공 및 조회 동의서</h2>
-                <button type="button" onclick="closePrivacyModal()" style="background:none;border:none;font-size:1.5rem;cursor:pointer;">&times;</button>
+                <h2 style="margin:0;font-size:1.05rem;color:#0f2b4c;">[필수] 고졸자 후속관리 전용 동의서</h2>
+                <button type="button" onclick="closeFollowupConsentModal()" style="background:none;border:none;font-size:1.5rem;cursor:pointer;">&times;</button>
             </div>
             <div style="font-size:0.9rem;line-height:1.7;color:#374151;">
+                <p>본 동의서의 내용을 이해하였으며 개인·신용정보 수집·이용·제공 및 조회에 관해 설명을 들은 것으로 합니다.</p>
                 <p><strong>필수 동의사항</strong> — 「고졸자 후속관리 지원모델 개발 사업」 서비스 제공에 관한 사항</p>
-                <p>본 플랫폼은 「개인정보보호법」을 준수하며, 고졸자 후속관리 지원모델 개발 사업에 따라 재학 단계부터 졸업 이후 5년까지 취업정보·컨설팅·교육 프로그램 등 고용서비스를 안내·제공하기 위해 개인정보를 수집합니다.</p>
-                <p><strong>수집·이용 항목:</strong> 성명, 연락처, 소속학교, 학년, 입학년월, 졸업(예정)년월, 신청일자 등</p>
+                <p>학교는 「개인정보보호법」을 준수하며, 청년고용촉진특별법에 따라 고졸자 후속관리 지원모델 개발 사업 신청자 정보와 구인·구직 정보를 연계하여 재학 단계부터 졸업 이후 5년까지 취업정보·컨설팅·교육 프로그램 등 고용서비스를 안내·제공하기 위해 개인정보를 수집합니다.</p>
+                <p><strong>수집·이용 항목:</strong> 성명, 주민등록번호(고유식별), 주소, 연락처, 소속학교, 학년, 입학년월, 졸업(예정)년월, 신청일자 등</p>
                 <p><strong>보유·이용기간:</strong> 졸업(예정)일로부터 5년</p>
                 <p>이용자는 동의를 거부할 권리가 있으며, 거부 시 취업 지원 서비스 제공이 제한됩니다.</p>
             </div>
-            <div style="text-align:right;margin-top:1rem;">
-                <button type="button" onclick="closePrivacyModal()" class="btn btn-primary">확인</button>
+            <div style="text-align:right;margin-top:1rem;display:flex;gap:0.5rem;justify-content:flex-end;">
+                <button type="button" onclick="closeFollowupConsentModal()" class="btn btn-secondary">닫기</button>
+                <button type="button" onclick="confirmFollowupConsent()" class="btn btn-primary">전문 확인 · 동의 체크 활성화</button>
+            </div>
+        </div>
+    </div>
+    <div id="allcareConsentModal" style="display:none; position:fixed; inset:0; z-index:10000; background:rgba(0,0,0,0.5); overflow-y:auto;">
+        <div style="background:#fff; max-width:720px; margin:40px auto; border-radius:10px; padding:24px 28px; max-height:calc(100vh - 80px); overflow-y:auto;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
+                <h2 style="margin:0;font-size:1.05rem;color:#0f2b4c;">[선택] 고졸자 올케어 서비스 동의서</h2>
+                <button type="button" onclick="closeAllcareConsentModal()" style="background:none;border:none;font-size:1.5rem;cursor:pointer;">&times;</button>
+            </div>
+            <div style="font-size:0.9rem;line-height:1.7;color:#374151;">
+                <p>선택적 동의사항 — 「청년고용올케어」 서비스 제공에 관한 사항</p>
+                <p>고용노동부·한국고용정보원 등과 연계하여 재학 단계부터 졸업 이후 5년까지 대학일자리플러스센터 및 고용복지플러스센터를 통해 취업정보·컨설팅·직업훈련 등 고용서비스를 안내·제공하기 위해 개인정보를 수집합니다.</p>
+                <p><strong>제3자 제공:</strong> 한국고용정보원(고용보험 피보험자격 현황 조회), 고용노동부·고용복지센터(+), 인근 대학 일자리플러스센터(취업지원 안내)</p>
+                <p><strong>보유·이용기간:</strong> 졸업(예정)일로부터 5년. 동의 거부 시 올케어 취업지원 안내가 제한됩니다.</p>
+            </div>
+            <div style="text-align:right;margin-top:1rem;display:flex;gap:0.5rem;justify-content:flex-end;">
+                <button type="button" onclick="closeAllcareConsentModal()" class="btn btn-secondary">닫기</button>
+                <button type="button" onclick="confirmAllcareConsent()" class="btn btn-primary">전문 확인 · 선택 동의 활성화</button>
             </div>
         </div>
     </div>
     <script>
-        function openPrivacyModal() { document.getElementById('privacyModal').style.display = 'block'; }
-        function closePrivacyModal() { document.getElementById('privacyModal').style.display = 'none'; }
-        document.getElementById('privacyModal').addEventListener('click', function(e) {
-            if (e.target === this) closePrivacyModal();
+        function openFollowupConsentModal() { document.getElementById('followupConsentModal').style.display = 'block'; }
+        function closeFollowupConsentModal() { document.getElementById('followupConsentModal').style.display = 'none'; }
+        function confirmFollowupConsent() {
+            document.getElementById('followupConfirmed').value = '1';
+            document.querySelectorAll('.privacy-item').forEach((el) => { el.disabled = false; el.checked = true; });
+            const hint = document.getElementById('followupConfirmHint');
+            if (hint) { hint.textContent = '✓ 동의서 전문을 확인했습니다.'; hint.style.color = '#047857'; }
+            closeFollowupConsentModal();
+        }
+        function openAllcareConsentModal() { document.getElementById('allcareConsentModal').style.display = 'block'; }
+        function closeAllcareConsentModal() { document.getElementById('allcareConsentModal').style.display = 'none'; }
+        function confirmAllcareConsent() {
+            document.getElementById('allcareConfirmed').value = '1';
+            const opt = document.getElementById('allcareOptIn');
+            if (opt) opt.disabled = false;
+            document.querySelectorAll('.allcare-item').forEach((el) => { el.disabled = false; });
+            closeAllcareConsentModal();
+        }
+        document.getElementById('followupConsentModal').addEventListener('click', function(e) {
+            if (e.target === this) closeFollowupConsentModal();
+        });
+        document.getElementById('allcareConsentModal').addEventListener('click', function(e) {
+            if (e.target === this) closeAllcareConsentModal();
+        });
+        document.getElementById('allcareOptIn')?.addEventListener('change', function() {
+            const box = document.getElementById('allcareItems');
+            if (!box) return;
+            box.style.display = this.checked ? 'block' : 'none';
+            if (this.checked) {
+                document.querySelectorAll('.allcare-item').forEach((el) => { el.checked = true; });
+            } else {
+                document.querySelectorAll('.allcare-item').forEach((el) => { el.checked = false; });
+            }
         });
     </script>
     <script src="js/api.js"></script>

@@ -10,6 +10,7 @@ const { sendError } = require('../lib/httpErrors');
 const { writeAudit, requestIp } = require('../modules/audit');
 const rbac = require('../modules/rbac');
 const { normalizeBizNo, isValidBizNo } = require('../lib/bizNo');
+const { CONSENT_VERSION, validateGraduateConsent } = require('../lib/privacyConsent');
 
 async function resolveSchool({ school_id, school_name }) {
   if (school_id) {
@@ -115,6 +116,10 @@ async function upsertCompanyProfile(userId, body = {}) {
 
 async function savePrivacyConsent(userId, { privacy_consent, privacy_consent_items, privacy_consent_name, name }) {
   if (!privacy_consent) return;
+  const checked = validateGraduateConsent(true, privacy_consent_items);
+  const items = checked.ok
+    ? checked.items
+    : (privacy_consent_items || { personal: true, unique_id: true, disadvantage: true });
   try {
     await query(
       `UPDATE users SET
@@ -124,8 +129,8 @@ async function savePrivacyConsent(userId, { privacy_consent, privacy_consent_ite
          privacy_consent_name = $3
        WHERE id = $4`,
       [
-        'kosaf-2026',
-        JSON.stringify(privacy_consent_items || { personal: true, unique_id: true, disadvantage: true }),
+        checked.version || CONSENT_VERSION,
+        JSON.stringify(items),
         String(privacy_consent_name || name || '').trim() || null,
         userId,
       ]
@@ -200,15 +205,13 @@ router.post('/register', [
       return sendError(res, 400, 'VALIDATION', '기업명을 입력해주세요');
     }
 
-    // 졸업생(고졸자 후속관리) 개인정보 동의 — 공개 가입 필수
+    // 졸업생: 고졸자 후속관리(필수) + 올케어(선택) — 온라인 확인·체크
     if (user_type === 'graduate') {
-      const items = privacy_consent_items && typeof privacy_consent_items === 'object'
-        ? privacy_consent_items
-        : null;
-      const allItems = !items || (items.personal === true && items.unique_id === true && items.disadvantage === true);
-      if (!privacy_consent || !allItems) {
-        return sendError(res, 400, 'VALIDATION', '개인정보 수집·이용 동의는 필수입니다');
+      const checked = validateGraduateConsent(privacy_consent, privacy_consent_items);
+      if (!checked.ok) {
+        return sendError(res, 400, 'VALIDATION', checked.message);
       }
+      req.body.privacy_consent_items = checked.items;
     }
 
     const existingUser = await query(

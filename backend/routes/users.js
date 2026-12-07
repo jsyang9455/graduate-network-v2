@@ -560,6 +560,7 @@ router.get('/', auth, schoolScope, async (req, res) => {
              ${sel('graduation_year', 'graduation_year')}, ${sel('department_name', 'department_name')},
              u.profile_image, u.created_at, u.is_active${extraWithdraw},
              COALESCE(u.is_counselor, false) AS is_counselor,
+             u.privacy_consent_at,
              gp.graduation_year AS gp_graduation_year, gp.major AS gp_major, gp.current_company, 
              gp.current_position, gp.is_mentor
       FROM users u

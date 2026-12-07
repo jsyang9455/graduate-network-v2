@@ -132,11 +132,13 @@ function renderJournals() {
                 <button class="btn btn-secondary btn-sm" onclick="openJournalModal('${j.id}')">수정</button>
                 <button class="btn btn-secondary btn-sm" onclick="exportJournal('${j.id}','pdf')">PDF</button>
                 <button class="btn btn-secondary btn-sm" onclick="exportJournal('${j.id}','docx')">DOCX</button>
+                <a class="btn btn-secondary btn-sm" href="counseling-card.html?id=${j.id}">취업상담카드</a>
                 <button class="btn btn-danger btn-sm" onclick="deleteJournal('${j.id}')">삭제</button>
             </div>` : `
             <div class="journal-card-actions">
                 <button class="btn btn-secondary btn-sm" onclick="exportJournal('${j.id}','pdf')">PDF</button>
                 <button class="btn btn-secondary btn-sm" onclick="exportJournal('${j.id}','docx')">DOCX</button>
+                <a class="btn btn-secondary btn-sm" href="counseling-card.html?id=${j.id}">취업상담카드</a>
             </div>`;
 
         const privateBadge = j.is_private ? `<span class="privacy-badge">🔒 비공개</span>` : '';

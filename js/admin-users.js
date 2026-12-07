@@ -185,7 +185,7 @@ function displayUsers(userList) {
                 <td>${joinDate}</td>
                 <td>
                     <button class="btn-small btn-primary" onclick="editUser('${user.id}')">수정</button>
-                    ${(user.user_type === 'graduate' || user.user_type === 'student') ? `<button class="btn-small" style="background:#0f2b4c;color:#fff;border:none;padding:3px 10px;border-radius:4px;cursor:pointer;font-size:0.78rem;" onclick="printConsent('${user.id}')">동의서</button>` : ''}
+                    ${(user.user_type === 'graduate' || user.user_type === 'student') ? `<button class="btn-small" style="background:#0f2b4c;color:#fff;border:none;padding:3px 10px;border-radius:4px;cursor:pointer;font-size:0.78rem;" onclick="printConsent('${user.id}')" title="동의 증빙 출력">${user.privacy_consent_at ? '동의증빙' : '동의서'}</button>` : ''}
                     ${user.user_type !== 'admin' ? `<button class="btn-small btn-danger" onclick="deleteUser('${user.id}')">탈퇴</button>` : ''}
                 </td>
             </tr>
