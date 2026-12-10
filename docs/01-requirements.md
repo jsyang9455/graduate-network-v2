@@ -62,8 +62,20 @@
 | REQ-CNS-004 | P0 | 상담확인서/상담일지 PDF·DOCX 생성 | 없음 |
 | REQ-CNS-005 | P0 | 유형·건수·기간 통계 | 없음 |
 | REQ-CNS-006 | P0 | 담당교사·해당 학교 관리자만 열람 | 교사=본인 작성, 관리자=전체(학교 미분리), 학생은 공개 일지 |
+| REQ-CNS-007 | P0 | 상담일지(취업상담카드)를 종이 양식과 같은 **표 레이아웃**으로 웹 입력·PDF. **사진 최대 4장** | todo (2026-12-11) |
+| REQ-CNS-008 | P0 | 상담일지·상담대장 **온라인/오프라인** (`counsel_mode`) | todo |
+| REQ-CNS-009 | P0 | 관리자가 상담 양식 **섹션·항목 추가·삭제**(시스템 기본은 숨김만) | todo (W-D) |
+| REQ-CNS-010 | P0 | **상담 대장**: 상담 기록에서 생성·수동 편집·PDF(10행/쪽) | todo |
+
+작업 지시서: [teacher-forms-work-order-2026-12-11.md](qa/teacher-forms-work-order-2026-12-11.md). REQ-CNS-004는 REQ-DOC-001 스타일로 갱신.
 
 기존 `counseling_sessions`(예약)는 유지하고 일지와 연결한다.
+
+### 1.3a 공통 문서 양식 (PDF)
+
+| ID | 우선 | 설명 | 상태 |
+|----|------|------|------|
+| REQ-DOC-001 | P0 | 상담일지·상담대장·기업체방문조사카드는 **동일 PDF 스타일**(표 테두리, 연한 파랑 헤더 셀, 세로 병합 섹션 헤더, 사진칸, 한글 임베드, A4)을 단일 레이아웃 모듈로 생성 | todo |
 
 ### 1.4 SMS·알림톡 (조건부 P2)
 
@@ -113,6 +125,7 @@ P2가 닫혀 있어도 **인앱 알림**(`notifications`)과 발송 추상 인�
 | REQ-JOB-005 | P0 | 이력서 PDF 첨부 연계 | `resume_url`만 |
 | REQ-JOB-006 | P0 | 학생별 지원 현황, 취업률·지원 통계 대시보드 | 일부 stats/applications |
 | REQ-JOB-007 | P1 | 기업 공개 가입 후 **학교 승인 전**에는 로그인·프로필 수정만 가능, 채용 공고 등록 불가. 승인은 `company_approval` 메뉴 권한(기본 school_admin/system_admin; 시스템 관리자가 역할별 설정). 타교 승인 금지. **기업 공고는 `school_id` null(전역)로 등록**하며 로그인한 모든 학교 졸업생·학생이 열람. 비로그인·학교 지정 공고(교사 등)는 기존 학교 범위 유지 | 없음 |
+| REQ-JOB-008 | P0 | **기업체방문조사카드**(form1): 기업/교사 웹 작성·제출 → 관리자 승인(`company_approval`, null school은 system_admin) → 승인 후 PDF. 공고 게시는 카드 승인에 묶지 않음 | todo |
 
 ### 1.8 취업 추천
 
@@ -146,6 +159,7 @@ v2는 `field_trips` / `field_trip_applications`로 분리하고, 기존 announce
 | REQ-PLT-005 | P0 | 문서생성·알림·추천 모듈, node-cron 배치 |
 | REQ-PLT-006 | P0 | 운영 로깅, 개인정보 접근 감사, 매일 백업·7일 시점복구 |
 | REQ-PLT-007 | P0 | 반응형, Chrome/Safari/Edge |
+| REQ-PLT-008 | P0 | `help.html` **비로그인 열람**(로그인 강제·리다이렉트 없음). 2026-12-11 교사 요청 | todo |
 
 ## 2. 비기능 요구사항
 

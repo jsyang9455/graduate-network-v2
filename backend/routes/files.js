@@ -42,6 +42,12 @@ async function canReadFile(user, file) {
     return false;
   }
 
+  // REQ-CNS-010 / REQ-JOB-008: 생성 PDF — 소유자(위) 또는 같은 학교 교사·관리자
+  if (file.kind === 'counseling_ledger_pdf' || file.kind === 'visit_card_pdf') {
+    const staff = isSchoolAdmin(user) || user.user_type === 'teacher' || user.role === 'teacher';
+    return staff && file.school_id != null && assertSameSchool({ user }, file.school_id);
+  }
+
   if (file.kind === 'resume_pdf' && file.resume_id) {
     if ((isSchoolAdmin(user) || user.user_type === 'teacher' || user.role === 'teacher')
         && assertSameSchool({ user }, file.school_id)) {

@@ -8,23 +8,7 @@
     <link rel="stylesheet" href="css/style.css">
     <link rel="stylesheet" href="css/dashboard.css">
     <link rel="stylesheet" href="css/theme.css">
-    <style>
-        .card-wrap { max-width: 920px; margin: 0 auto; padding: 1.25rem; }
-        .card-section { background:#fff; border:1px solid #e5e7eb; border-radius:12px; padding:1rem 1.15rem; margin-bottom:1rem; }
-        .card-section h2 { margin:0 0 0.75rem; font-size:1.05rem; color:#0f2b4c; }
-        .grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:0.75rem; }
-        .grid-3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:0.75rem; }
-        .field label { display:block; font-size:0.82rem; color:#4b5563; margin-bottom:0.25rem; font-weight:600; }
-        .field input[type=text], .field input[type=date], .field input[type=tel], .field textarea, .field select {
-            width:100%; padding:0.5rem 0.65rem; border:1px solid #d1d5db; border-radius:8px; box-sizing:border-box;
-        }
-        .checks { display:flex; flex-wrap:wrap; gap:0.45rem 0.9rem; }
-        .checks label { display:inline-flex; align-items:center; gap:0.3rem; font-size:0.88rem; }
-        .photo-box { width:120px; height:150px; border:1px dashed #94a3b8; border-radius:8px; overflow:hidden; display:flex; align-items:center; justify-content:center; background:#f8fafc; }
-        .photo-box img { max-width:100%; max-height:100%; object-fit:cover; }
-        .toolbar-actions { display:flex; gap:0.5rem; flex-wrap:wrap; margin-bottom:1rem; }
-        @media (max-width:720px) { .grid-2, .grid-3 { grid-template-columns:1fr; } }
-    </style>
+    <link rel="stylesheet" href="css/form-sheet.css">
 </head>
 <body>
     <header id="mainHeader">
@@ -32,7 +16,9 @@
             <div class="logo"><img src="images/logo-jjobb.svg" alt="JJOBB" class="logo-img" width="126" height="32"></div>
             <ul class="nav-links">
                 <li><a href="counseling-journal.html">상담일지</a></li>
+                <li><a href="counseling-ledger.html">상담대장</a></li>
                 <li><a href="dashboard.html">대시보드</a></li>
+                <li><a href="help.html">도움말</a></li>
             </ul>
             <div class="user-menu"><span class="user-name" id="userName"></span>
                 <button onclick="auth.logout()" class="btn-logout">로그아웃</button>
@@ -40,227 +26,426 @@
         </nav>
     </header>
 
-    <main class="card-wrap">
-        <h1 style="margin:0 0 0.35rem;">졸업생 취업상담카드</h1>
-        <p style="color:#6b7280;margin:0 0 1rem;">졸업학교·연락처·이름·졸업년도·전공은 자동 기입됩니다. 교사가 수정·체크한 뒤 PDF/DOCX로 저장하세요.</p>
-        <div class="toolbar-actions">
+    <main class="form-sheet-wrap">
+        <h1 class="form-sheet-title">졸업생 취업상담카드</h1>
+        <p class="fs-note">졸업학교·연락처·이름·졸업년도·전공은 자동 기입됩니다. 교사가 수정·체크한 뒤 저장하고 PDF/DOCX로 내려받으세요. (REQ-CNS-007/008)</p>
+        <div class="fs-toolbar">
+            <button type="button" class="btn btn-primary" id="btnSave">저장</button>
             <button type="button" class="btn btn-primary" id="btnPdf">PDF 저장</button>
             <button type="button" class="btn btn-secondary" id="btnDocx">DOCX 저장</button>
             <a class="btn btn-secondary" href="counseling-journal.html">상담일지로</a>
+            <a class="btn btn-secondary" href="counseling-ledger.html">상담대장</a>
+            <a class="btn btn-secondary" id="btnManageForms" href="admin-counseling-forms.html?form_code=card" style="display:none;">양식 관리</a>
         </div>
         <div id="loadMsg" class="muted">불러오는 중...</div>
-        <form id="cardForm" style="display:none;">
-            <div class="card-section">
-                <h2>사진 · 자동기입(수정 가능)</h2>
-                <div style="display:flex;gap:1rem;flex-wrap:wrap;align-items:flex-start;">
-                    <div>
-                        <div class="photo-box" id="photoPreview"><span style="color:#94a3b8;font-size:0.85rem;">사진</span></div>
-                        <input type="file" id="photoFile" accept="image/*" style="margin-top:0.5rem;max-width:180px;">
-                    </div>
-                    <div style="flex:1;min-width:240px;">
-                        <div class="grid-2">
-                            <div class="field"><label>성명</label><input type="text" name="student_name"></div>
-                            <div class="field"><label>연락처</label><input type="tel" name="phone"></div>
-                            <div class="field"><label>졸업학교</label><input type="text" name="school_name"></div>
-                            <div class="field"><label>졸업년도</label><input type="text" name="graduation_year"></div>
-                            <div class="field"><label>전공/학과</label><input type="text" name="major"></div>
-                            <div class="field"><label>거주지역</label><input type="text" name="region"></div>
-                        </div>
-                    </div>
-                </div>
-            </div>
 
-            <div class="card-section">
-                <h2>1. 상담 기본 정보</h2>
-                <div class="grid-3">
-                    <div class="field"><label>상담일자</label><input type="date" name="counseling_date"></div>
-                    <div class="field"><label>상담시간</label><input type="text" name="counseling_time" placeholder="예: 14:00~14:40"></div>
-                    <div class="field"><label>상담자</label><input type="text" name="counselor_name"></div>
-                    <div class="field"><label>상담장소</label><input type="text" name="place"></div>
-                </div>
-                <p style="margin:0.75rem 0 0.35rem;font-weight:600;font-size:0.85rem;">상담회차</p>
-                <div class="checks" data-group="session_round">
-                    <label><input type="checkbox" value="1">1회차</label>
-                    <label><input type="checkbox" value="2">2회차</label>
-                    <label><input type="checkbox" value="3plus">3회차 이상</label>
-                    <label><input type="checkbox" name="aftercare" value="1">사후관리</label>
-                </div>
-                <p style="margin:0.75rem 0 0.35rem;font-weight:600;font-size:0.85rem;">상담방식</p>
-                <div class="checks" data-group="methods">
-                    <label><input type="checkbox" value="face">대면</label>
-                    <label><input type="checkbox" value="phone">전화</label>
-                    <label><input type="checkbox" value="online">온라인</label>
-                    <label><input type="checkbox" value="sms">문자</label>
-                    <label><input type="checkbox" value="other">기타</label>
-                    <input type="text" name="method_other" placeholder="기타 내용" style="max-width:180px;padding:0.35rem 0.5rem;border:1px solid #d1d5db;border-radius:6px;">
-                </div>
-                <p style="margin:0.75rem 0 0.35rem;font-weight:600;font-size:0.85rem;">상담유형</p>
-                <div class="checks" data-group="types">
-                    <label><input type="checkbox" value="new">신규상담</label>
-                    <label><input type="checkbox" value="re">재상담</label>
-                    <label><input type="checkbox" value="company">기업추천</label>
-                    <label><input type="checkbox" value="change">이직상담</label>
-                    <label><input type="checkbox" value="after">취업 후 관리</label>
-                </div>
-            </div>
+        <form id="cardForm" style="display:none;" onsubmit="return false;">
+            <!-- 1. 상담 기본 정보 -->
+            <table class="form-sheet fs-stack" aria-label="상담 기본 정보">
+                <colgroup><col style="width:5.5rem"><col style="width:7rem"><col><col style="width:7rem"><col></colgroup>
+                <tbody>
+                    <tr>
+                        <th class="fs-side" rowspan="6">1<br>상담<br>기본<br>정보</th>
+                        <th>상담일자</th><td><input type="date" name="counseling_date"></td>
+                        <th>상담시간</th><td><input type="text" name="counseling_time" placeholder="예: 14:00~14:40"></td>
+                    </tr>
+                    <tr>
+                        <th>상담자</th><td><input type="text" name="counselor_name"></td>
+                        <th>상담장소</th><td><input type="text" name="place"></td>
+                    </tr>
+                    <tr>
+                        <th>온라인/<br>오프라인 *</th>
+                        <td colspan="3">
+                            <div class="fs-checks" id="modeGroup">
+                                <label><input type="radio" name="counsel_mode" value="offline">오프라인</label>
+                                <label><input type="radio" name="counsel_mode" value="online">온라인</label>
+                            </div>
+                        </td>
+                    </tr>
+                    <tr>
+                        <th>상담회차</th>
+                        <td colspan="3">
+                            <div class="fs-checks" data-group="session_round">
+                                <label><input type="checkbox" value="1">1회차</label>
+                                <label><input type="checkbox" value="2">2회차</label>
+                                <label><input type="checkbox" value="3plus">3회차 이상</label>
+                                <label><input type="checkbox" name="aftercare" value="1">사후관리</label>
+                            </div>
+                        </td>
+                    </tr>
+                    <tr>
+                        <th>상담방식</th>
+                        <td colspan="3">
+                            <div class="fs-checks" data-group="methods">
+                                <label><input type="checkbox" value="face">대면</label>
+                                <label><input type="checkbox" value="phone">전화</label>
+                                <label><input type="checkbox" value="online">온라인</label>
+                                <label><input type="checkbox" value="sms">문자</label>
+                                <label><input type="checkbox" value="other">기타</label>
+                                <input type="text" name="method_other" placeholder="기타 내용" style="max-width:180px;">
+                            </div>
+                        </td>
+                    </tr>
+                    <tr>
+                        <th>상담유형</th>
+                        <td colspan="3">
+                            <div class="fs-checks" data-group="types">
+                                <label><input type="checkbox" value="new">신규상담</label>
+                                <label><input type="checkbox" value="re">재상담</label>
+                                <label><input type="checkbox" value="company">기업추천</label>
+                                <label><input type="checkbox" value="change">이직상담</label>
+                                <label><input type="checkbox" value="after">취업 후 관리</label>
+                            </div>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
 
-            <div class="card-section">
-                <h2>2. 현재 상태 · 동의</h2>
-                <div class="checks" data-group="status">
-                    <label><input type="checkbox" value="unemployed">미취업</label>
-                    <label><input type="checkbox" value="employed">재직 중</label>
-                    <label><input type="checkbox" value="change_hope">이직 희망</label>
-                    <label><input type="checkbox" value="parttime">아르바이트 중</label>
-                    <label><input type="checkbox" value="study">진학 준비</label>
-                    <label><input type="checkbox" value="cert">자격증 준비</label>
-                    <label><input type="checkbox" value="military">군입대 예정</label>
-                    <label><input type="checkbox" value="other">기타</label>
-                </div>
-                <div class="field" style="margin-top:0.5rem;"><label>기타 상태</label><input type="text" name="status_other"></div>
-                <div class="checks" style="margin-top:0.75rem;">
-                    <label><input type="checkbox" name="privacy_done" value="1">개인정보 동의 완료</label>
-                    <label><input type="checkbox" name="privacy_later" value="1">추후 확인</label>
-                </div>
-            </div>
+            <!-- 2. 졸업생 기본 정보 + 사진 4칸 -->
+            <table class="form-sheet fs-stack" aria-label="졸업생 기본 정보">
+                <colgroup><col style="width:5.5rem"><col style="width:7rem"><col><col style="width:7rem"><col></colgroup>
+                <tbody>
+                    <tr>
+                        <th class="fs-side" rowspan="4">2<br>졸업생<br>기본<br>정보</th>
+                        <th>성명</th><td><input type="text" name="student_name"></td>
+                        <th>연락처</th><td><input type="tel" name="phone"></td>
+                    </tr>
+                    <tr>
+                        <th>졸업학교</th><td><input type="text" name="school_name"></td>
+                        <th>졸업년도</th><td><input type="text" name="graduation_year"></td>
+                    </tr>
+                    <tr>
+                        <th>전공/학과</th><td><input type="text" name="major"></td>
+                        <th>거주지역</th><td><input type="text" name="region"></td>
+                    </tr>
+                    <tr>
+                        <th>사진<br>(최대 4장)</th>
+                        <td colspan="3">
+                            <div class="fs-photos" id="photoGrid"></div>
+                            <input type="file" id="photoFile" accept="image/*" hidden>
+                            <p id="photoHint" class="fs-note" style="margin:0.35rem 0 0;">0/4장 · 칸을 눌러 추가·교체합니다. PDF에 같은 위치로 들어갑니다.</p>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
 
-            <div class="card-section">
-                <h2>3. 희망 취업 조건</h2>
-                <div class="grid-2">
-                    <div class="field"><label>희망 직종</label><input type="text" name="hope_job"></div>
-                    <div class="field"><label>희망 연봉(원)</label><input type="text" name="hope_salary_year"></div>
-                    <div class="field"><label>희망 직무</label><input type="text" name="hope_duty"></div>
-                    <div class="field"><label>희망 월급(원)</label><input type="text" name="hope_salary_month"></div>
-                    <div class="field"><label>희망 업종</label><input type="text" name="hope_industry"></div>
-                </div>
-                <p style="margin:0.75rem 0 0.35rem;font-weight:600;font-size:0.85rem;">고용형태</p>
-                <div class="checks" data-group="employment_type">
-                    <label><input type="checkbox" value="full">정규직</label>
-                    <label><input type="checkbox" value="contract">계약직</label>
-                    <label><input type="checkbox" value="intern">인턴</label>
-                    <label><input type="checkbox" value="any">무관</label>
-                </div>
-                <p style="margin:0.75rem 0 0.35rem;font-weight:600;font-size:0.85rem;">희망 지역</p>
-                <div class="checks" data-group="hope_areas">
-                    <label><input type="checkbox" value="jb">전북</label>
-                    <label><input type="checkbox" value="jj">전주</label>
-                    <label><input type="checkbox" value="ik">익산</label>
-                    <label><input type="checkbox" value="gs">군산</label>
-                    <label><input type="checkbox" value="wj">완주</label>
-                    <label><input type="checkbox" value="sudo">수도권</label>
-                    <label><input type="checkbox" value="chung">충청권</label>
-                    <label><input type="checkbox" value="gyeong">경상권</label>
-                    <label><input type="checkbox" value="all">전국 가능</label>
-                </div>
-            </div>
+            <!-- 3. 희망 취업 조건 -->
+            <table class="form-sheet fs-stack" aria-label="희망 취업 조건">
+                <colgroup><col style="width:5.5rem"><col style="width:7rem"><col><col style="width:7rem"><col></colgroup>
+                <tbody>
+                    <tr>
+                        <th class="fs-side" rowspan="5">3<br>희망<br>취업<br>조건</th>
+                        <th>희망 직종</th><td><input type="text" name="hope_job"></td>
+                        <th>희망 연봉(원)</th><td><input type="text" name="hope_salary_year"></td>
+                    </tr>
+                    <tr>
+                        <th>희망 직무</th><td><input type="text" name="hope_duty"></td>
+                        <th>희망 월급(원)</th><td><input type="text" name="hope_salary_month"></td>
+                    </tr>
+                    <tr>
+                        <th>희망 업종</th><td colspan="3"><input type="text" name="hope_industry"></td>
+                    </tr>
+                    <tr>
+                        <th>고용형태</th>
+                        <td colspan="3">
+                            <div class="fs-checks" data-group="employment_type">
+                                <label><input type="checkbox" value="full">정규직</label>
+                                <label><input type="checkbox" value="contract">계약직</label>
+                                <label><input type="checkbox" value="intern">인턴</label>
+                                <label><input type="checkbox" value="any">무관</label>
+                            </div>
+                        </td>
+                    </tr>
+                    <tr>
+                        <th>희망 지역</th>
+                        <td colspan="3">
+                            <div class="fs-checks" data-group="hope_areas">
+                                <label><input type="checkbox" value="jb">전북</label>
+                                <label><input type="checkbox" value="jj">전주</label>
+                                <label><input type="checkbox" value="ik">익산</label>
+                                <label><input type="checkbox" value="gs">군산</label>
+                                <label><input type="checkbox" value="wj">완주</label>
+                                <label><input type="checkbox" value="sudo">수도권</label>
+                                <label><input type="checkbox" value="chung">충청권</label>
+                                <label><input type="checkbox" value="gyeong">경상권</label>
+                                <label><input type="checkbox" value="all">전국 가능</label>
+                            </div>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
 
-            <div class="card-section">
-                <h2>5~7. 상담 내용 · 종합</h2>
-                <div class="field"><label>상담 요청 내용</label><textarea name="request_content" rows="3"></textarea></div>
-                <div class="field" style="margin-top:0.5rem;"><label>현재 어려움</label><textarea name="difficulties" rows="2"></textarea></div>
-                <div class="field" style="margin-top:0.5rem;"><label>보완 필요사항</label><textarea name="improvements" rows="2"></textarea></div>
-                <div class="field" style="margin-top:0.5rem;"><label>상담자 종합 의견</label><textarea name="summary" rows="3"></textarea></div>
-            </div>
+            <!-- 4. 취업 준비 상태 · 동의 -->
+            <table class="form-sheet fs-stack" aria-label="취업 준비 상태">
+                <colgroup><col style="width:5.5rem"><col style="width:7rem"><col></colgroup>
+                <tbody>
+                    <tr>
+                        <th class="fs-side" rowspan="3">4<br>현재<br>상태</th>
+                        <th>현재 상태</th>
+                        <td>
+                            <div class="fs-checks" data-group="status">
+                                <label><input type="checkbox" value="unemployed">미취업</label>
+                                <label><input type="checkbox" value="employed">재직 중</label>
+                                <label><input type="checkbox" value="change_hope">이직 희망</label>
+                                <label><input type="checkbox" value="parttime">아르바이트 중</label>
+                                <label><input type="checkbox" value="study">진학 준비</label>
+                                <label><input type="checkbox" value="cert">자격증 준비</label>
+                                <label><input type="checkbox" value="military">군입대 예정</label>
+                                <label><input type="checkbox" value="other">기타</label>
+                            </div>
+                        </td>
+                    </tr>
+                    <tr><th>기타 상태</th><td><input type="text" name="status_other"></td></tr>
+                    <tr>
+                        <th>개인정보 동의</th>
+                        <td>
+                            <div class="fs-checks">
+                                <label><input type="checkbox" name="privacy_done" value="1">개인정보 동의 완료</label>
+                                <label><input type="checkbox" name="privacy_later" value="1">추후 확인</label>
+                            </div>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <!-- 5~7. 내용 · 진단 · 종합 -->
+            <table class="form-sheet fs-stack" aria-label="상담 내용 및 종합 의견">
+                <colgroup><col style="width:5.5rem"><col style="width:7rem"><col></colgroup>
+                <tbody>
+                    <tr>
+                        <th class="fs-side">5<br>상담<br>내용</th>
+                        <th>상담 요청 내용</th><td><textarea name="request_content" rows="3"></textarea></td>
+                    </tr>
+                    <tr>
+                        <th class="fs-side" rowspan="2">6<br>상담자<br>진단</th>
+                        <th>현재 어려움</th><td><textarea name="difficulties" rows="2"></textarea></td>
+                    </tr>
+                    <tr><th>보완 필요사항</th><td><textarea name="improvements" rows="2"></textarea></td></tr>
+                    <tr>
+                        <th class="fs-side">7<br>종합<br>의견</th>
+                        <th>상담자 종합 의견</th><td><textarea name="summary" rows="3"></textarea></td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <!-- 관리자 추가 항목 (REQ-CNS-009, 템플릿 API) -->
+            <table class="form-sheet fs-stack" id="customTable" style="display:none;" aria-label="추가 항목">
+                <colgroup><col style="width:5.5rem"><col style="width:10rem"><col></colgroup>
+                <tbody id="customBody"></tbody>
+            </table>
         </form>
     </main>
 
     <script src="js/api.js"></script>
     <script src="js/auth.js"></script>
+    <script src="js/form-sheet.js"></script>
     <script>
+        const MAX_PHOTOS = 4;
         let journalId = null;
-        let photoFileId = null;
+        let journalRow = null;
+        let uploadingCount = 0;
+        /** 사진 4칸: null 또는 { fileId, url, pending } */
+        const slots = [null, null, null, null];
+        let pickIndex = 0;
 
         function groupValues(name) {
             return [...document.querySelectorAll(`[data-group="${name}"] input[type=checkbox]:checked`)].map((el) => el.value);
         }
         function setGroup(name, values) {
             const set = new Set(Array.isArray(values) ? values : []);
-            document.querySelectorAll(`[data-group="${name}"] input[type=checkbox]`).forEach((el) => {
-                el.checked = set.has(el.value);
-            });
+            document.querySelectorAll(`[data-group="${name}"] input[type=checkbox]`).forEach((el) => { el.checked = set.has(el.value); });
         }
+        function selectedMode() {
+            return document.querySelector('input[name=counsel_mode]:checked')?.value || '';
+        }
+        function setMode(mode) {
+            document.querySelectorAll('input[name=counsel_mode]').forEach((r) => { r.checked = r.value === mode; });
+        }
+        /** D-3: counsel_mode 가 진실, 상담방식 체크(대면↔offline, 온라인↔online) 동기화 */
+        function syncMethodsFromMode(mode) {
+            const face = document.querySelector('[data-group="methods"] input[value="face"]');
+            const online = document.querySelector('[data-group="methods"] input[value="online"]');
+            if (mode === 'offline') { if (face) face.checked = true; if (online) online.checked = false; }
+            if (mode === 'online') { if (online) online.checked = true; if (face) face.checked = false; }
+        }
+
         function collectCard() {
             const fd = new FormData(document.getElementById('cardForm'));
             const get = (k) => (fd.get(k) || '').toString().trim();
             return {
-                student_name: get('student_name'),
-                phone: get('phone'),
-                school_name: get('school_name'),
-                graduation_year: get('graduation_year'),
-                major: get('major'),
-                region: get('region'),
-                counseling_date: get('counseling_date'),
-                counseling_time: get('counseling_time'),
-                counselor_name: get('counselor_name'),
-                place: get('place'),
+                student_name: get('student_name'), phone: get('phone'), school_name: get('school_name'),
+                graduation_year: get('graduation_year'), major: get('major'), region: get('region'),
+                counseling_date: get('counseling_date'), counseling_time: get('counseling_time'),
+                counselor_name: get('counselor_name'), place: get('place'),
+                counsel_mode: selectedMode(),
                 session_round: groupValues('session_round'),
                 aftercare: !!document.querySelector('input[name=aftercare]')?.checked,
-                methods: groupValues('methods'),
-                method_other: get('method_other'),
+                methods: groupValues('methods'), method_other: get('method_other'),
                 types: groupValues('types'),
-                status: groupValues('status'),
-                status_other: get('status_other'),
+                status: groupValues('status'), status_other: get('status_other'),
                 privacy_done: !!document.querySelector('input[name=privacy_done]')?.checked,
                 privacy_later: !!document.querySelector('input[name=privacy_later]')?.checked,
-                hope_job: get('hope_job'),
-                hope_duty: get('hope_duty'),
-                hope_industry: get('hope_industry'),
-                hope_salary_year: get('hope_salary_year'),
-                hope_salary_month: get('hope_salary_month'),
-                employment_type: groupValues('employment_type'),
-                hope_areas: groupValues('hope_areas'),
-                request_content: get('request_content'),
-                difficulties: get('difficulties'),
-                improvements: get('improvements'),
-                summary: get('summary'),
+                hope_job: get('hope_job'), hope_duty: get('hope_duty'), hope_industry: get('hope_industry'),
+                hope_salary_year: get('hope_salary_year'), hope_salary_month: get('hope_salary_month'),
+                employment_type: groupValues('employment_type'), hope_areas: groupValues('hope_areas'),
+                request_content: get('request_content'), difficulties: get('difficulties'),
+                improvements: get('improvements'), summary: get('summary'),
+                custom: FormSheet.collectCustom(document.getElementById('customBody')),
             };
         }
+
         function fillCard(card) {
             const form = document.getElementById('cardForm');
             Object.entries(card || {}).forEach(([k, v]) => {
+                if (k === 'counsel_mode') return;
                 const el = form.elements.namedItem(k);
-                if (el && typeof v !== 'object' && el.type !== 'checkbox') el.value = v ?? '';
+                if (el && typeof v !== 'object' && el.type !== 'checkbox' && el.type !== 'radio') el.value = v ?? '';
             });
-            setGroup('session_round', card.session_round);
-            setGroup('methods', card.methods);
-            setGroup('types', card.types);
-            setGroup('status', card.status);
-            setGroup('employment_type', card.employment_type);
-            setGroup('hope_areas', card.hope_areas);
+            ['session_round', 'methods', 'types', 'status', 'employment_type', 'hope_areas'].forEach((g) => setGroup(g, card[g]));
             if (form.elements.aftercare) form.elements.aftercare.checked = !!card.aftercare;
             if (form.elements.privacy_done) form.elements.privacy_done.checked = !!card.privacy_done;
             if (form.elements.privacy_later) form.elements.privacy_later.checked = !!card.privacy_later;
+            FormSheet.fillCustom(document.getElementById('customBody'), card.custom);
         }
 
-        async function uploadPhotoIfNeeded() {
-            const input = document.getElementById('photoFile');
-            if (!input?.files?.length) return photoFileId;
-            const file = input.files[0];
-            const body = new FormData();
-            body.append('file', file);
-            body.append('kind', 'attachment');
-            const token = localStorage.getItem('token');
-            const res = await fetch((typeof API_BASE_URL !== 'undefined' ? API_BASE_URL : '/api') + '/files', {
-                method: 'POST',
-                headers: token ? { Authorization: 'Bearer ' + token } : {},
-                body,
+        // ── 사진 4칸 ────────────────────────────────────────────
+        function renderPhotos() {
+            const grid = document.getElementById('photoGrid');
+            grid.innerHTML = '';
+            slots.forEach((p, i) => {
+                const box = document.createElement('div');
+                box.className = 'fs-photo' + (p && p.pending ? ' is-uploading' : '');
+                box.tabIndex = 0;
+                box.setAttribute('role', 'button');
+                box.setAttribute('aria-label', '사진 ' + (i + 1) + (p ? ' 교체' : ' 추가'));
+                box.innerHTML = '<span class="fs-photo-no">' + (i + 1) + '</span>';
+                if (p) {
+                    const img = document.createElement('img');
+                    img.alt = '사진 ' + (i + 1);
+                    if (p.url) img.src = p.url;
+                    box.appendChild(img);
+                    const rm = document.createElement('button');
+                    rm.type = 'button'; rm.className = 'fs-photo-remove'; rm.textContent = '×';
+                    rm.setAttribute('aria-label', '사진 ' + (i + 1) + ' 삭제');
+                    rm.onclick = (ev) => { ev.stopPropagation(); slots[i] = null; renderPhotos(); };
+                    box.appendChild(rm);
+                } else {
+                    box.insertAdjacentHTML('beforeend', '<span class="fs-photo-label">사진</span>');
+                }
+                const open = () => { pickIndex = i; const f = document.getElementById('photoFile'); f.value = ''; f.click(); };
+                box.onclick = open;
+                box.onkeydown = (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); open(); } };
+                grid.appendChild(box);
             });
-            const data = await res.json();
-            if (!res.ok) throw new Error(data.error || '사진 업로드 실패');
-            photoFileId = data.file?.id || data.id;
-            return photoFileId;
+            const n = slots.filter(Boolean).length;
+            document.getElementById('photoHint').textContent = n + '/' + MAX_PHOTOS + '장 · 칸을 눌러 추가·교체합니다. PDF에 같은 위치로 들어갑니다.';
+        }
+
+        async function onPhotoPicked(file) {
+            if (!file) return;
+            if (!file.type.startsWith('image/')) { FormSheet.toast('이미지 파일만 등록할 수 있습니다.', true); return; }
+            let idx = pickIndex;
+            if (!slots[idx] && slots.every(Boolean)) { FormSheet.toast('사진은 최대 4장까지 등록할 수 있습니다.', true); return; }
+            const entry = { fileId: null, url: URL.createObjectURL(file), pending: true };
+            slots[idx] = entry;
+            renderPhotos();
+            uploadingCount += 1;
+            try {
+                const data = await api.uploadFile(file, 'attachment');
+                entry.fileId = String(data.file?.id || data.id);
+                entry.pending = false;
+            } catch (e) {
+                if (slots[idx] === entry) slots[idx] = null;
+                FormSheet.toast('사진 업로드 실패: ' + FormSheet.errMessage(e), true);
+            } finally {
+                uploadingCount -= 1;
+                renderPhotos();
+            }
+        }
+
+        function photoIds() {
+            return slots.filter((p) => p && p.fileId).map((p) => p.fileId);
+        }
+
+        // ── 저장 / 내보내기 ─────────────────────────────────────
+        /** 일지 행에 counsel_mode 저장 (PUT /counseling-journals/:id 전체 필드 유지) */
+        async function saveJournalMode(mode) {
+            if (!journalRow) {
+                const list = await api.counselingJournals.list();
+                journalRow = (list.journals || []).find((j) => String(j.id) === String(journalId)) || null;
+            }
+            const j = journalRow;
+            if (!j) return;
+            await api.put('/counseling-journals/' + encodeURIComponent(journalId), {
+                student_id: j.student_id || null,
+                student_name: j.student_name,
+                counseling_date: formatLocalDate(j.counseling_date),
+                type: j.type, title: j.title, content: j.content,
+                follow_up: j.follow_up || null, action_taken: j.action_taken || null,
+                follow_up_at: j.follow_up_at ? formatLocalDate(j.follow_up_at) : null,
+                is_private: !!j.is_private,
+                counsel_mode: mode,
+            });
+            journalRow = { ...j, counsel_mode: mode };
+        }
+
+        function requireReady() {
+            if (uploadingCount > 0) { FormSheet.toast('사진 업로드가 끝난 뒤 다시 시도하세요.', true); return false; }
+            if (!selectedMode()) { FormSheet.toast('온라인/오프라인을 선택하세요.', true); return false; }
+            return true;
+        }
+
+        async function persist() {
+            const mode = selectedMode();
+            await api.counselingJournals.photos(journalId, photoIds());
+            await saveJournalMode(mode);
+        }
+
+        async function saveCard() {
+            if (!requireReady()) return;
+            try { await persist(); FormSheet.toast('저장했습니다.'); }
+            catch (e) { FormSheet.toast('저장 실패: ' + FormSheet.errMessage(e), true); }
         }
 
         async function exportCard(format) {
+            if (!requireReady()) return;
             try {
-                const pid = await uploadPhotoIfNeeded();
+                await persist();
                 const card = collectCard();
-                const body = { kind: 'employment_card', card, photo_file_id: pid || undefined };
+                const body = {
+                    kind: 'employment_card', card,
+                    counsel_mode: card.counsel_mode,
+                    photo_file_ids: photoIds(),
+                    photo_file_id: photoIds()[0] || undefined,
+                };
                 if (format === 'docx') await api.counselingJournals.docx(journalId, body);
                 else await api.counselingJournals.pdf(journalId, body);
-                alert((format === 'docx' ? 'DOCX' : 'PDF') + ' 저장을 시작했습니다.');
+                FormSheet.toast((format === 'docx' ? 'DOCX' : 'PDF') + ' 저장을 시작했습니다.');
             } catch (e) {
-                alert(e.message || '내보내기 실패');
+                FormSheet.toast('내보내기 실패: ' + FormSheet.errMessage(e), true);
             }
+        }
+
+        // ── 관리자 추가 항목 (템플릿) ───────────────────────────
+        async function loadCustomTemplate() {
+            try {
+                const data = await api.counselingForms.templates('card');
+                const sections = data.sections || data.templates?.sections || [];
+                const rows = [];
+                sections.forEach((sec) => {
+                    (sec.items || []).forEach((it) => {
+                        if (it.is_system || it.is_active === false || sec.is_active === false) return;
+                        rows.push({ sec, it });
+                    });
+                });
+                if (!rows.length) return;
+                const body = document.getElementById('customBody');
+                body.innerHTML = rows.map(({ sec, it }, i) => `<tr>
+                    ${i === 0 ? `<th class="fs-side" rowspan="${rows.length}">추가<br>항목</th>` : ''}
+                    <th>${FormSheet.esc(it.label)}${it.required ? ' *' : ''}<div style="font-weight:400;font-size:0.72rem;color:#475569;">${FormSheet.esc(sec.title || '')}</div></th>
+                    <td>${FormSheet.customFieldHtml(it)}</td></tr>`).join('');
+                document.getElementById('customTable').style.display = '';
+            } catch (_) { /* 템플릿 API 미배포 시 기본 양식만 */ }
         }
 
         document.addEventListener('DOMContentLoaded', async () => {
@@ -268,33 +453,49 @@
             const user = await auth.whenUserLoaded();
             if (!user) return;
             document.getElementById('userName').textContent = user.name || '';
-            if (!(user.user_type === 'teacher' || auth.isStaffAdmin(user))) {
+            if (!FormSheet.isTeacherOrAdmin(user)) {
                 alert('교사·관리자만 이용할 수 있습니다.');
                 location.href = 'dashboard.html';
                 return;
             }
             journalId = new URLSearchParams(location.search).get('id');
+            document.getElementById('btnSave').onclick = saveCard;
+            document.getElementById('btnPdf').onclick = () => exportCard('pdf');
+            document.getElementById('btnDocx').onclick = () => exportCard('docx');
+            document.getElementById('photoFile').addEventListener('change', (ev) => onPhotoPicked(ev.target.files?.[0]));
+            document.querySelectorAll('input[name=counsel_mode]').forEach((r) => r.addEventListener('change', () => syncMethodsFromMode(r.value)));
+            FormSheet.canManageForms().then((ok) => { if (ok) document.getElementById('btnManageForms').style.display = ''; });
             if (!journalId) {
-                document.getElementById('loadMsg').textContent = '상담일지 id가 필요합니다.';
+                document.getElementById('loadMsg').textContent = '상담일지 id가 필요합니다. 상담일지 목록의 「취업상담카드」 버튼으로 들어오세요.';
                 return;
             }
             try {
-                const data = await api.get(`/counseling-journals/${encodeURIComponent(journalId)}/card-prefill`);
-                fillCard(data.card || {});
-                photoFileId = data.journal?.card_photo_file_id || null;
+                await loadCustomTemplate();
+                const data = await api.counselingJournals.cardPrefill(journalId);
+                const j = data.journal || {};
+                const card = data.card || {};
+                fillCard(card);
+                setMode(j.counsel_mode || card.counsel_mode || '');
+                // 사진: photos[{file_id,sort_order}] (서버 정렬 1..4) → 칸 번호 그대로 배치. 구버전 키는 순서대로.
+                let list = [];
+                if (Array.isArray(j.photos) && j.photos.length) {
+                    list = j.photos.map((p, i) => ({ id: p.file_id, pos: (p.sort_order || i + 1) - 1 }));
+                } else {
+                    const legacy = Array.isArray(j.photo_file_ids) && j.photo_file_ids.length ? j.photo_file_ids
+                        : Array.isArray(card.photo_file_ids) && card.photo_file_ids.length ? card.photo_file_ids
+                        : (j.card_photo_file_id ? [j.card_photo_file_id] : []);
+                    list = legacy.map((id, i) => ({ id, pos: i }));
+                }
+                for (const p of list.slice(0, MAX_PHOTOS)) {
+                    if (p.pos < 0 || p.pos >= MAX_PHOTOS) continue;
+                    slots[p.pos] = { fileId: String(p.id), url: await FormSheet.fileBlobUrl(p.id), pending: false };
+                }
+                renderPhotos();
                 document.getElementById('loadMsg').style.display = 'none';
                 document.getElementById('cardForm').style.display = 'block';
             } catch (e) {
-                document.getElementById('loadMsg').textContent = '불러오기 실패: ' + (e.message || e);
+                document.getElementById('loadMsg').textContent = '불러오기 실패: ' + FormSheet.errMessage(e);
             }
-            document.getElementById('btnPdf').onclick = () => exportCard('pdf');
-            document.getElementById('btnDocx').onclick = () => exportCard('docx');
-            document.getElementById('photoFile').addEventListener('change', () => {
-                const f = document.getElementById('photoFile').files?.[0];
-                if (!f) return;
-                const url = URL.createObjectURL(f);
-                document.getElementById('photoPreview').innerHTML = `<img src="${url}" alt="사진">`;
-            });
         });
     </script>
 </body>

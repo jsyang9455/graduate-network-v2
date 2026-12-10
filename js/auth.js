@@ -157,7 +157,7 @@ class AuthManager {
         if (path.includes('admin-jobs') || path.includes('job-create') || path.includes('job-edit')) return 'jobs';
         if (path.includes('admin-board')) return 'community';
         if (path.includes('admin-announcements') || path.includes('industry-visit') || path.includes('job-fair')) return 'field_trips';
-        if (path.includes('counseling-journal') || path.includes('counseling.html')) return 'counseling';
+        if (path.includes('counseling-journal') || path.includes('counseling-ledger') || path.includes('counseling-card') || path.includes('counseling.html')) return 'counseling';
         if (path.includes('career.html')) return 'resumes';
         if (path.includes('jobs.html')) return 'jobs';
         if (path.includes('networking')) return 'community';
@@ -184,6 +184,7 @@ class AuthManager {
 
     linkAllowed(link) {
         const href = link.getAttribute('href') || '';
+        if (this.isPublicPath(href)) return true;
         const menu = link.getAttribute('data-menu') || this.menuCodeForHref(href);
         if (!menu) return true;
         if (href.split('?')[0].includes('company-profile')) {
@@ -241,6 +242,7 @@ class AuthManager {
         }
 
         this.ensureJournalMenuLink();
+        this.ensureTeacherFormMenuLinks(user);
         this.normalizeAdminMenu();
 
         const links = document.querySelectorAll('.sidebar-menu a.menu-item, #adminMenuSection a.menu-item');
@@ -334,6 +336,40 @@ class AuthManager {
         }
     }
 
+    /** REQ-CNS-010/JOB-008: 상담대장·기업방문카드 사이드바 링크 (표시 여부는 roleAllowsHref) */
+    ensureTeacherFormMenuLinks(user) {
+        if (!user) return;
+        const type = user.user_type || user.role;
+        const isCompany = type === 'company';
+        if (!(type === 'teacher' || isCompany || this.isStaffAdmin(user))) return;
+        let anchor = document.getElementById('journalMenu')
+            || document.getElementById('counselingMenu')
+            || document.querySelector('.sidebar-menu a[href="counseling.html"]')
+            || document.querySelector('.sidebar-menu a[href="jobs.html"]');
+        if (!anchor || !anchor.parentElement) return;
+        const defs = [
+            { id: 'ledgerMenu', href: 'counseling-ledger.html', icon: 'journal', label: '상담대장', menu: 'counseling' },
+            { id: 'visitCardMenu', href: 'visit-card.html', icon: 'company', label: '기업방문카드' },
+        ];
+        defs.forEach((d) => {
+            if (isCompany && d.id === 'ledgerMenu') return;
+            let el = document.getElementById(d.id);
+            if (!el) {
+                el = document.createElement('a');
+                el.href = d.href;
+                el.className = 'menu-item';
+                el.id = d.id;
+                if (d.menu) el.setAttribute('data-menu', d.menu);
+                el.innerHTML = `<span class="icon" data-icon="${d.icon}" aria-hidden="true"></span><span>${d.label}</span>`;
+                anchor.insertAdjacentElement('afterend', el);
+                if (window.MenuIcons && typeof window.MenuIcons.apply === 'function') {
+                    try { window.MenuIcons.apply(el); } catch (_) { /* ignore */ }
+                }
+            }
+            anchor = el;
+        });
+    }
+
     /** 일반 페이지의 관리자 메뉴를 관리자 페이지(admin-*.html)와 같은 목록·권한 기준으로 통일 */
     normalizeAdminMenu() {
         const section = document.getElementById('adminMenuSection');
@@ -405,6 +441,12 @@ class AuthManager {
         });
     }
 
+    /** REQ-PLT-008: 로그인 없이 열람하는 페이지 (RBAC·리다이렉트 대상 아님) */
+    isPublicPath(href) {
+        const path = (href || '').split('?')[0].split('#')[0].toLowerCase();
+        return ['help.html', 'index.html', 'login.html', 'register.html'].some((p) => path === p || path.endsWith('/' + p));
+    }
+
     /**
      * 역할별 메뉴 허용. false면 숨김, true/undefined면 RBAC 계속.
      * 기업: 진로상담·상담일지·경력·교육·자격증·JJOBB 밴드 불필요.
@@ -412,6 +454,8 @@ class AuthManager {
     roleAllowsHref(user, href, link) {
         if (!user) return true;
         const path = (href || '').split('?')[0];
+        // REQ-PLT-008: 도움말은 항상 공개 — 역할 숨김 대상 아님
+        if (this.isPublicPath(path)) return true;
         const type = user.user_type || user.role;
         const isCompany = type === 'company';
         const isTeacher = type === 'teacher';
@@ -441,6 +485,14 @@ class AuthManager {
             if (isCompany) return false;
             if (isTeacher && !user.is_counselor && !this.isStaffAdmin(user)) return false;
             // 졸업생·재학생도 본인 일지 열람 가능 → 표시 유지
+        }
+
+        // REQ-CNS-010: 상담대장 — 상담교사·관리자만. REQ-JOB-008: 방문조사카드 — 교사·기업·관리자(졸업생·재학생 제외)
+        if (path.endsWith('counseling-ledger.html') || (link && link.id === 'ledgerMenu')) {
+            if (!(this.isStaffAdmin(user) || (isTeacher && user.is_counselor))) return false;
+        }
+        if (path.endsWith('visit-card.html') || (link && link.id === 'visitCardMenu')) {
+            if (!(this.isStaffAdmin(user) || isTeacher || isCompany)) return false;
         }
 
         if (!isCompany && link && (link.id === 'companyJobCreateMenu' || link.id === 'companyProfileMenu')) {

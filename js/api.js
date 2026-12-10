@@ -136,10 +136,11 @@ const api = {
     return this.request(endpoint, { method: 'DELETE' });
   },
 
-  async uploadFile(file) {
+  async uploadFile(file, kind) {
     const token = this.getToken();
     const form = new FormData();
     form.append('file', file);
+    if (kind) form.append('kind', kind);
     const headers = {};
     if (token) headers.Authorization = `Bearer ${token}`;
     const response = await fetch(`${API_BASE_URL}/files`, {
@@ -481,6 +482,102 @@ const api = {
     },
     async cardPrefill(id) {
       return api.get(`/counseling-journals/${id}/card-prefill`);
+    },
+    // REQ-CNS-007: 사진 최대 4장 — 업로드는 api.uploadFile(file, 'attachment') 후 file id 배열 저장
+    async photos(id, fileIds) {
+      return api.put(`/counseling-journals/${id}/photos`, { file_ids: fileIds });
+    },
+  },
+
+  // REQ-CNS-010/008: 상담 대장 (docs/04-api-design.md)
+  ledger: {
+    _qs(params = {}) {
+      const clean = {};
+      Object.entries(params).forEach(([k, v]) => { if (v !== undefined && v !== null && v !== '') clean[k] = v; });
+      const q = new URLSearchParams(clean).toString();
+      return q ? `?${q}` : '';
+    },
+    async list(params = {}) {
+      return api.get(`/counseling-ledger${api.ledger._qs(params)}`);
+    },
+    async create(body) {
+      return api.post('/counseling-ledger', body);
+    },
+    async update(id, body) {
+      return api.put(`/counseling-ledger/${id}`, body);
+    },
+    async remove(id) {
+      return api.delete(`/counseling-ledger/${id}`);
+    },
+    async generate(body) {
+      return api.post('/counseling-ledger/generate', body);
+    },
+    async pdf(params = {}) {
+      return api.download('/counseling-ledger/pdf', {
+        method: 'POST',
+        body: params,
+        filename: '상담대장.pdf',
+      });
+    },
+  },
+
+  // REQ-JOB-008: 기업체방문조사카드 (draft → submitted → approved/rejected)
+  visitCards: {
+    async list(params = {}) {
+      return api.get(`/visit-cards${api.ledger._qs(params)}`);
+    },
+    async get(id) {
+      return api.get(`/visit-cards/${id}`);
+    },
+    async create(body) {
+      return api.post('/visit-cards', body);
+    },
+    async update(id, body) {
+      return api.put(`/visit-cards/${id}`, body);
+    },
+    async remove(id) {
+      return api.delete(`/visit-cards/${id}`);
+    },
+    async submit(id) {
+      return api.post(`/visit-cards/${id}/submit`, {});
+    },
+    async review(id, status, rejection_reason) {
+      return api.request(`/visit-cards/${id}/review`, {
+        method: 'PATCH',
+        body: JSON.stringify({ status, ...(rejection_reason ? { rejection_reason } : {}) }),
+      });
+    },
+    async pdf(id) {
+      return api.download(`/visit-cards/${id}/pdf`, {
+        method: 'POST',
+        body: {},
+        filename: '기업체방문조사카드.pdf',
+      });
+    },
+  },
+
+  // REQ-CNS-009: 상담 양식 템플릿(섹션·항목) 관리
+  counselingForms: {
+    async templates(formCode) {
+      return api.get(`/counseling-forms/templates${formCode ? `?form_code=${encodeURIComponent(formCode)}` : ''}`);
+    },
+    async createSection(body) {
+      return api.post('/counseling-forms/sections', body);
+    },
+    async updateSection(id, body) {
+      return api.request(`/counseling-forms/sections/${id}`, { method: 'PATCH', body: JSON.stringify(body) });
+    },
+    async deleteSection(id) {
+      return api.delete(`/counseling-forms/sections/${id}`);
+    },
+    async createItem(body) {
+      return api.post('/counseling-forms/items', body);
+    },
+    async updateItem(id, body) {
+      return api.request(`/counseling-forms/items/${id}`, { method: 'PATCH', body: JSON.stringify(body) });
+    },
+    async deleteItem(id) {
+      return api.delete(`/counseling-forms/items/${id}`);
     },
   },
 

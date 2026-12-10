@@ -117,8 +117,60 @@
 | POST | `/api/counseling-journals/:id/pdf` | CNS-004 — body `kind=journal\|confirm\|employment_card`, 카드 시 `card`·`photo_file_id` (자동기입 덮어쓰기·저장) |
 | POST | `/api/counseling-journals/:id/docx` | CNS-004 — 동일 |
 | GET | `/api/counseling-journals/:id/card-prefill` | CNS-004 — 취업상담카드 자동기입 값(교사 수정용) |
+| PUT | `/api/counseling-journals/:id/photos` | **구현 2026-12-11** CNS-007 — `{ file_ids: [≤4] }`(업로드는 `POST /api/files`, PNG/JPEG). 응답 `{ journal_id, photos:[{file_id,sort_order}] }`. 5장↑ **400 `PHOTO_LIMIT`**, 없는 파일 404, 타교 파일 403, 비이미지 400. 작성 교사 또는 같은 학교 관리자만 |
+| (변경) | `GET/POST/PUT /api/counseling-journals[/:id]` | CNS-007/008 — 요청 `counsel_mode: "online"\|"offline"`(그 외 400), `card{…, custom{item_key:value}}`, `photo_file_ids[]`(구 `photo_file_id` 단일 호환). 응답 additive: `journal.counsel_mode`, `journal.photos[]`(+최상위 `photos`). 목록 행에도 `photos`. `card-prefill`에 `counsel_mode`·`photos` 포함 |
+| (변경) | `POST /api/counseling-journals/:id/pdf\|docx` | `kind=journal\|confirm\|employment_card`. body에 `counsel_mode`·`card`·`photo_file_ids[]` 수용(쓰기 권한자만 저장). 레이아웃은 REQ-DOC-001 `form-sheet.js` 표 양식, 사진 최대 4장, 학교 템플릿(커스텀 항목)·`counsel_mode` 체크 반영 |
+
 | GET | `/api/counseling-journals/stats` | CNS-005 |
 | GET | `/api/counseling-journals/timeline/:studentId` | CNS-002 |
+
+### Counseling ledger (상담 대장) — **구현 2026-12-11, REQ-CNS-010/008** (`backend/routes/counseling-ledger.js`)
+
+권한: `counseling` read(조회·PDF) / write(수정·생성). 모든 쿼리 `school_id` 범위. `system_admin`은 `school_id` 쿼리/바디 필수, 그 외는 본인 학교 고정(다른 `school_id` 지정 시 403).
+
+| Method | Path | 설명 |
+|--------|------|------|
+| GET | `/api/counseling-ledger?year=&from=&to=&counsel_mode=&school_id=` | `{ entries, total, school_id, from, to }` — 순번(`seq_no`, 연도별) 순 |
+| POST | `/api/counseling-ledger` | 수동 행 `{ visit_date, student_name, grad_school_scope: own\|other, grad_school_name, graduation_year, major, purposes[], purpose_other?, counsel_mode, note }` → 201 `{ entry }` |
+| PUT/DELETE | `/api/counseling-ledger/:id` | 수정·삭제. 타교 행 403 |
+| POST | `/api/counseling-ledger/generate` | `{ from, to, overwrite? }` — 일지에서 행 upsert(`journal_id` UNIQUE 멱등). 교사는 본인 일지만, 관리자는 학교 전체. 응답 `{ created, updated, skipped }` |
+| GET | `/api/counseling-ledger/pdf?year=\|from=&to=` | `application/pdf` (A4 가로, 10행/쪽, 빈 행 채움) |
+| POST | `/api/counseling-ledger/pdf` | 동일 기간. 기본 201 `{ file, rows, school_id }`(`files.kind=counseling_ledger_pdf`), `download=1` 또는 `Accept: application/pdf`이면 바이너리 |
+
+`purposes` 코드: `facility`(시설·공간 이용) `counsel`(취업상담) `interview`(면접지도) `resume`(이력서·자기소개서 지도) `simple`(단순방문).
+일지→대장 자동 매핑: 상담유형 취업/진로/진학상담→`counsel`, 그 외→`simple`+`purpose_other`; 상담 주제 면접→`interview`, 이력서·자소서→`resume` 추가; `card.visit_purposes`가 있으면 우선. `grad_school_scope`는 졸업생 학교 = 일지 학교면 `own`.
+
+### Company visit cards (기업체방문조사카드) — **구현 2026-12-11, REQ-JOB-008** (`backend/routes/visit-cards.js`)
+
+작성: `jobs` write(기업·교사; 졸업생 불가). 승인: `company_approval` write — 같은 학교 `school_admin`, `school_id` NULL(전역 기업) 카드는 **system_admin만**, 타교 403 (설계 D-9).
+상태: `draft → submitted → approved\|rejected`. `source`=`company\|teacher`.
+
+| Method | Path | 설명 |
+|--------|------|------|
+| GET | `/api/visit-cards?status=&company_id=` | `{ cards, total }` — 작성자 본인 또는 승인권한자(학교 범위) |
+| POST | `/api/visit-cards` | draft 생성 `{ job_id?, payload{…}, visitor_name?, visitor_phone?, visit_date? }` → 201 `{ card }` |
+| GET | `/api/visit-cards/:id` | `{ card }` (+`permissions` 플래그 `can_edit/can_review/can_pdf`). 타교 403 |
+| PUT | `/api/visit-cards/:id` | draft·rejected(→draft)·approved(→`submitted` 회귀, 심사 필드 초기화)만 수정. submitted 중 수정 **409** |
+| DELETE | `/api/visit-cards/:id` | draft·rejected만 |
+| POST | `/api/visit-cards/:id/submit` | draft→submitted. 승인권한자 인앱 알림 `VISIT_CARD_SUBMITTED` |
+| PATCH | `/api/visit-cards/:id/review` | `{ status: approved\|rejected, rejection_reason? }`. submitted 아니면 **409**, 반려 사유 필수 400. 감사 로그 + 작성자 알림 `VISIT_CARD_APPROVED/REJECTED` |
+| POST | `/api/visit-cards/:id/pdf` | 승인 카드 → 201 `{ file, card_id, preview:false }`(`files.kind=visit_card_pdf`). 미승인은 **403 `VISIT_CARD_NOT_APPROVED`**. 예외: 작성자의 `draft`만 「미승인」 워터마크 미리보기(`preview:true`) 허용 |
+
+`payload` 키(form1, 알 수 없는 키는 PDF에서 무시): 업체현황 `company_name ceo_name biz_reg_no homepage address phone fax industry recruiter_name recruiter_phone business_desc employee_count email military_exemption(designated|undesignated)`, 구인사항 `hire_count work_location hire_field employment_form(regular|irregular) job_duty preferences`, 근로조건 `salary work_time weekly_hours daily_basic_hours daily_overtime_hours meal_time ins_national_pension ins_health ins_employment ins_industrial meal_provided dormitory commute_bus welfare_other`, 전형사항 `apply_period apply_method apply_documents interview_date join_date`, 기타 `etc_notes`. PDF는 form1과 같이 A4 1쪽.
+
+### Counseling form templates (상담 양식 관리) — **구현 2026-12-11, REQ-CNS-009** (`backend/routes/counseling-forms.js`)
+
+| Method | Path | 설명 |
+|--------|------|------|
+| GET | `/api/counseling-forms/templates?form_code=journal\|card&school_id=` | `{ form_code, school_id, source: system\|school, sections:[{id,section_key,title,is_system,is_active,sort_order,items:[{id,item_key,label,field_type,options,required,is_system,is_active,sort_order}]}] }`. `form_code` 생략 시 `{ templates:{journal,card} }`. `counseling` read |
+| POST/PATCH/DELETE | `/api/counseling-forms/sections[/:id]` | `counseling` manage(school_admin, system_admin). 클라이언트 `section_key`(`^[A-Za-z0-9_]{1,60}$`, 중복 409) 수용. 시스템 섹션 삭제 **409 `CONFLICT`**(숨김 `is_active=false`만). 커스텀은 소프트 삭제 |
+| POST/PATCH/DELETE | `/api/counseling-forms/items[/:id]` | `field_type`: `text\|textarea\|checkbox_group\|radio\|date`. 클라이언트 `item_key` 수용(학교+양식 내 유일, 중복 409). 시스템 항목 삭제 409. 상한: 섹션 20·항목 200/학교, 라벨 100자, 옵션 30개×50자 → 400 |
+
+학교별 copy-on-write: 시스템 기본은 `school_id NULL`; 학교가 처음 수정할 때 복제하며, 시스템 id로 호출해도 해당 학교 복제본으로 해석. 시스템 섹션 `section_key`(card: `basic graduate hope prep content diagnosis summary`, journal: `basic content`)와 시스템 항목 `item_key`(카드 필드명)로 PDF 기본 표의 표시/숨김을 제어. 삭제된 커스텀 항목도 값이 있으면 과거 일지 PDF에 표시(`card.custom[item_key]`).
+
+### Help (REQ-PLT-008)
+
+`help.html`은 정적 공개 페이지 — **신규 API 없음**. 프론트 `requireAuth` 미사용, nginx 공개 경로 유지.
 
 ### Recommendations
 

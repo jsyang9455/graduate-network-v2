@@ -5,16 +5,75 @@ const { auth, checkRole } = require('../middleware/auth');
 const { schoolScope, assertSameSchool, forbidCrossSchool } = require('../middleware/schoolScope');
 const { isSystemAdmin, isSchoolAdmin } = require('../lib/roles');
 const { sendError } = require('../lib/httpErrors');
-const path = require('path');
 const { saveGeneratedFile } = require('../modules/documents/store');
 const { renderCounselingPdf, renderCounselingDocx } = require('../modules/documents/counseling');
 const {
+  COUNSEL_MODES,
+  deriveCounselMode,
   buildCardView,
   renderEmploymentCardPdf,
   renderEmploymentCardDocx,
 } = require('../modules/documents/employment-card');
+const {
+  MAX_PHOTOS,
+  validatePhotoFileIds,
+  replaceJournalPhotos,
+  listJournalPhotos,
+  loadJournalPhotoBuffers,
+} = require('../modules/documents/photos');
+const { loadTemplate } = require('../modules/documents/form-template');
 const notify = require('../modules/notify');
 const { isValidCounselingType } = require('../lib/counselingTypes');
+
+const CARD_PAYLOAD_MAX_BYTES = 64 * 1024;
+
+/** counsel_mode 입력 파싱: { provided, value, error } (REQ-CNS-008) */
+function parseCounselMode(raw) {
+  if (raw === undefined) return { provided: false, value: undefined };
+  if (raw === null || raw === '') return { provided: true, value: null };
+  if (COUNSEL_MODES.includes(raw)) return { provided: true, value: raw };
+  return { provided: true, error: 'counsel_mode must be online or offline' };
+}
+
+/** card 본문 검증: 객체 + custom 은 객체 + 크기 제한 */
+function parseCardBody(raw) {
+  if (raw === undefined || raw === null) return { value: {} };
+  if (typeof raw !== 'object' || Array.isArray(raw)) return { error: 'card must be an object' };
+  if (raw.custom !== undefined && (raw.custom === null || typeof raw.custom !== 'object' || Array.isArray(raw.custom))) {
+    return { error: 'card.custom must be an object' };
+  }
+  if (Buffer.byteLength(JSON.stringify(raw)) > CARD_PAYLOAD_MAX_BYTES) {
+    return { error: 'card payload too large' };
+  }
+  return { value: raw };
+}
+
+function photoFileIdsFromBody(body) {
+  if (!body) return undefined;
+  if (body.photo_file_ids !== undefined) return body.photo_file_ids;
+  if (body.file_ids !== undefined) return body.file_ids;
+  if (body.photo_file_id !== undefined) return body.photo_file_id ? [body.photo_file_id] : [];
+  return undefined;
+}
+
+function sendPhotoError(res, v) {
+  return sendError(res, v.status, v.code, v.message);
+}
+
+async function attachPhotos(rows) {
+  if (!rows.length) return rows;
+  const r = await query(
+    `SELECT journal_id, file_id, sort_order FROM counseling_journal_photos
+     WHERE journal_id = ANY($1::int[]) ORDER BY sort_order`,
+    [rows.map((j) => j.id)]
+  );
+  const map = new Map();
+  for (const p of r.rows) {
+    if (!map.has(p.journal_id)) map.set(p.journal_id, []);
+    map.get(p.journal_id).push({ file_id: p.file_id, sort_order: p.sort_order });
+  }
+  return rows.map((j) => ({ ...j, photos: map.get(j.id) || [] }));
+}
 
 async function loadStudentForCard(journal) {
   if (!journal?.student_id) {
@@ -44,18 +103,6 @@ async function loadStudentForCard(journal) {
     ...row,
     school_name: row.school_table_name || row.school_name || null,
   };
-}
-
-async function resolvePhotoPath(fileId) {
-  if (!fileId) return null;
-  const f = await query('SELECT id, bucket_key FROM files WHERE id = $1', [fileId]);
-  if (!f.rows.length || !f.rows[0].bucket_key) return null;
-  try {
-    const { getStorage } = require('../modules/storage');
-    const storage = getStorage();
-    if (storage.root) return path.join(storage.root, f.rows[0].bucket_key);
-  } catch (_) { /* fall through */ }
-  return null;
 }
 
 async function notifyFollowUp(journal) {
@@ -113,7 +160,7 @@ router.get('/', auth, schoolScope, async (req, res) => {
             );
         }
 
-        res.json({ journals: result.rows });
+        res.json({ journals: await attachPhotos(result.rows) });
     } catch (error) {
         console.error('Get journals error:', error);
         res.status(500).json({ error: '상담일지를 불러오지 못했습니다.' });
@@ -213,37 +260,71 @@ async function persistCounselingExport(req, res, format) {
     let buffer;
     let originalName;
 
+    // 편집 반영(카드/사진/counsel_mode 저장)은 담당 교사·같은 학교 관리자만 (학생 열람자는 읽기 전용)
+    const canWrite = Number(journal.teacher_id) === Number(req.user.id)
+      || isSystemAdmin(req.user)
+      || (isSchoolAdmin(req.user) && assertSameSchool(req, journal.school_id));
+
+    const modeIn = parseCounselMode(req.body?.counsel_mode);
+    if (modeIn.error) return sendError(res, 400, 'VALIDATION', modeIn.error);
+    const cardIn = parseCardBody(req.body?.card);
+    if (cardIn.error) return sendError(res, 400, 'VALIDATION', cardIn.error);
+
+    // 사진(≤4): 본문에 있으면 검증·저장 후 사용, 없으면 저장된 사진 사용
+    const photoIdsIn = photoFileIdsFromBody(req.body);
+    if (photoIdsIn !== undefined && canWrite) {
+      const v = await validatePhotoFileIds(photoIdsIn, journal.school_id);
+      if (!v.ok) return sendPhotoError(res, v);
+      await replaceJournalPhotos(journal.id, journal.school_id, v.ids);
+    }
+    const photos = await loadJournalPhotoBuffers(journal.id);
+
+    let schoolName = '';
+    if (journal.school_id != null) {
+      const s = await query('SELECT name FROM schools WHERE id = $1', [journal.school_id]);
+      schoolName = s.rows[0]?.name || '';
+    }
+
     if (kind === 'employment_card') {
       const student = await loadStudentForCard(journal);
-      const cardBody = (req.body && typeof req.body.card === 'object') ? req.body.card : {};
       const mergedCard = {
         ...(journal.card_payload && typeof journal.card_payload === 'object' ? journal.card_payload : {}),
-        ...cardBody,
+        ...(canWrite ? cardIn.value : {}),
       };
-      const photoFileId = req.body?.photo_file_id || journal.card_photo_file_id || null;
-      if (photoFileId) {
-        mergedCard.photo_path = await resolvePhotoPath(photoFileId);
+      if (mergedCard.custom && cardIn.value.custom && canWrite) {
+        mergedCard.custom = { ...(journal.card_payload?.custom || {}), ...cardIn.value.custom };
       }
+      delete mergedCard.photo_path;
+      if (modeIn.provided && canWrite) journal.counsel_mode = modeIn.value;
+      else if (!journal.counsel_mode) journal.counsel_mode = deriveCounselMode(mergedCard.methods);
       // persist teacher edits for next export
-      try {
-        await query(
-          `UPDATE counseling_journals
-           SET card_payload = $1::jsonb,
-               card_photo_file_id = COALESCE($2, card_photo_file_id),
-               updated_at = CURRENT_TIMESTAMP
-           WHERE id = $3`,
-          [JSON.stringify(mergedCard), photoFileId || null, journal.id]
-        );
-      } catch (err) {
-        if (err.code !== '42703') console.warn('card_payload save:', err.message);
+      if (canWrite) {
+        try {
+          await query(
+            `UPDATE counseling_journals
+             SET card_payload = $1::jsonb,
+                 counsel_mode = $2,
+                 updated_at = CURRENT_TIMESTAMP
+             WHERE id = $3`,
+            [JSON.stringify(mergedCard), journal.counsel_mode || null, journal.id]
+          );
+        } catch (err) {
+          if (err.code !== '42703') console.warn('card_payload save:', err.message);
+        }
       }
+      const template = isPdf ? await loadTemplate(journal.school_id, 'card', { includeDeleted: true }) : null;
       buffer = isPdf
-        ? await renderEmploymentCardPdf(journal, student, mergedCard)
+        ? await renderEmploymentCardPdf(journal, student, mergedCard, { photos, template, schoolName })
         : await renderEmploymentCardDocx(journal, student, mergedCard);
       originalName = `졸업생취업상담카드-${journal.id}.${isPdf ? 'pdf' : 'docx'}`;
     } else {
+      if (modeIn.provided && canWrite) {
+        journal.counsel_mode = modeIn.value;
+        await query('UPDATE counseling_journals SET counsel_mode = $1 WHERE id = $2', [modeIn.value, journal.id]);
+      }
+      const template = isPdf ? await loadTemplate(journal.school_id, 'journal', { includeDeleted: true }) : null;
       buffer = isPdf
-        ? await renderCounselingPdf(journal, { kind })
+        ? await renderCounselingPdf(journal, { kind, photos, template, schoolName })
         : await renderCounselingDocx(journal, { kind });
       originalName = `${kind === 'confirm' ? '상담확인서' : '상담일지'}-${journal.id}.${isPdf ? 'pdf' : 'docx'}`;
     }
@@ -307,6 +388,7 @@ router.get('/:id/card-prefill', auth, schoolScope, async (req, res) => {
     const saved = journal.card_payload && typeof journal.card_payload === 'object' ? journal.card_payload : {};
     const card = buildCardView(journal, student, saved);
     delete card.photo_path;
+    const photos = await listJournalPhotos(journal.id);
     res.json({
       journal: {
         id: journal.id,
@@ -316,6 +398,8 @@ router.get('/:id/card-prefill', auth, schoolScope, async (req, res) => {
         student_id: journal.student_id,
         teacher_id: journal.teacher_id,
         card_photo_file_id: journal.card_photo_file_id || null,
+        counsel_mode: card.counsel_mode || null,
+        photos,
       },
       student: {
         id: student.id || journal.student_id || null,
@@ -351,7 +435,8 @@ router.get('/:id', auth, schoolScope, async (req, res) => {
             return forbidCrossSchool(res);
         }
 
-        res.json({ journal });
+        const photos = await listJournalPhotos(journal.id);
+        res.json({ journal: { ...journal, photos }, photos });
     } catch (error) {
         console.error('Get journal error:', error);
         res.status(500).json({ error: '상담일지를 불러오지 못했습니다.' });
@@ -388,6 +473,21 @@ router.post('/', auth, checkRole('teacher', 'admin', 'school_admin'), async (req
         if (!isValidCounselingType(type)) {
             return sendError(res, 400, 'VALIDATION', '지원하지 않는 상담 유형입니다.');
         }
+        const modeIn = parseCounselMode(req.body.counsel_mode);
+        if (modeIn.error) return sendError(res, 400, 'VALIDATION', modeIn.error);
+        const cardIn = parseCardBody(req.body.card);
+        if (cardIn.error) return sendError(res, 400, 'VALIDATION', cardIn.error);
+        const hasCard = req.body.card != null;
+        const photoIdsIn = photoFileIdsFromBody(req.body);
+        let photoIds = [];
+        if (photoIdsIn !== undefined) {
+            const v = await validatePhotoFileIds(photoIdsIn, req.user.school_id || null);
+            if (!v.ok) return sendPhotoError(res, v);
+            photoIds = v.ids;
+        }
+        const counselMode = modeIn.provided
+            ? modeIn.value
+            : (hasCard ? deriveCounselMode(cardIn.value.methods) : null);
 
         if (student_id) {
             const student = await query('SELECT id, school_id FROM users WHERE id = $1', [student_id]);
@@ -402,17 +502,22 @@ router.post('/', auth, checkRole('teacher', 'admin', 'school_admin'), async (req
         const result = await query(
             `INSERT INTO counseling_journals
              (teacher_id, teacher_name, student_id, student_name,
-              counseling_date, type, title, content, follow_up, action_taken, follow_up_at, is_private, school_id)
-             VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)
+              counseling_date, type, title, content, follow_up, action_taken, follow_up_at, is_private, school_id,
+              counsel_mode, card_payload)
+             VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15::jsonb)
              RETURNING *`,
             [teacherId, teacherName || '', student_id, student_name,
              counseling_date, type, title, content, follow_up, action_taken, follow_up_at, is_private,
-             req.user.school_id || null]
+             req.user.school_id || null, counselMode || null,
+             hasCard ? JSON.stringify(cardIn.value) : null]
         );
 
         const created = result.rows[0];
+        const photos = photoIdsIn !== undefined
+            ? await replaceJournalPhotos(created.id, created.school_id, photoIds)
+            : [];
         await notifyFollowUp(created);
-        res.status(201).json({ journal: created });
+        res.status(201).json({ journal: { ...created, photos }, photos });
     } catch (error) {
         console.error('Create journal error:', error);
         res.status(500).json({ error: '상담일지 작성에 실패했습니다.' });
@@ -455,28 +560,82 @@ router.put('/:id', auth, checkRole('teacher', 'admin', 'school_admin'), async (r
         if (type && !isValidCounselingType(type)) {
             return sendError(res, 400, 'VALIDATION', '지원하지 않는 상담 유형입니다.');
         }
+        const modeIn = parseCounselMode(req.body.counsel_mode);
+        if (modeIn.error) return sendError(res, 400, 'VALIDATION', modeIn.error);
+        const cardIn = parseCardBody(req.body.card);
+        if (cardIn.error) return sendError(res, 400, 'VALIDATION', cardIn.error);
+        const photoIdsIn = photoFileIdsFromBody(req.body);
+        let photoIds = [];
+        if (photoIdsIn !== undefined) {
+            const v = await validatePhotoFileIds(photoIdsIn, journal.school_id);
+            if (!v.ok) return sendPhotoError(res, v);
+            photoIds = v.ids;
+        }
+
+        let cardPayload = journal.card_payload;
+        if (req.body.card != null) {
+            cardPayload = { ...(journal.card_payload || {}), ...cardIn.value };
+            if (cardIn.value.custom) {
+                cardPayload.custom = { ...((journal.card_payload || {}).custom || {}), ...cardIn.value.custom };
+            }
+        }
+        const counselMode = modeIn.provided
+            ? modeIn.value
+            : (journal.counsel_mode || (req.body.card != null ? deriveCounselMode(cardPayload.methods) : null));
 
         const result = await query(
             `UPDATE counseling_journals SET
                student_id = $1, student_name = $2,
                counseling_date = $3, type = $4,
                title = $5, content = $6,
-               follow_up = $7, action_taken = $8, follow_up_at = $9, is_private = $10
-             WHERE id = $11
+               follow_up = $7, action_taken = $8, follow_up_at = $9, is_private = $10,
+               counsel_mode = $11, card_payload = $12::jsonb
+             WHERE id = $13
              RETURNING *`,
             [student_id, student_name, counseling_date, type,
-             title, content, follow_up, action_taken, follow_up_at, is_private, req.params.id]
+             title, content, follow_up, action_taken, follow_up_at, is_private,
+             counselMode || null, cardPayload ? JSON.stringify(cardPayload) : null, req.params.id]
         );
 
         const updated = result.rows[0];
+        if (photoIdsIn !== undefined) {
+            await replaceJournalPhotos(updated.id, updated.school_id, photoIds);
+        }
+        updated.photos = await listJournalPhotos(updated.id);
         const followUpChanged = String(journal.follow_up_at || '') !== String(updated.follow_up_at || '');
         if (followUpChanged || (updated.follow_up_at && !journal.follow_up_at)) {
             await notifyFollowUp(updated);
         }
-        res.json({ journal: updated });
+        res.json({ journal: updated, photos: updated.photos });
     } catch (error) {
         console.error('Update journal error:', error);
         res.status(500).json({ error: '상담일지 수정에 실패했습니다.' });
+    }
+});
+
+// ─── PUT /api/counseling-journals/:id/photos — 사진 최대 4장 (REQ-CNS-007) ───
+router.put('/:id/photos', auth, checkRole('teacher', 'admin', 'school_admin'), async (req, res) => {
+    try {
+        const existing = await query('SELECT * FROM counseling_journals WHERE id = $1', [req.params.id]);
+        if (!existing.rows.length) {
+            return sendError(res, 404, 'NOT_FOUND', '상담일지를 찾을 수 없습니다.');
+        }
+        const journal = existing.rows[0];
+        const isOwner = Number(journal.teacher_id) === Number(req.user.id);
+        const staffOk = isSystemAdmin(req.user) || (isSchoolAdmin(req.user) && assertSameSchool(req, journal.school_id));
+        if (!isOwner && !staffOk) return forbidCrossSchool(res);
+
+        const raw = req.body && (req.body.file_ids !== undefined ? req.body.file_ids : req.body.photo_file_ids);
+        if (raw === undefined) {
+            return sendError(res, 400, 'VALIDATION', `file_ids required (array, max ${MAX_PHOTOS})`);
+        }
+        const v = await validatePhotoFileIds(raw, journal.school_id);
+        if (!v.ok) return sendPhotoError(res, v);
+        const photos = await replaceJournalPhotos(journal.id, journal.school_id, v.ids);
+        res.json({ journal_id: journal.id, photos });
+    } catch (error) {
+        console.error('Journal photos error:', error);
+        return sendError(res, 500, 'INTERNAL', '상담 사진 저장에 실패했습니다.');
     }
 });
 

@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>상담 대장 - 전북지역 졸업생 네트워크</title>
+    <link rel="icon" type="image/svg+xml" href="images/logo-symbol.svg">
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/dashboard.css">
+    <link rel="stylesheet" href="css/counseling.css">
+    <link rel="stylesheet" href="css/theme.css">
+    <link rel="stylesheet" href="css/form-sheet.css">
+    <style>
+        .page-content { padding: 2rem; }
+        .ledger-filters { display:flex; gap:0.6rem; flex-wrap:wrap; align-items:flex-end; margin-bottom:1rem; }
+        .ledger-filters label { display:block; font-size:0.78rem; color:#4b5563; margin-bottom:0.2rem; font-weight:600; }
+        .ledger-filters select, .ledger-filters input { padding:0.45rem 0.6rem; border:1px solid #d1d5db; border-radius:6px; }
+        .ledger-pager { display:flex; gap:0.5rem; align-items:center; justify-content:center; margin:0.5rem 0 1rem; }
+        .modal { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.5); z-index:1000; justify-content:center; align-items:center; }
+        .modal.open { display:flex; }
+        .modal-content { background:#fff; border-radius:12px; width:92%; max-width:640px; max-height:90vh; overflow-y:auto; padding:1.5rem 1.75rem; }
+        .modal-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem; }
+        .modal-header h2 { font-size:1.15rem; color:#1e3a8a; margin:0; }
+        .modal-close { background:none; border:none; font-size:1.5rem; cursor:pointer; color:#6b7280; }
+        .lg-grid { display:grid; grid-template-columns:1fr 1fr; gap:0.75rem; }
+        .lg-field label { display:block; font-size:0.82rem; font-weight:600; color:#374151; margin-bottom:0.25rem; }
+        .lg-field input[type=text], .lg-field input[type=date], .lg-field input[type=number], .lg-field select, .lg-field textarea { width:100%; box-sizing:border-box; padding:0.5rem 0.6rem; border:1px solid #d1d5db; border-radius:6px; }
+        .lg-full { grid-column:1 / -1; }
+        .modal-footer { display:flex; justify-content:flex-end; gap:0.6rem; margin-top:1.25rem; }
+        @media (max-width:640px) { .lg-grid { grid-template-columns:1fr; } .page-content { padding:1rem; } }
+    </style>
+</head>
+<body>
+    <header id="mainHeader">
+        <nav>
+            <div class="logo">
+                <img src="images/logo-jjobb.svg" alt="JJOBB 전북지역 졸업생 취업지원플랫폼" class="logo-img" width="126" height="32">
+            </div>
+            <ul class="nav-links">
+                <li><a href="dashboard.html">대시보드</a></li>
+                <li><a href="jobs.html">채용 정보</a></li>
+                <li><a href="networking.html">JJOBB 밴드</a></li>
+                <li><a href="counseling.html">진로 상담</a></li>
+                <li><a href="help.html">도움말</a></li>
+            </ul>
+            <div class="user-menu">
+                <span class="user-name" id="userName"></span>
+                <button onclick="auth.logout()" class="btn-logout">로그아웃</button>
+            </div>
+        </nav>
+    </header>
+
+    <div class="dashboard-container">
+        <aside class="sidebar">
+            <div class="sidebar-menu">
+                <a href="index.html" class="menu-item"><span class="icon" data-icon="home" aria-hidden="true"></span><span>홈</span></a>
+                <a href="dashboard.html" class="menu-item"><span class="icon" data-icon="dashboard" aria-hidden="true"></span><span>대시보드</span></a>
+                <a href="profile.html" class="menu-item"><span class="icon" data-icon="profile" aria-hidden="true"></span><span>내 프로필</span></a>
+                <a href="jobs.html" class="menu-item"><span class="icon" data-icon="jobs" aria-hidden="true"></span><span>채용 정보</span></a>
+                <a href="networking.html" class="menu-item"><span class="icon" data-icon="network" aria-hidden="true"></span><span>JJOBB 밴드</span></a>
+                <a href="counseling.html" class="menu-item" id="counselingMenu"><span class="icon" data-icon="counsel" aria-hidden="true"></span><span>진로 상담</span></a>
+                <a href="counseling-journal.html" class="menu-item" id="journalMenu"><span class="icon" data-icon="journal" aria-hidden="true"></span><span>상담일지</span></a>
+                <a href="counseling-ledger.html" class="menu-item active" id="ledgerMenu" data-menu="counseling"><span class="icon" data-icon="journal" aria-hidden="true"></span><span>상담대장</span></a>
+                <a href="career.html" class="menu-item" id="careerMenu"><span class="icon" data-icon="career" aria-hidden="true"></span><span>경력 관리</span></a>
+                <a href="education-programs.html" class="menu-item"><span class="icon" data-icon="education" aria-hidden="true"></span><span>교육 프로그램</span></a>
+                <div style="border-top: 1px solid #e5e7eb; margin: 1rem 0; padding-top: 1rem;">
+                    <p style="padding: 0 1rem; color: #6b7280; font-size: 0.875rem; font-weight: 600;">공지사항</p>
+                </div>
+                <a href="job-fair.html" class="menu-item"><span class="icon" data-icon="company" aria-hidden="true"></span><span>취업 박람회</span></a>
+                <a href="industry-visit.html" class="menu-item"><span class="icon" data-icon="visit" aria-hidden="true"></span><span>산업체 견학</span></a>
+                <a href="certification-support.html" class="menu-item"><span class="icon" data-icon="cert" aria-hidden="true"></span><span>청년취업지원</span></a>
+                <div id="adminMenuSection" style="display: none;">
+                    <div style="border-top: 1px solid #e5e7eb; margin: 1rem 0; padding-top: 1rem;">
+                        <p style="padding: 0 1rem; color: #6b7280; font-size: 0.875rem; font-weight: 600;">관리자 메뉴</p>
+                    </div>
+                    <a href="admin-users.html" class="menu-item"><span class="icon" data-icon="users" aria-hidden="true"></span><span>회원 관리</span></a>
+                    <a href="admin-jobs.html" class="menu-item"><span class="icon" data-icon="jobs" aria-hidden="true"></span><span>채용공고 관리</span></a>
+                    <a href="admin-board.html" class="menu-item"><span class="icon" data-icon="board" aria-hidden="true"></span><span>게시판 관리</span></a>
+                    <a href="admin-codes.html" class="menu-item"><span class="icon" data-icon="settings" aria-hidden="true"></span><span>코드 관리</span></a>
+                </div>
+            </div>
+        </aside>
+
+        <main class="main-content">
+            <div class="page-content">
+                <div class="journal-header-bar" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.75rem;margin-bottom:1rem;">
+                    <div>
+                        <h1 style="font-size:1.5rem;color:#1e3a8a;margin:0;">📒 고졸자 후속관리 상담 대장</h1>
+                        <p class="fs-note" style="margin:0.3rem 0 0;">상담일지에서 행을 생성하고, 방문목적·온라인/오프라인을 확인한 뒤 PDF(1쪽 10행)로 내려받습니다. (REQ-CNS-010)</p>
+                    </div>
+                    <div class="fs-toolbar" style="margin:0;">
+                        <a class="btn btn-secondary" href="counseling-journal.html">상담일지</a>
+                        <button type="button" class="btn btn-secondary" id="btnAdd">+ 행 추가</button>
+                        <button type="button" class="btn btn-secondary" id="btnGenerate">상담기록에서 생성</button>
+                        <button type="button" class="btn btn-primary" id="btnPdf">PDF 다운로드</button>
+                    </div>
+                </div>
+
+                <div class="ledger-filters">
+                    <div><label for="fYear">연도</label><select id="fYear"></select></div>
+                    <div><label for="fFrom">시작일</label><input type="date" id="fFrom"></div>
+                    <div><label for="fTo">종료일</label><input type="date" id="fTo"></div>
+                    <div><label for="fMode">온라인/오프라인</label>
+                        <select id="fMode"><option value="">전체</option><option value="offline">오프라인</option><option value="online">온라인</option></select>
+                    </div>
+                    <button type="button" class="btn btn-primary" id="btnSearch">조회</button>
+                    <label style="display:inline-flex;align-items:center;gap:0.35rem;font-weight:400;margin-left:0.5rem;"><input type="checkbox" id="chkOverwrite"> 생성 시 기존 행 덮어쓰기</label>
+                    <span id="totalInfo" class="fs-note" style="margin:0 0 0 auto;"></span>
+                </div>
+
+                <div id="loadMsg" class="muted">불러오는 중...</div>
+                <div style="overflow-x:auto;">
+                <table class="form-sheet ledger" id="ledgerTable" style="display:none;min-width:1040px;">
+                    <colgroup>
+                        <col style="width:3rem"><col style="width:6.5rem"><col style="width:5.5rem"><col style="width:10rem"><col style="width:4.5rem">
+                        <col style="width:6rem"><col style="width:12rem"><col style="width:5rem"><col><col style="width:6rem">
+                    </colgroup>
+                    <thead>
+                        <tr>
+                            <th>순</th><th>방문일자</th><th>성명</th><th>졸업학교</th><th>졸업<br>연도</th>
+                            <th>전공학과</th><th>방문목적</th><th>방식</th><th>비고</th><th class="no-print">관리</th>
+                        </tr>
+                    </thead>
+                    <tbody id="ledgerBody"></tbody>
+                </table>
+                </div>
+                <div class="ledger-pager" id="pager"></div>
+            </div>
+        </main>
+    </div>
+
+    <!-- 행 추가/수정 모달 -->
+    <div id="entryModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="entryTitle">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="entryTitle">대장 행 추가</h2>
+                <button class="modal-close" type="button" onclick="closeEntry()" aria-label="닫기">&times;</button>
+            </div>
+            <form id="entryForm">
+                <input type="hidden" id="eId">
+                <div class="lg-grid">
+                    <div class="lg-field"><label>방문일자 *</label><input type="date" id="eDate" required></div>
+                    <div class="lg-field"><label>성명 *</label><input type="text" id="eName" required></div>
+                    <div class="lg-field"><label>졸업학교 구분</label>
+                        <select id="eScope"><option value="own">본교</option><option value="other">타교</option></select></div>
+                    <div class="lg-field"><label>졸업학교명</label><input type="text" id="eSchool"></div>
+                    <div class="lg-field"><label>졸업연도</label><input type="text" id="eYear" inputmode="numeric" maxlength="4" placeholder="예: 2024"></div>
+                    <div class="lg-field"><label>전공학과</label><input type="text" id="eMajor"></div>
+                    <div class="lg-field lg-full"><label>방문목적</label>
+                        <div class="fs-checks" id="ePurposes">
+                            <label><input type="checkbox" value="facility">시설·공간 이용</label>
+                            <label><input type="checkbox" value="counsel">취업상담</label>
+                            <label><input type="checkbox" value="interview">면접지도</label>
+                            <label><input type="checkbox" value="resume">이력서·자소서 지도</label>
+                            <label><input type="checkbox" value="simple">단순방문</label>
+                        </div>
+                        <input type="text" id="ePurposeOther" placeholder="기타 목적(선택)" style="margin-top:0.4rem;">
+                    </div>
+                    <div class="lg-field"><label>온라인/오프라인 *</label>
+                        <div class="fs-checks">
+                            <label><input type="radio" name="eMode" value="offline" checked>오프라인</label>
+                            <label><input type="radio" name="eMode" value="online">온라인</label>
+                        </div></div>
+                    <div class="lg-field"><label>비고</label><input type="text" id="eNote"></div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" onclick="closeEntry()">취소</button>
+                    <button type="submit" class="btn btn-primary">저장</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="js/api.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/nav.js"></script>
+    <script src="js/form-sheet.js"></script>
+    <script src="js/counseling-ledger.js"></script>
+</body>
+</html>

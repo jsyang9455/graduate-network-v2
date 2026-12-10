@@ -1,8 +1,59 @@
 # STATUS — jjobb_v2 (living)
 
-최종 갱신: 2026-12-07  
-현재 단계: **Sprint 7+ / 동의서 2종·취업상담카드**  
-전체 P0 구현: **약 75%** (Wave 1–Sprint 6 + Sprint 7 + 기업 승인 + STB + UX + 동의/상담카드. **워크넷·알림톡 실연동 0%** — 게이트 `unknown`)
+최종 갱신: 2026-12-11  
+현재 단계: **Sprint 7+ / 교사 요청 양식 3종 — QA Go**  
+전체 P0 구현: **약 92%** (교사 양식 P0 7건 구현·QA Q-1~14 Pass. **워크넷·알림톡 실연동 0%** — 게이트 `unknown`)
+
+## Active work order (2026-12-11 교사 요청 양식 3종) — QA Go
+
+- 지시서: [docs/qa/teacher-forms-work-order-2026-12-11.md](qa/teacher-forms-work-order-2026-12-11.md) — Backend B-1~12 / API A-1~8 / Frontend F-1~10 / QA Q-1~14
+- 검증서: [docs/qa/teacher-forms-verification-2026-12-11.md](qa/teacher-forms-verification-2026-12-11.md) — **Q-1~Q-14 Pass**, **VERDICT: GO**
+- 신규 REQ: **REQ-CNS-007/008/009/010**, **REQ-DOC-001**, **REQ-JOB-008**, **REQ-PLT-008**. 재사용: REQ-CNS-004/006, REQ-JOB-007, REQ-IAM-008/009, REQ-PLT-001/002
+- 참조 양식: `tmp-qa/forms/form1.pdf` · `form2.pdf` · `new-form.pdf`
+- 게이트: 워크넷·알림톡 **미변경** (`NOT_CONFIGURED`)
+
+### QA 결과 (2026-12-11) — Q-1~14 Pass / GO
+
+- 재실행: `teacher-forms-2026-12-11.test.js` **23/23**, `npm test` **180/180** (테스트 약화 없음).
+- Live API @5050: counsel_mode·PHOTO_LIMIT·ledger 멱등·visit 승인 상태머신·승인 후 수정→submitted 확인. PDF `%PDF` + 사진 4 Image + #DCE9F7.
+- Browser @8099: help 비로그인 200(리다이렉트 없음), 교사 일지/카드/대장/방문카드 UI + JWT-only(`token` + 개발용 `jjobb_api_base`).
+- 시각: `docs/qa/img/teacher-forms-2026-12-11/` (`qlmanage`; `pdftoppm` 미설치). 원본 대비 **기관 로고 없음**은 비차단 노트.
+- **잔여(비차단):** 시스템 항목 `is_active=false`가 카드 **고정 HTML 섹션**에는 아직 미반영(PDF·관리 API는 OK) — known W-D frontend gap.
+
+```
+Handoff: qa → architect / frontend
+REQ: REQ-CNS-007/008/009/010, REQ-DOC-001, REQ-JOB-008, REQ-PLT-008
+Need: (optional) counseling-card 시스템 항목 숨김 UI 동기화; 종이 양식 로고 필요 여부(§9)
+Done: Q-1~14 Pass, verification doc, STATUS, 23/23 + 180/180, live API+browser
+```
+
+### Frontend 진행 (2026-12-11) — F-1~F-10 구현 (프론트 약 95%)
+
+- 완료: F-1~F-10. QA가 실 API로 help·일지·카드·대장·방문카드 브라우저 확인.
+- 남은 갭(비차단): 시스템 항목 숨김 → 카드 표 기본 섹션 표시 동기화(선택).
+
+### Backend/API 진행 (2026-12-11) — B-1~B-12 / A-1~A-8 완료 (100%)
+
+- 마이그레이션 **028–031**, form-sheet, 라우트 3종+photos, docs 04/03/openapi.
+- 테스트·실 API QA 통과. 워크넷·알림톡 실연동 없음.
+
+| Wave | 내용 | P | Owner | % |
+|------|------|---|-------|---|
+| W-A | help 공개(PLT-008) · 공통 PDF 레이아웃(DOC-001) · 일지 표 폼 · 온/오프(CNS-008) · 사진 ≤4(CNS-007) | P0 | frontend/backend/api | 100 |
+| W-B | 상담 대장 생성·편집·PDF(CNS-010) | P0 | backend/api/frontend | 100 |
+| W-C | 방문조사카드 작성→관리자 승인→PDF(JOB-008) | P0 | backend/api/frontend | 100 |
+| W-D | 관리자 상담 양식 섹션·항목 추가/삭제(CNS-009, 범위 제한) | P0 | backend/api/frontend | 98 (FE hide UI gap) |
+| QA | Q-1~14 + 2학교 격리 + PDF 시각 비교 | P0 | qa | 100 |
+
+- 마이그레이션 **028–031 적용**(idempotent). 스택·`school_id` 테넌시·JWT-only 유지. 게이트: 워크넷·알림톡 **미변경** (`NOT_CONFIGURED`).
+- 교사 확인 열린 질문 Q1–Q5: 지시서 §9 (기본값으로 구현·QA 통과; 로고 등 시각은 선택 확인).
+
+```
+Handoff: architect → backend / api / frontend / qa
+REQ: REQ-CNS-007/008/009/010, REQ-DOC-001, REQ-JOB-008, REQ-PLT-008
+Need: 지시서 §3–§7 번호대로. 선행 B-2(form-sheet)·F-8(help 공개)은 즉시 착수 가능
+Done: 요구 분석, REQ 신설(01), API/IA/데이터모델 아웃라인(04/05/03), 설계 결정 D-1~D-12
+```
 
 ## UX 2026-12-07 (교사 요청) — 동의·상담카드
 
@@ -164,7 +215,7 @@ Architect가 확인 후 `ready` / `blocked`로 바꾼다. **게이트 전 실연
 | 견학 모듈 | backend/frontend | 80 | 사후 보고 API+industry-visit UI |
 | 커뮤니티 고도화 | api/frontend | 75 | COM-002 태그·첨부·스크랩 UI |
 | 알림톡/SMS | backend | 15 | NOT_CONFIGURED |
-| QA 스위트 | qa | 99 | policy-decisions + persona → **96/96**; **demo-data 5/5** (announcements+CNS) |
+| QA 스위트 | qa | 99 | policy-decisions + persona; teacher-forms Q-1~14 **Go** (23/23 + 180/180); demo-data 5/5 |
 | NFR compose secrets | qa/ops | 85 | JWT env 이전 (NFR-010). 운영 시크릿 로테이션은 배포 시 |
 | AWS EC2 배포 문서 | architect | — | deploy-aws + aws-up **8090**. nginx host-only `/api`. **bcrypt password123 해시 수정** + `verify-login.sh` |
 

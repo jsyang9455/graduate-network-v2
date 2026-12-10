@@ -65,6 +65,9 @@
             background: #e0e7ff;
             color: #3730a3;
         }
+        .journal-mode-badge { display:inline-block; padding:0.2rem 0.6rem; border-radius:20px; font-size:0.78rem; font-weight:600; background:#f3f4f6; color:#6b7280; }
+        .journal-mode-badge--online { background:#dbeafe; color:#1e40af; }
+        .journal-mode-badge--offline { background:#dcfce7; color:#166534; }
         .journal-card-body { font-size: 0.9rem; color: #374151; line-height: 1.6; }
         .journal-card-followup {
             margin-top: 0.75rem;
@@ -169,20 +172,23 @@
                         <h1>📓 상담일지</h1>
                         <p id="pageSubtitle" style="color:#6b7280; margin-top:0.3rem; font-size:0.9rem;">상담 내용을 기록하고 관리합니다.</p>
                     </div>
-                    <button id="addJournalBtn" class="btn btn-primary" style="display:none;" onclick="openJournalModal()">+ 상담일지 작성</button>
+                    <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+                        <a id="manageFormsLink" class="btn btn-secondary" href="admin-counseling-forms.html?form_code=journal" style="display:none;">양식 관리</a>
+                        <a id="ledgerLink" class="btn btn-secondary" href="counseling-ledger.html" style="display:none;">상담대장</a>
+                        <a id="cardLink" class="btn btn-secondary" href="#" style="display:none;" onclick="return openCardFromLatest(event)">취업상담카드</a>
+                        <button id="addJournalBtn" class="btn btn-primary" style="display:none;" onclick="openJournalModal()">+ 상담일지 작성</button>
+                    </div>
                 </div>
 
                 <!-- 필터 -->
                 <div class="journal-filters">
                     <select id="filterType" onchange="renderJournals()">
                         <option value="">전체 유형</option>
-                        <option value="진학상담">진학상담</option>
-                        <option value="취업상담">취업상담</option>
-                        <option value="생활상담">생활상담</option>
-                        <option value="심리상담">심리상담</option>
-                        <option value="진로상담">진로상담</option>
-                        <option value="학습상담">학습상담</option>
-                        <option value="기타">기타</option>
+                    </select>
+                    <select id="filterMode" onchange="renderJournals()">
+                        <option value="">온라인/오프라인 전체</option>
+                        <option value="offline">오프라인</option>
+                        <option value="online">온라인</option>
                     </select>
                     <input type="text" id="filterSearch" placeholder="학생명 또는 제목 검색..." oninput="renderJournals()" style="min-width:200px;">
                     <div id="journalStatsBar" style="margin-left:auto; font-size:0.85rem; color:#4b5563;"></div>
@@ -225,14 +231,14 @@
                         <label>상담 유형 *</label>
                         <select id="journalType" required>
                             <option value="">선택하세요</option>
-                            <option value="진학상담">진학상담</option>
-                            <option value="취업상담">취업상담</option>
-                            <option value="생활상담">생활상담</option>
-                            <option value="심리상담">심리상담</option>
-                            <option value="진로상담">진로상담</option>
-                            <option value="학습상담">학습상담</option>
-                            <option value="기타">기타</option>
                         </select>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>상담 구분 (온라인/오프라인) *</label>
+                    <div style="display:flex; gap:1.25rem;">
+                        <label style="font-weight:400; display:inline-flex; align-items:center; gap:0.35rem;"><input type="radio" name="journalMode" value="offline" checked style="width:auto;"> 오프라인</label>
+                        <label style="font-weight:400; display:inline-flex; align-items:center; gap:0.35rem;"><input type="radio" name="journalMode" value="online" style="width:auto;"> 온라인</label>
                     </div>
                 </div>
                 <div class="form-group">
@@ -291,6 +297,7 @@
     <script src="js/api.js"></script>
     <script src="js/auth.js"></script>
     <script src="js/nav.js"></script>
+    <script src="js/form-sheet.js"></script>
     <script src="js/counseling-journal.js"></script>
 </body>
 </html>

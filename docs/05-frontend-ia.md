@@ -22,7 +22,7 @@ v1은 다페이지 HTML이다. 라우터 프레임워크 없이 **페이지 파�
 | 로그인 | `login.html` | 유지 |
 | 회원가입 | `register.html` | 학교 목록 `GET /api/schools`. **유형: 졸업생·선생님·기업**. 졸업생: 후속관리(필수)·올케어(선택) 온라인 확인·체크 → 관리자 `consent-print.html` 2장 증빙. |
 | 취업상담카드 | `counseling-card.html` | 상담일지에서 진입. 학생 정보 자동기입(교사 수정 가능)·체크·사진 → PDF/DOCX |
-| 도움말 | `help.html` | 역할별 섹션 보강 |
+| 도움말 | `help.html` | 역할별 섹션 보강. **2026-12-11 (REQ-PLT-008): 비로그인 열람 가능** — `requireAuth`·로그인 리다이렉트 금지, 헤더에 로그인/회원가입 노출 |
 
 ### 학생·졸업생
 
@@ -45,6 +45,22 @@ v1은 다페이지 HTML이다. 라우터 프레임워크 없이 **페이지 파�
 |------|------|----|
 | 상담일지 | `counseling-journal.html` | **Sprint 2:** 소속 학생 타임라인 조회. 유형 확장, PDF/DOCX, 통계 바 |
 | 대시보드 | `dashboard.html` | 폴백 제거, 소속 학생만 |
+
+### 교사 요청 양식 3종 (구현 2026-12-11 Frontend, [작업 지시서](qa/teacher-forms-work-order-2026-12-11.md))
+
+모든 화면은 `counsel_mode ∈ {online, offline}`(REQ-CNS-008)을 사용한다. 클라이언트 헬퍼: `api.ledger.*`, `api.visitCards.*`, `api.counselingForms.*`, `api.counselingJournals.photos(id, fileIds)`. 업무 데이터 `localStorage` 저장 없음(JWT만). 브라우저 검증: 로컬 정적 서버 + API 모킹으로 교사·학교관리자·기업·비로그인 흐름 확인(실 백엔드 E2E는 QA).
+
+| 화면 | 파일 | 내용 |
+|------|------|------|
+| 공통 양식 스타일 | `css/form-sheet.css`, `js/form-sheet.js` | 표 테두리·연한 파랑 헤더 `--form-head-bg`(#DCE9F7)·세로 병합 섹션 헤더·사진칸 4·상태 배지·모바일 스택·`@media print`. JS: 토스트·API 오류 문구(404=미배포)·관리자 추가 항목 렌더 (REQ-DOC-001) |
+| 상담일지/취업상담카드 | `counseling-card.html` | 섹션 1–7 표 입력폼(자동기입·수정), **온라인/오프라인 라디오(필수, `counsel_mode`)**, **사진 4칸**(칸 클릭 추가·교체·삭제, `POST /api/files kind=attachment` → `PUT /counseling-journals/:id/photos`), 저장(일지 `counsel_mode` PUT)·PDF/DOCX(`counsel_mode`·`photo_file_ids[]` 전달), 관리자 추가 항목(`card.custom`)·「양식 관리」(`counseling:manage`) (REQ-CNS-007/008/009) |
+| 상담일지 | `counseling-journal.html`, `js/counseling-journal.js` | 작성·수정 모달에 온라인/오프라인, 목록 배지·**상담방식 필터**, 헤더에 상담대장·취업상담카드·양식 관리 링크, 신규 저장 후 카드 이어쓰기 안내 (REQ-CNS-001/008) |
+| 상담 대장 | `counseling-ledger.html`, `js/counseling-ledger.js` | 연도·기간·방식 필터, 10행/쪽 미리보기(빈 행 채움), 행 추가/수정/삭제 모달, 「상담기록에서 생성」(`created/updated/skipped` 토스트), PDF. 상담교사·관리자만(`auth.roleAllowsHref`) (REQ-CNS-010) |
+| 기업체방문조사카드 | `visit-card.html`, `js/visit-card.js` | form1 섹션 표(업체현황·구인사항·근로조건·전형사항·기타·방문자), 임시저장·제출, 내 카드 목록·상태 배지·반려 사유, 승인 후 PDF(미승인은 「미승인」 워터마크 미리보기). 기업은 `job-create.html` 상단 버튼으로 진입, 교사·기업·관리자 (REQ-JOB-008). `payload` 키: `company.*`, `hiring.*`, `conditions.*`, `process.*`, `etc.note` |
+| 카드 승인 | `admin-users.html` 「방문조사카드」 탭(기업 승인 탭 옆), `js/admin-visit-cards.js` | 대기 목록 → 상세 모달(읽기 전용 표) → 승인/반려(사유 필수)/PDF. **새 관리자 사이드바 항목 없음** |
+| 양식 관리 | `admin-counseling-forms.html`, `js/admin-counseling-forms.js` (사이드바 비노출) | 일지/카드 섹션·항목 추가·삭제(소프트)·↑↓ 정렬. 시스템 항목은 삭제 비활성·숨김만. 진입: 카드·일지의 「양식 관리」 버튼(`counseling:manage`) (REQ-CNS-009) |
+| 도움말(공개) | `help.html`, `js/auth.js` | `requireAuth` 없음. `auth.isPublicPath()`로 help/index/login/register는 역할·권한 메뉴 숨김 대상에서 제외. 헤더 `index.html`·`login.html`에 평문 `도움말` 링크 추가 (REQ-PLT-008) |
+| 사이드바 링크 | `js/auth.js` `ensureTeacherFormMenuLinks` | 교사·관리자: 상담대장, 교사·기업·관리자: 기업방문카드 (`ensureJournalMenuLink` 패턴, 역할별 `roleAllowsHref`) |
 
 ### 역할별 메뉴 (2026-11-27)
 - 로고 옆 문구 고정: `전북 직업계고 졸업생 취업 네트워크` (`js/school-brand.js`)

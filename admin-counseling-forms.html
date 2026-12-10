@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>상담 양식 관리 - JJOBB</title>
+    <link rel="icon" type="image/svg+xml" href="images/logo-symbol.svg">
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/dashboard.css">
+    <link rel="stylesheet" href="css/theme.css">
+    <link rel="stylesheet" href="css/form-sheet.css">
+    <style>
+        .cf-section { background:#fff; border:1px solid #d1d5db; border-radius:8px; margin-bottom:1rem; }
+        .cf-section-head { display:flex; gap:0.5rem; align-items:center; flex-wrap:wrap; padding:0.6rem 0.8rem; background:var(--form-head-bg); border-bottom:1px solid #222; border-radius:8px 8px 0 0; }
+        .cf-section-head strong { flex:1; min-width:10rem; }
+        .cf-items { list-style:none; margin:0; padding:0; }
+        .cf-item { display:flex; gap:0.5rem; align-items:center; flex-wrap:wrap; padding:0.5rem 0.8rem; border-bottom:1px solid #e5e7eb; }
+        .cf-item:last-child { border-bottom:none; }
+        .cf-item .cf-label { flex:1; min-width:10rem; }
+        .cf-tag { font-size:0.72rem; padding:0.05rem 0.45rem; border-radius:999px; background:#e5e7eb; color:#374151; }
+        .cf-tag--system { background:#dbeafe; color:#1e40af; }
+        .cf-tag--off { background:#fee2e2; color:#991b1b; }
+        .cf-add { padding:0.6rem 0.8rem; background:#f9fafb; display:flex; gap:0.5rem; flex-wrap:wrap; align-items:center; border-radius:0 0 8px 8px; }
+        .cf-add input[type=text], .cf-add select { padding:0.4rem 0.55rem; border:1px solid #cbd5e1; border-radius:6px; }
+        .cf-iconbtn { border:1px solid #cbd5e1; background:#fff; border-radius:4px; cursor:pointer; padding:0.1rem 0.45rem; }
+        .cf-iconbtn:disabled { opacity:0.4; cursor:not-allowed; }
+    </style>
+</head>
+<body>
+    <header id="mainHeader">
+        <nav>
+            <div class="logo"><img src="images/logo-jjobb.svg" alt="JJOBB" class="logo-img" width="126" height="32"></div>
+            <ul class="nav-links">
+                <li><a href="counseling-journal.html">상담일지</a></li>
+                <li><a href="counseling-ledger.html">상담대장</a></li>
+                <li><a href="dashboard.html">대시보드</a></li>
+                <li><a href="help.html">도움말</a></li>
+            </ul>
+            <div class="user-menu"><span class="user-name" id="userName"></span>
+                <button onclick="auth.logout()" class="btn-logout">로그아웃</button>
+            </div>
+        </nav>
+    </header>
+
+    <main class="form-sheet-wrap">
+        <h1 class="form-sheet-title">상담 양식 관리</h1>
+        <p class="fs-note">상담일지·취업상담카드에 표시할 섹션과 항목을 추가·삭제합니다. 시스템 기본 항목은 삭제할 수 없고 숨김만 가능하며, 삭제한 항목의 값은 과거 일지 PDF에 보존됩니다. (REQ-CNS-009)</p>
+        <div class="fs-toolbar">
+            <label for="formCode" style="font-weight:600;">양식</label>
+            <select id="formCode" style="padding:0.4rem 0.6rem;border:1px solid #cbd5e1;border-radius:6px;">
+                <option value="card">취업상담카드</option>
+                <option value="journal">상담일지</option>
+            </select>
+            <a class="btn btn-secondary" href="counseling-journal.html">상담일지로</a>
+        </div>
+
+        <div id="loadMsg" class="muted">불러오는 중...</div>
+        <div id="sections"></div>
+
+        <div class="cf-section" id="addSectionBox" style="display:none;">
+            <div class="cf-add" style="border-radius:8px;">
+                <strong>섹션 추가</strong>
+                <input type="text" id="newSectionTitle" placeholder="섹션 제목" maxlength="60">
+                <button type="button" class="btn btn-primary btn-sm" id="btnAddSection">추가</button>
+            </div>
+        </div>
+    </main>
+
+    <script src="js/api.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/form-sheet.js"></script>
+    <script src="js/admin-counseling-forms.js"></script>
+</body>
+</html>

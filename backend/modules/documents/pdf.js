@@ -24,9 +24,19 @@ function registerKoreanFonts(doc) {
   return { regular: 'Helvetica', bold: 'Helvetica-Bold', embedded: false };
 }
 
-function createPdfBuffer(draw) {
+/**
+ * @param {(doc, fonts) => any} draw
+ * @param {{ layout?: 'portrait'|'landscape', margin?: number, bufferPages?: boolean, title?: string }} [opts]
+ */
+function createPdfBuffer(draw, opts = {}) {
   return new Promise((resolve, reject) => {
-    const doc = new PDFDocument({ size: 'A4', margin: 50, info: { Producer: 'jjobb_v2' } });
+    const doc = new PDFDocument({
+      size: 'A4',
+      layout: opts.layout || 'portrait',
+      margin: opts.margin != null ? opts.margin : 50,
+      bufferPages: Boolean(opts.bufferPages),
+      info: { Producer: 'jjobb_v2', ...(opts.title ? { Title: opts.title } : {}) },
+    });
     const chunks = [];
     doc.on('data', (c) => chunks.push(c));
     doc.on('end', () => resolve(Buffer.concat(chunks)));

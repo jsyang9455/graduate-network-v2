@@ -11,6 +11,27 @@ function isTeacherOrAdminUser(user) {
     return user && (user.user_type === 'teacher' || isStaffAdminUser(user));
 }
 
+// ─── 상담 유형 (기본 목록) ──────────────────────────────────────
+const DEFAULT_JOURNAL_TYPES = ['진학상담', '취업상담', '생활상담', '심리상담', '진로상담', '학습상담', '기타'];
+let journalTypeOptions = DEFAULT_JOURNAL_TYPES.slice();
+
+function renderTypeSelects() {
+    const filter = document.getElementById('filterType');
+    if (filter) {
+        const cur = filter.value;
+        filter.innerHTML = '<option value="">전체 유형</option>' + journalTypeOptions.map((t) => `<option value="${escHtml(t)}">${escHtml(t)}</option>`).join('');
+        filter.value = cur;
+    }
+    const sel = document.getElementById('journalType');
+    if (sel) {
+        const cur = sel.value;
+        const opts = journalTypeOptions.slice();
+        if (cur && !opts.includes(cur)) opts.push(cur);
+        sel.innerHTML = '<option value="">선택하세요</option>' + opts.map((t) => `<option value="${escHtml(t)}">${escHtml(t)}</option>`).join('');
+        sel.value = cur;
+    }
+}
+
 // ─── API 헬퍼 ─────────────────────────────────────────────────
 
 function getApiBase() {
@@ -73,6 +94,16 @@ async function initJournalPage() {
     if (isTeacherOrAdminUser(currentUser)) {
         const addBtn = document.getElementById('addJournalBtn');
         if (addBtn) addBtn.style.display = '';
+        const ledgerLink = document.getElementById('ledgerLink');
+        if (ledgerLink) ledgerLink.style.display = '';
+        const cardLink = document.getElementById('cardLink');
+        if (cardLink) cardLink.style.display = '';
+        if (window.FormSheet) {
+            FormSheet.canManageForms().then((ok) => {
+                const b = document.getElementById('manageFormsLink');
+                if (b && ok) b.style.display = '';
+            });
+        }
     }
 
     // 학생/졸업생 부제목
@@ -81,6 +112,7 @@ async function initJournalPage() {
         if (subtitle) subtitle.textContent = '나의 상담 내용을 확인합니다.';
     }
 
+    renderTypeSelects();
     await fetchJournals();
     await loadJournalStats();
     await setupStudentTimeline();
@@ -97,6 +129,10 @@ function renderJournals() {
     // 유형 필터
     const typeFilter = document.getElementById('filterType')?.value || '';
     if (typeFilter) list = list.filter(j => j.type === typeFilter);
+
+    // 상담방식(온라인/오프라인) 필터
+    const modeFilter = document.getElementById('filterMode')?.value || '';
+    if (modeFilter) list = list.filter(j => (j.counsel_mode || '') === modeFilter);
 
     // 검색 필터
     const searchText = (document.getElementById('filterSearch')?.value || '').trim().toLowerCase();
@@ -149,6 +185,7 @@ function renderJournals() {
                 <div>
                     <div style="display:flex; align-items:center; gap:0.6rem;">
                         <span class="journal-type-badge">${escHtml(j.type || '기타')}</span>
+                        ${j.counsel_mode ? `<span class="journal-mode-badge journal-mode-badge--${j.counsel_mode === 'online' ? 'online' : 'offline'}">${j.counsel_mode === 'online' ? '온라인' : '오프라인'}</span>` : '<span class="journal-mode-badge">방식 미지정</span>'}
                         ${privateBadge}
                     </div>
                     <div class="journal-card-title" style="margin-top:0.5rem;">${escHtml(j.title || '')}</div>
@@ -156,6 +193,7 @@ function renderJournals() {
                         <span>📅 ${dateStr}</span>
                         <span>👤 학생: ${escHtml(j.student_name || '-')}</span>
                         <span>👩‍🏫 교사: ${escHtml(j.teacher_name || '-')}</span>
+
                     </div>
                 </div>
                 <button class="btn btn-outline btn-sm" onclick="openDetailModal('${j.id}')">상세보기</button>
@@ -173,6 +211,8 @@ function openJournalModal(id) {
     document.getElementById('journalForm').reset();
     document.getElementById('journalId').value = '';
     document.getElementById('journalModalTitle').textContent = '상담일지 작성';
+    setJournalMode('offline');
+    renderTypeSelects();
 
     if (id) {
         const j = allJournals.find(x => String(x.id) === String(id));
@@ -181,7 +221,9 @@ function openJournalModal(id) {
         document.getElementById('journalModalTitle').textContent = '상담일지 수정';
         document.getElementById('journalId').value = j.id;
         document.getElementById('journalDate').value = formatLocalDate(j.counseling_date);
+        renderTypeSelects();
         document.getElementById('journalType').value = j.type || '';
+        setJournalMode(j.counsel_mode || 'offline');
         document.getElementById('journalStudentName').value = j.student_name || '';
         document.getElementById('journalStudentId').value = j.student_id || '';
         document.getElementById('journalTitle').value = j.title || '';
@@ -195,6 +237,27 @@ function openJournalModal(id) {
     }
 
     document.getElementById('journalModal').classList.add('open');
+}
+
+function setJournalMode(value) {
+    const radio = document.querySelector(`input[name="journalMode"][value="${value === 'online' ? 'online' : 'offline'}"]`);
+    if (radio) radio.checked = true;
+}
+
+function getJournalMode() {
+    return document.querySelector('input[name="journalMode"]:checked')?.value || 'offline';
+}
+
+/** 헤더「취업상담카드」: 최신 일지로 이동(카드는 일지 단위). 일지가 없으면 안내 */
+function openCardFromLatest(event) {
+    event.preventDefault();
+    const sorted = [...allJournals].sort((a, b) => new Date(b.counseling_date || 0) - new Date(a.counseling_date || 0));
+    if (!sorted.length) {
+        showToast('먼저 상담일지를 작성하세요. 각 일지의 「취업상담카드」 버튼으로도 열 수 있습니다.');
+        return false;
+    }
+    window.location.href = 'counseling-card.html?id=' + encodeURIComponent(sorted[0].id);
+    return false;
 }
 
 function closeJournalModal() {
@@ -216,15 +279,22 @@ async function saveJournal(event) {
         action_taken:    (document.getElementById('journalActionTaken')?.value || '').trim() || null,
         follow_up_at:    document.getElementById('journalFollowUpAt')?.value || null,
         is_private:      document.getElementById('journalPrivate').checked,
+        counsel_mode:         getJournalMode(),
     };
 
     try {
-        if (id) await apiCall('PUT', '/counseling-journals/' + id, payload);
-        else    await apiCall('POST', '/counseling-journals', payload);
+        let saved;
+        if (id) saved = await apiCall('PUT', '/counseling-journals/' + id, payload);
+        else    saved = await apiCall('POST', '/counseling-journals', payload);
         closeJournalModal();
         await fetchJournals();
         showToast(id ? '상담일지가 수정되었습니다.' : '상담일지가 저장되었습니다.');
         await loadJournalStats();
+        // F-4: 일지 저장 → 취업상담카드(사진·표 양식)로 이어서 작성
+        const savedId = id || saved?.journal?.id || saved?.id;
+        if (!id && savedId && confirm('이어서 취업상담카드(사진·표 양식)를 작성하시겠습니까?')) {
+            window.location.href = 'counseling-card.html?id=' + encodeURIComponent(savedId);
+        }
     } catch (e) {
         alert('저장 실패: ' + e.message);
     }
@@ -333,6 +403,7 @@ function openDetailModal(id) {
         <table style="width:100%; border-collapse:collapse; font-size:0.9rem;">
             <tr><td style="padding:0.6rem; color:#6b7280; width:120px;">상담 날짜</td><td style="padding:0.6rem;">${formatDate(j.counseling_date)}</td></tr>
             <tr><td style="padding:0.6rem; color:#6b7280;">상담 유형</td><td style="padding:0.6rem;"><span class="journal-type-badge">${escHtml(j.type || '')}</span></td></tr>
+            <tr><td style="padding:0.6rem; color:#6b7280;">상담 구분</td><td style="padding:0.6rem;">${j.counsel_mode === 'online' ? '온라인' : (j.counsel_mode === 'offline' ? '오프라인' : '-')}</td></tr>
             <tr><td style="padding:0.6rem; color:#6b7280;">학생</td><td style="padding:0.6rem;">${escHtml(j.student_name || '-')}</td></tr>
             <tr><td style="padding:0.6rem; color:#6b7280;">담당 교사</td><td style="padding:0.6rem;">${escHtml(j.teacher_name || '-')}</td></tr>
         </table>

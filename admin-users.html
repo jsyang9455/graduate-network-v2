@@ -63,6 +63,7 @@
                 <div id="userTabs" class="admin-tabs" role="tablist">
                     <button type="button" id="tabActive" class="admin-tab active" onclick="switchUserTab('active')">활성 회원 <span id="activeCount" class="admin-tab-badge admin-tab-badge--count">-</span></button>
                     <button type="button" id="tabCompanies" class="admin-tab" onclick="switchUserTab('companies')">기업 승인 <span id="companyPendingCount" class="admin-tab-badge admin-tab-badge--pending">-</span></button>
+                    <button type="button" id="tabVisitCards" class="admin-tab" onclick="switchUserTab('visitcards')">방문조사카드 <span id="visitCardPendingCount" class="admin-tab-badge admin-tab-badge--pending">-</span></button>
                     <button type="button" id="tabWithdrawn" class="admin-tab" onclick="switchUserTab('withdrawn')">탈퇴 회원 <span id="withdrawnCount" class="admin-tab-badge admin-tab-badge--danger">-</span></button>
                 </div>
 
@@ -75,6 +76,17 @@
                         <option value="">전체</option>
                     </select>
                     <button type="button" class="btn btn-primary" onclick="loadCompanyApprovals()">조회</button>
+                </div>
+
+                <div id="visitCardFilters" class="admin-filter-bar" style="display:none;">
+                    <label for="visitCardStatusFilter">승인 상태</label>
+                    <select id="visitCardStatusFilter">
+                        <option value="submitted">승인 대기</option>
+                        <option value="approved">승인</option>
+                        <option value="rejected">반려</option>
+                        <option value="">전체</option>
+                    </select>
+                    <button type="button" class="btn btn-primary" onclick="loadVisitCards()">조회</button>
                 </div>
 
                 <div class="admin-filter-bar filter-section" id="userFilterSection">
@@ -133,8 +145,43 @@
                         <tbody id="companiesTableBody"></tbody>
                     </table>
                 </div>
+
+                <div class="users-table" id="visitCardsTableWrap" style="display:none;">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>업체명</th>
+                                <th>작성자</th>
+                                <th>방문자 / 방문일</th>
+                                <th>상태</th>
+                                <th>제출일</th>
+                                <th style="text-align:center;">처리</th>
+                            </tr>
+                        </thead>
+                        <tbody id="visitCardsTableBody"></tbody>
+                    </table>
+                </div>
             </div>
         </main>
+    </div>
+
+    <!-- 방문조사카드 상세 모달 (REQ-JOB-008) -->
+    <div id="visitCardModal" class="modal" style="display: none;">
+        <div class="modal-content" style="max-width: 760px;">
+            <div class="modal-header">
+                <h2 id="visitCardModalTitle">방문조사카드</h2>
+                <span class="close" onclick="closeVisitCardModal()">&times;</span>
+            </div>
+            <div class="modal-body" style="max-height:78vh;overflow-y:auto;">
+                <div id="visitCardDetail"></div>
+                <div class="form-actions" style="margin-top:1rem;display:flex;gap:0.5rem;flex-wrap:wrap;">
+                    <button type="button" id="vcApproveBtn" class="btn btn-primary">승인</button>
+                    <button type="button" id="vcRejectBtn" class="btn btn-secondary" style="background:#dc2626;color:#fff;">반려</button>
+                    <button type="button" id="vcPdfBtn" class="btn btn-secondary">PDF</button>
+                    <button type="button" class="btn btn-secondary" onclick="closeVisitCardModal()">닫기</button>
+                </div>
+            </div>
+        </div>
     </div>
 
     <!-- 회원 수정 모달 -->
@@ -222,6 +269,8 @@
     <script src="js/role-labels.js"></script>
     <script src="js/auth.js"></script>
     <script src="js/nav.js"></script>
+    <script src="js/form-sheet.js"></script>
     <script src="js/admin-users.js"></script>
+    <script src="js/admin-visit-cards.js"></script>
 </body>
 </html>

@@ -541,6 +541,7 @@ function switchUserTab(tab) {
     const tabs = {
         active: document.getElementById('tabActive'),
         companies: document.getElementById('tabCompanies'),
+        visitcards: document.getElementById('tabVisitCards'),
         withdrawn: document.getElementById('tabWithdrawn'),
     };
     Object.entries(tabs).forEach(([key, el]) => {
@@ -552,6 +553,22 @@ function switchUserTab(tab) {
     const companyFilter = document.getElementById('companyApprovalFilters');
     const usersWrap = document.getElementById('usersTableWrap');
     const companiesWrap = document.getElementById('companiesTableWrap');
+    const vcFilter = document.getElementById('visitCardFilters');
+    const vcWrap = document.getElementById('visitCardsTableWrap');
+
+    // REQ-JOB-008: 방문조사카드 탭 (기업 승인 탭 옆)
+    if (tab === 'visitcards') {
+        if (userFilter) userFilter.style.display = 'none';
+        if (companyFilter) companyFilter.style.display = 'none';
+        if (usersWrap) usersWrap.style.display = 'none';
+        if (companiesWrap) companiesWrap.style.display = 'none';
+        if (vcFilter) vcFilter.style.display = 'flex';
+        if (vcWrap) vcWrap.style.display = 'block';
+        if (typeof loadVisitCards === 'function') loadVisitCards();
+        return;
+    }
+    if (vcFilter) vcFilter.style.display = 'none';
+    if (vcWrap) vcWrap.style.display = 'none';
 
     if (tab === 'companies') {
         if (userFilter) userFilter.style.display = 'none';

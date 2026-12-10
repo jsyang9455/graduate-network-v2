@@ -309,6 +309,197 @@ paths:
       summary: Counseling journal/confirmation DOCX (REQ-CNS-004)
       responses:
         '201': { description: '{ file, document }' }
+  /api/counseling-journals/{id}/photos:
+    put:
+      tags: [Counseling]
+      security: [{ bearerAuth: [] }]
+      summary: Replace journal photos, max 4 (REQ-CNS-007)
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [file_ids]
+              properties:
+                file_ids: { type: array, maxItems: 4, items: { type: integer } }
+      responses:
+        '200': { description: '{ journal_id, photos:[{file_id,sort_order}] }' }
+        '400': { description: 'PHOTO_LIMIT / not an image' }
+        '403': { description: FORBIDDEN (other school file or journal) }
+  /api/counseling-ledger:
+    get:
+      tags: [Counseling]
+      security: [{ bearerAuth: [] }]
+      summary: Counseling ledger rows (REQ-CNS-010)
+      parameters:
+        - { name: year, in: query, schema: { type: integer } }
+        - { name: from, in: query, schema: { type: string, format: date } }
+        - { name: to, in: query, schema: { type: string, format: date } }
+        - { name: counsel_mode, in: query, schema: { type: string, enum: [online, offline] } }
+      responses:
+        '200': { description: '{ entries, total, school_id, from, to }' }
+    post:
+      tags: [Counseling]
+      security: [{ bearerAuth: [] }]
+      summary: Add manual ledger row
+      responses:
+        '201': { description: '{ entry }' }
+  /api/counseling-ledger/{id}:
+    put:
+      tags: [Counseling]
+      security: [{ bearerAuth: [] }]
+      summary: Update ledger row
+      responses:
+        '200': { description: '{ entry }' }
+        '403': { description: FORBIDDEN (other school) }
+    delete:
+      tags: [Counseling]
+      security: [{ bearerAuth: [] }]
+      summary: Delete ledger row
+      responses:
+        '200': { description: OK }
+  /api/counseling-ledger/generate:
+    post:
+      tags: [Counseling]
+      security: [{ bearerAuth: [] }]
+      summary: Upsert ledger rows from journals (idempotent by journal_id)
+      responses:
+        '200': { description: '{ created, updated, skipped }' }
+  /api/counseling-ledger/pdf:
+    get:
+      tags: [Counseling]
+      security: [{ bearerAuth: [] }]
+      summary: Ledger PDF (A4 landscape, 10 rows/page)
+      responses:
+        '200': { description: application/pdf }
+    post:
+      tags: [Counseling]
+      security: [{ bearerAuth: [] }]
+      summary: Ledger PDF saved as file (kind counseling_ledger_pdf)
+      responses:
+        '201': { description: '{ file, rows, school_id }' }
+  /api/counseling-forms/templates:
+    get:
+      tags: [Counseling]
+      security: [{ bearerAuth: [] }]
+      summary: School form template, sections[].items[] (REQ-CNS-009)
+      parameters:
+        - { name: form_code, in: query, schema: { type: string, enum: [journal, card] } }
+      responses:
+        '200': { description: '{ form_code, school_id, source, sections }' }
+  /api/counseling-forms/sections:
+    post:
+      tags: [Counseling]
+      security: [{ bearerAuth: [] }]
+      summary: Add custom section (counseling manage)
+      responses:
+        '201': { description: '{ section }' }
+        '400': { description: limit exceeded }
+        '409': { description: duplicate section_key }
+  /api/counseling-forms/sections/{id}:
+    patch:
+      tags: [Counseling]
+      security: [{ bearerAuth: [] }]
+      summary: Update / hide section
+      responses:
+        '200': { description: '{ section }' }
+    delete:
+      tags: [Counseling]
+      security: [{ bearerAuth: [] }]
+      summary: Soft-delete custom section
+      responses:
+        '200': { description: OK }
+        '409': { description: CONFLICT (system section) }
+  /api/counseling-forms/items:
+    post:
+      tags: [Counseling]
+      security: [{ bearerAuth: [] }]
+      summary: Add custom item (accepts item_key)
+      responses:
+        '201': { description: '{ item }' }
+        '409': { description: duplicate item_key }
+  /api/counseling-forms/items/{id}:
+    patch:
+      tags: [Counseling]
+      security: [{ bearerAuth: [] }]
+      summary: Update / hide item
+      responses:
+        '200': { description: '{ item }' }
+    delete:
+      tags: [Counseling]
+      security: [{ bearerAuth: [] }]
+      summary: Soft-delete custom item (values preserved in past PDFs)
+      responses:
+        '200': { description: OK }
+        '409': { description: CONFLICT (system item) }
+  /api/visit-cards:
+    get:
+      tags: [Jobs]
+      security: [{ bearerAuth: [] }]
+      summary: Company visit cards (REQ-JOB-008)
+      responses:
+        '200': { description: '{ cards, total }' }
+    post:
+      tags: [Jobs]
+      security: [{ bearerAuth: [] }]
+      summary: Create draft visit card
+      responses:
+        '201': { description: '{ card }' }
+  /api/visit-cards/{id}:
+    get:
+      tags: [Jobs]
+      security: [{ bearerAuth: [] }]
+      summary: Visit card detail
+      responses:
+        '200': { description: '{ card }' }
+        '403': { description: FORBIDDEN }
+    put:
+      tags: [Jobs]
+      security: [{ bearerAuth: [] }]
+      summary: Update card (submitted → 409; approved → back to submitted)
+      responses:
+        '200': { description: '{ card }' }
+        '409': { description: CONFLICT }
+    delete:
+      tags: [Jobs]
+      security: [{ bearerAuth: [] }]
+      summary: Delete draft/rejected card
+      responses:
+        '200': { description: OK }
+  /api/visit-cards/{id}/submit:
+    post:
+      tags: [Jobs]
+      security: [{ bearerAuth: [] }]
+      summary: draft → submitted
+      responses:
+        '200': { description: '{ card }' }
+  /api/visit-cards/{id}/review:
+    patch:
+      tags: [Jobs]
+      security: [{ bearerAuth: [] }]
+      summary: Approve or reject (company_approval write; global company → system_admin)
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status: { type: string, enum: [approved, rejected] }
+                rejection_reason: { type: string }
+      responses:
+        '200': { description: '{ card }' }
+        '400': { description: rejection_reason required }
+        '403': { description: FORBIDDEN }
+        '409': { description: not submitted }
+  /api/visit-cards/{id}/pdf:
+    post:
+      tags: [Jobs]
+      security: [{ bearerAuth: [] }]
+      summary: Visit card PDF (approved only; author draft = watermark preview)
+      responses:
+        '201': { description: '{ file, card_id, preview }' }
+        '403': { description: VISIT_CARD_NOT_APPROVED }
   /api/recommendations/me:
     get:
       tags: [Recommendations]

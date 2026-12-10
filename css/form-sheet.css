@@ -1,0 +1,143 @@
+/*
+ * form-sheet.css — REQ-DOC-001
+ * 상담카드 / 상담대장 / 기업체방문조사카드 공통 "종이 양식" 표 규격.
+ * PDF(backend/modules/documents/form-sheet.js)와 같은 외관: 연한 파랑 헤더 셀, 1px 테두리, 세로 병합 섹션 헤더, 사진칸.
+ * theme.css 이후에 로드한다.
+ */
+:root {
+    --form-head-bg: #DCE9F7;
+    --form-border: #222;
+    --form-font-size: 0.9rem;
+}
+
+.form-sheet-wrap { max-width: 980px; margin: 0 auto; padding: 1.25rem; }
+
+.form-sheet-title {
+    text-align: center;
+    font-size: 1.35rem;
+    font-weight: 700;
+    margin: 0.25rem 0 1rem;
+    color: #111;
+    letter-spacing: 0.04em;
+}
+
+.form-sheet {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+    background: #fff;
+    font-size: var(--form-font-size);
+    margin-bottom: 1rem;
+}
+.form-sheet th,
+.form-sheet td {
+    border: 1px solid var(--form-border);
+    padding: 0.4rem 0.55rem;
+    vertical-align: middle;
+    word-break: break-word;
+}
+.form-sheet th {
+    background: var(--form-head-bg);
+    font-weight: 700;
+    text-align: center;
+    color: #111;
+    white-space: nowrap;
+}
+.form-sheet th.fs-side {            /* 세로 병합 섹션 헤더 (form1 방식) */
+    width: 5.5rem;
+    white-space: normal;
+    line-height: 1.3;
+}
+.form-sheet th.fs-label { width: 8rem; white-space: normal; }
+.form-sheet td { background: #fff; }
+.form-sheet td.fs-center, .form-sheet th.fs-center { text-align: center; }
+.form-sheet caption {
+    caption-side: top;
+    text-align: left;
+    font-weight: 700;
+    padding: 0.3rem 0;
+    color: #0f2b4c;
+}
+
+/* 표 안 입력 컨트롤: 칸을 꽉 채우되 종이 느낌 유지 */
+.form-sheet input[type=text],
+.form-sheet input[type=tel],
+.form-sheet input[type=date],
+.form-sheet input[type=number],
+.form-sheet input[type=email],
+.form-sheet select,
+.form-sheet textarea {
+    width: 100%;
+    box-sizing: border-box;
+    border: 1px solid #cbd5e1;
+    border-radius: 4px;
+    padding: 0.3rem 0.45rem;
+    font: inherit;
+    background: #fff;
+}
+.form-sheet textarea { resize: vertical; min-height: 3.2rem; }
+.form-sheet input:focus, .form-sheet select:focus, .form-sheet textarea:focus {
+    outline: 2px solid #93c5fd;
+    outline-offset: 0;
+}
+
+.fs-checks { display: flex; flex-wrap: wrap; gap: 0.3rem 0.9rem; align-items: center; }
+.fs-checks label { display: inline-flex; align-items: center; gap: 0.3rem; font-weight: 400; cursor: pointer; }
+.fs-checks input[type=checkbox], .fs-checks input[type=radio] { width: auto; }
+
+/* 사진칸 (최대 4) */
+.fs-photos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.5rem; }
+.fs-photo {
+    position: relative;
+    aspect-ratio: 3 / 4;
+    border: 1px solid var(--form-border);
+    background: #f8fafc;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    cursor: pointer;
+}
+.fs-photo img { width: 100%; height: 100%; object-fit: cover; }
+.fs-photo .fs-photo-label { color: #94a3b8; font-size: 0.8rem; }
+.fs-photo .fs-photo-no { position: absolute; left: 3px; top: 2px; font-size: 0.7rem; color: #475569; background: rgba(255,255,255,0.85); padding: 0 3px; border-radius: 3px; }
+.fs-photo .fs-photo-remove {
+    position: absolute; top: 2px; right: 2px; width: 22px; height: 22px; line-height: 1;
+    border: none; border-radius: 50%; background: rgba(15,23,42,0.75); color: #fff; cursor: pointer;
+}
+.fs-photo.is-uploading::after {
+    content: '업로드 중'; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    background: rgba(255,255,255,0.85); font-size: 0.78rem; color: #475569;
+}
+
+/* 상태 배지 */
+.fs-badge { display: inline-block; padding: 0.1rem 0.55rem; border-radius: 999px; font-size: 0.78rem; font-weight: 600; background: #e5e7eb; color: #374151; }
+.fs-badge--draft { background: #e5e7eb; color: #374151; }
+.fs-badge--submitted { background: #fef3c7; color: #92400e; }
+.fs-badge--approved { background: #dcfce7; color: #166534; }
+.fs-badge--rejected { background: #fee2e2; color: #991b1b; }
+
+.fs-toolbar { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 1rem; align-items: center; }
+.fs-note { color: #6b7280; font-size: 0.82rem; margin: 0.25rem 0 0.75rem; }
+
+/* 대장 표: 1쪽 10행 미리보기, 빈 행 채움 */
+.form-sheet.ledger td, .form-sheet.ledger th { font-size: 0.82rem; padding: 0.3rem 0.35rem; }
+.form-sheet.ledger tr.fs-empty-row td { height: 2.1rem; }
+
+/* 모바일: 표 → 카드 스택 */
+@media (max-width: 720px) {
+    .form-sheet.fs-stack, .form-sheet.fs-stack tbody, .form-sheet.fs-stack tr,
+    .form-sheet.fs-stack th, .form-sheet.fs-stack td { display: block; width: 100% !important; box-sizing: border-box; }
+    .form-sheet.fs-stack tr { margin-bottom: 0; }
+    .form-sheet.fs-stack th { text-align: left; }
+    .form-sheet.fs-stack th.fs-side { text-align: center; }
+    .fs-photos { grid-template-columns: repeat(2, 1fr); }
+    .form-sheet-wrap { padding: 0.75rem; }
+}
+
+@media print {
+    header, .sidebar, .fs-toolbar, .no-print { display: none !important; }
+    .form-sheet-wrap { max-width: none; padding: 0; }
+    .form-sheet th { background: var(--form-head-bg) !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .form-sheet input, .form-sheet select, .form-sheet textarea { border: none; }
+}

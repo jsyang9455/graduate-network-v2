@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>기업체 방문조사카드 - JJOBB</title>
+    <link rel="icon" type="image/svg+xml" href="images/logo-symbol.svg">
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/dashboard.css">
+    <link rel="stylesheet" href="css/theme.css">
+    <link rel="stylesheet" href="css/form-sheet.css">
+    <style>
+        .vc-list th, .vc-list td { font-size: 0.85rem; }
+        .vc-reject { background:#fef2f2; border:1px solid #fecaca; color:#991b1b; padding:0.6rem 0.8rem; border-radius:6px; margin-bottom:0.75rem; font-size:0.88rem; }
+        .vc-unit { color:#6b7280; font-size:0.8rem; }
+    </style>
+</head>
+<body>
+    <header id="mainHeader">
+        <nav>
+            <div class="logo"><img src="images/logo-jjobb.svg" alt="JJOBB" class="logo-img" width="126" height="32"></div>
+            <ul class="nav-links">
+                <li><a href="dashboard.html">대시보드</a></li>
+                <li><a href="jobs.html">채용 정보</a></li>
+                <li><a href="help.html">도움말</a></li>
+            </ul>
+            <div class="user-menu"><span class="user-name" id="userName"></span>
+                <button onclick="auth.logout()" class="btn-logout">로그아웃</button>
+            </div>
+        </nav>
+    </header>
+
+    <main class="form-sheet-wrap">
+        <h1 class="form-sheet-title">기업체 방문조사카드</h1>
+        <p class="fs-note">기업 방문(또는 구인희망 등록) 내용을 작성해 제출하면 관리자가 승인합니다. 승인된 카드는 같은 양식의 PDF로 내려받을 수 있습니다. (REQ-JOB-008)</p>
+
+        <!-- 내 카드 목록 -->
+        <h2 style="font-size:1.05rem;margin:1rem 0 0.4rem;color:#0f2b4c;">내가 작성한 카드</h2>
+        <div style="overflow-x:auto;">
+        <table class="form-sheet vc-list" aria-label="내 방문조사카드">
+            <colgroup><col><col style="width:7rem"><col style="width:7rem"><col style="width:7rem"><col style="width:9rem"></colgroup>
+            <thead><tr><th>업체명</th><th>방문일</th><th>작성일</th><th>상태</th><th>열기</th></tr></thead>
+            <tbody id="cardList"><tr><td colspan="5" class="fs-center">불러오는 중...</td></tr></tbody>
+        </table>
+        </div>
+
+        <div class="fs-toolbar" style="margin-top:1.25rem;">
+            <button type="button" class="btn btn-secondary" id="btnNew">+ 새 카드</button>
+            <span id="statusBadge"></span>
+        </div>
+        <div id="rejectBox" class="vc-reject" style="display:none;"></div>
+
+        <form id="vcForm" onsubmit="return false;">
+            <input type="hidden" id="vcJobId">
+            <!-- 업체현황 -->
+            <table class="form-sheet fs-stack" aria-label="업체현황">
+                <colgroup><col style="width:5.5rem"><col style="width:7.5rem"><col><col style="width:7.5rem"><col></colgroup>
+                <tbody>
+                    <tr>
+                        <th class="fs-side" rowspan="8">업체<br>현황</th>
+                        <th>사업체명 *</th><td><input type="text" data-k="company.name"></td>
+                        <th>대표자</th><td><input type="text" data-k="company.representative"></td>
+                    </tr>
+                    <tr>
+                        <th>사업자등록번호</th><td><input type="text" data-k="company.biz_no" placeholder="000-00-00000"></td>
+                        <th>홈페이지</th><td><input type="text" data-k="company.homepage"></td>
+                    </tr>
+                    <tr>
+                        <th>주소</th><td colspan="3"><input type="text" data-k="company.address"></td>
+                    </tr>
+                    <tr>
+                        <th>전화</th><td><input type="tel" data-k="company.phone"></td>
+                        <th>FAX</th><td><input type="tel" data-k="company.fax"></td>
+                    </tr>
+                    <tr>
+                        <th>업종</th><td><input type="text" data-k="company.industry"></td>
+                        <th>종업원 수</th><td><input type="text" data-k="company.employees" inputmode="numeric"> <span class="vc-unit">명</span></td>
+                    </tr>
+                    <tr>
+                        <th>채용담당자<br>직위 / 성명</th>
+                        <td><input type="text" data-k="company.hr_title" placeholder="직위" style="margin-bottom:0.25rem;"><input type="text" data-k="company.hr_name" placeholder="성명"></td>
+                        <th>담당자<br>전화 / 이메일</th>
+                        <td><input type="tel" data-k="company.hr_phone" placeholder="전화" style="margin-bottom:0.25rem;"><input type="email" data-k="company.hr_email" placeholder="이메일"></td>
+                    </tr>
+                    <tr>
+                        <th>사업내용</th><td colspan="3"><textarea data-k="company.business" rows="2"></textarea></td>
+                    </tr>
+                    <tr>
+                        <th>병역특례업체</th>
+                        <td colspan="3">
+                            <div class="fs-checks" data-radio="company.military">
+                                <label><input type="radio" name="military" value="designated">지정</label>
+                                <label><input type="radio" name="military" value="not_designated">미지정</label>
+                            </div>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <!-- 구인사항 -->
+            <table class="form-sheet fs-stack" aria-label="구인사항">
+                <colgroup><col style="width:5.5rem"><col style="width:7.5rem"><col><col style="width:7.5rem"><col></colgroup>
+                <tbody>
+                    <tr>
+                        <th class="fs-side" rowspan="5">구인<br>사항</th>
+                        <th>채용인원</th><td><input type="text" data-k="hiring.count" inputmode="numeric"> <span class="vc-unit">명</span></td>
+                        <th>근무예정지</th><td><input type="text" data-k="hiring.location"></td>
+                    </tr>
+                    <tr>
+                        <th>채용분야</th><td><input type="text" data-k="hiring.field"></td>
+                        <th>근무형태</th>
+                        <td>
+                            <div class="fs-checks" data-radio="hiring.work_type">
+                                <label><input type="radio" name="work_type" value="regular">정규</label>
+                                <label><input type="radio" name="work_type" value="irregular">비정규</label>
+                            </div>
+                        </td>
+                    </tr>
+                    <tr><th>직무내용</th><td colspan="3"><textarea data-k="hiring.duties" rows="2"></textarea></td></tr>
+                    <tr><th>우대사항</th><td colspan="3"><textarea data-k="hiring.preferences" rows="2"></textarea></td></tr>
+                    <tr><th>전공학과</th><td colspan="3"><input type="text" data-k="hiring.majors"></td></tr>
+                </tbody>
+            </table>
+
+            <!-- 근로조건 -->
+            <table class="form-sheet fs-stack" aria-label="근로조건">
+                <colgroup><col style="width:5.5rem"><col style="width:7.5rem"><col><col style="width:7.5rem"><col></colgroup>
+                <tbody>
+                    <tr>
+                        <th class="fs-side" rowspan="4">근로<br>조건</th>
+                        <th>급여액</th><td><input type="text" data-k="conditions.salary" placeholder="예: 월 2,200,000원"></td>
+                        <th>근무시간</th><td><input type="text" data-k="conditions.hours" placeholder="예: 09:00~18:00"></td>
+                    </tr>
+                    <tr>
+                        <th>주 근로시간</th><td><input type="text" data-k="conditions.weekly_hours"></td>
+                        <th>일 기본/연장</th>
+                        <td><input type="text" data-k="conditions.daily_basic" placeholder="기본" style="width:48%;"> <input type="text" data-k="conditions.daily_overtime" placeholder="연장" style="width:48%;"></td>
+                    </tr>
+                    <tr>
+                        <th>식사/휴게</th><td colspan="3"><input type="text" data-k="conditions.meal_break"></td>
+                    </tr>
+                    <tr>
+                        <th>복리후생</th>
+                        <td colspan="3">
+                            <div class="fs-checks" data-group="conditions.welfare">
+                                <label><input type="checkbox" value="insurance4">4대보험</label>
+                                <label><input type="checkbox" value="meal">중식</label>
+                                <label><input type="checkbox" value="dorm">기숙사</label>
+                                <label><input type="checkbox" value="bus">통근버스</label>
+                                <label><input type="checkbox" value="other">그 외</label>
+                                <input type="text" data-k="conditions.welfare_other" placeholder="그 외 내용" style="max-width:220px;">
+                            </div>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <!-- 전형사항 -->
+            <table class="form-sheet fs-stack" aria-label="전형사항">
+                <colgroup><col style="width:5.5rem"><col style="width:7.5rem"><col><col style="width:7.5rem"><col></colgroup>
+                <tbody>
+                    <tr>
+                        <th class="fs-side" rowspan="3">전형<br>사항</th>
+                        <th>접수기간</th><td><input type="text" data-k="process.apply_period" placeholder="예: 2026-12-15 ~ 2026-12-31"></td>
+                        <th>접수방법</th><td><input type="text" data-k="process.apply_method"></td>
+                    </tr>
+                    <tr>
+                        <th>접수서류</th><td colspan="3"><input type="text" data-k="process.documents"></td>
+                    </tr>
+                    <tr>
+                        <th>면접예정일</th><td><input type="date" data-k="process.interview_date"></td>
+                        <th>입사예정일</th><td><input type="date" data-k="process.join_date"></td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <!-- 기타사항 + 방문자 -->
+            <table class="form-sheet fs-stack" aria-label="기타사항 및 방문자">
+                <colgroup><col style="width:5.5rem"><col style="width:7.5rem"><col><col style="width:7.5rem"><col></colgroup>
+                <tbody>
+                    <tr>
+                        <th class="fs-side">기타<br>사항</th>
+                        <td colspan="4"><textarea data-k="etc.note" rows="3"></textarea></td>
+                    </tr>
+                    <tr>
+                        <th class="fs-side" rowspan="2">방문자</th>
+                        <th>성명</th><td><input type="text" id="visitorName"></td>
+                        <th>연락처</th><td><input type="tel" id="visitorPhone"></td>
+                    </tr>
+                    <tr>
+                        <th>방문일</th><td colspan="3"><input type="date" id="visitDate" style="max-width:220px;"></td>
+                    </tr>
+                </tbody>
+            </table>
+        </form>
+
+        <div class="fs-toolbar">
+            <button type="button" class="btn btn-secondary" id="btnSaveDraft">임시저장</button>
+            <button type="button" class="btn btn-primary" id="btnSubmit">제출(승인 요청)</button>
+            <button type="button" class="btn btn-primary" id="btnPdf" disabled>PDF 다운로드</button>
+            <button type="button" class="btn btn-danger" id="btnDelete" style="display:none;">삭제</button>
+            <span id="pdfHint" class="fs-note" style="margin:0;"></span>
+        </div>
+    </main>
+
+    <script src="js/api.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/form-sheet.js"></script>
+    <script src="js/visit-card.js"></script>
+</body>
+</html>
