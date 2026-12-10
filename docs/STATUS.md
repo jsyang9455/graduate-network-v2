@@ -27,6 +27,8 @@ Need: (optional) counseling-card 시스템 항목 숨김 UI 동기화; 종이 �
 Done: Q-1~14 Pass, verification doc, STATUS, 23/23 + 180/180, live API+browser
 ```
 
+- Role Verifier: **PASS** (DoD §8). `docs/01` REQ-CNS-007/008/009/010·DOC-001·JOB-008·PLT-008 → **done**. 커밋 `a4a4909` push 완료(`tmp-qa/` 제외).
+
 ### Frontend 진행 (2026-12-11) — F-1~F-10 구현 (프론트 약 95%)
 
 - 완료: F-1~F-10. QA가 실 API로 help·일지·카드·대장·방문카드 브라우저 확인.
