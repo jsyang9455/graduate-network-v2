@@ -1,8 +1,24 @@
 # STATUS — jjobb_v2 (living)
 
-최종 갱신: 2026-12-11  
-현재 단계: **Sprint 7+ / 교사 요청 양식 3종 — QA Go**  
+최종 갱신: 2026-12-15  
+현재 단계: **Sprint 7+ / 정적 자산 캐시·페이지전환 잔존 UI — QA Go**  
 전체 P0 구현: **약 92%** (교사 양식 P0 7건 구현·QA Q-1~14 Pass. **워크넷·알림톡 실연동 0%** — 게이트 `unknown`)
+
+## QA 2026-12-15 — 캐시/스테일 UI (페이지 전환·배포 후 옛 CSS/JS) — **GO**
+
+- 증상: 페이지 이동 후 CSS·카피·로고가 이전 배포처럼 보임 (AWS 사용자 보고).
+- 수정: `nginx.conf` no-store(`/`·html·js/css/svg) + etag off + 이미지 1h; 전 HTML `?v=20261215` + meta; `auth.js` pageshow reload; `school-brand.js` DEFAULT_LOGO 버전.
+- 검증서: [docs/qa/cache-stale-ui-verification-2026-12-15.md](qa/cache-stale-ui-verification-2026-12-15.md) — **VERDICT: GO**
+- REQ: REQ-PLT-001, REQ-PLT-007. Browser @8099: index→login→dashboard→jobs→help(guest)→back Pass; 미버전 css/js 0; JWT-only.
+- 노트: 로컬 docker/nginx 없어 응답 헤더 live curl은 N/A(설정 정적 리뷰 Pass). 배포 후 compose nginx 헤더 1회 확인 권장.
+- 게이트: 워크넷·알림톡 **미변경** (`NOT_CONFIGURED`)
+
+```
+Handoff: qa → architect / deploy
+REQ: REQ-PLT-001, REQ-PLT-007
+Need: (optional) AWS/compose nginx Cache-Control live curl
+Done: cache-stale UI verification GO
+```
 
 ## Active work order (2026-12-11 교사 요청 양식 3종) — QA Go
 

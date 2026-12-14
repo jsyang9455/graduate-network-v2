@@ -3,6 +3,15 @@
 // memory (this.user), loaded from GET /api/auth/me on every page load.
 const LEGACY_USER_KEYS = ['graduateNetwork_user', 'graduateNetwork_users'];
 
+// bfcache(뒤로가기)로 옛 DOM·메뉴·문구가 보이면 강제 재로드 (페이지 전환 캐시 이슈)
+try {
+    window.addEventListener('pageshow', (e) => {
+        if (e && e.persisted) {
+            window.location.reload();
+        }
+    });
+} catch (_) { /* ignore */ }
+
 function decodeJwtPayload(token) {
     if (!token || typeof token !== 'string') return null;
     const parts = token.split('.');
@@ -620,7 +629,7 @@ function ensureLogoHomeLink() {
         brand.className = 'sidebar-home-logo';
         brand.href = 'index.html';
         brand.setAttribute('aria-label', 'JJOBB 홈');
-        brand.innerHTML = '<img src="images/logo-jjobb.svg" alt="JJOBB" class="logo-img" width="126" height="32">';
+        brand.innerHTML = '<img src="images/logo-jjobb.svg?v=20261215" alt="JJOBB" class="logo-img" width="126" height="32">';
         brand.style.cssText = 'display:flex;align-items:center;padding:1rem 1.25rem 0.5rem;text-decoration:none;';
         sidebar.insertBefore(brand, sidebar.firstChild);
     }

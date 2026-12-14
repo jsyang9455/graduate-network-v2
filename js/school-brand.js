@@ -4,7 +4,7 @@
  * JWT only in localStorage — school payload is kept on the in-memory auth.user after /me.
  */
 (function (global) {
-  const DEFAULT_LOGO = 'images/logo-jjobb.svg';
+  const DEFAULT_LOGO = 'images/logo-jjobb.svg?v=20261215';
 
   function resolveLogoUrl(school) {
     if (!school) return null;
