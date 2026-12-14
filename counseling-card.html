@@ -405,8 +405,26 @@
 
         async function saveCard() {
             if (!requireReady()) return;
-            try { await persist(); FormSheet.toast('저장했습니다.'); }
-            catch (e) { FormSheet.toast('저장 실패: ' + FormSheet.errMessage(e), true); }
+            try {
+                await persist();
+                const card = collectCard();
+                // PDF와 동일하게 card_payload 저장 (저장만 하고 나중에 PDF 해도 내용 유지)
+                await api.put('/counseling-journals/' + encodeURIComponent(journalId), {
+                    student_id: journalRow?.student_id || null,
+                    student_name: card.student_name || journalRow?.student_name,
+                    counseling_date: card.counseling_date || formatLocalDate(journalRow?.counseling_date),
+                    type: journalRow?.type || '취업상담',
+                    title: journalRow?.title || null,
+                    content: journalRow?.content || card.request_content || '',
+                    follow_up: journalRow?.follow_up || null,
+                    action_taken: journalRow?.action_taken || null,
+                    follow_up_at: journalRow?.follow_up_at ? formatLocalDate(journalRow.follow_up_at) : null,
+                    is_private: !!journalRow?.is_private,
+                    counsel_mode: card.counsel_mode,
+                    card,
+                });
+                FormSheet.toast('저장했습니다.');
+            } catch (e) { FormSheet.toast('저장 실패: ' + FormSheet.errMessage(e), true); }
         }
 
         async function exportCard(format) {

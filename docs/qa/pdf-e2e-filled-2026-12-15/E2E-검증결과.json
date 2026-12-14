@@ -1,0 +1,19 @@
+{
+  "employment_card": {
+    "pass": true,
+    "missing": []
+  },
+  "employment_card_reload": {
+    "pass": true,
+    "missing": []
+  },
+  "ledger": {
+    "pass": true,
+    "missing": []
+  },
+  "visit_card": {
+    "pass": true,
+    "missing": []
+  },
+  "verdict": "GO"
+}

@@ -58,11 +58,14 @@ async function loadCard(id) {
   return r.rows[0] || null;
 }
 
+const { normalizeVisitPayload, companyNameOf } = require('../modules/documents/visit-payload');
+
 function parsePayload(raw) {
   if (raw === undefined) return { provided: false };
   if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) return { error: 'payload must be an object' };
   if (Buffer.byteLength(JSON.stringify(raw)) > PAYLOAD_MAX_BYTES) return { error: 'payload too large' };
-  return { provided: true, value: raw };
+  // 웹 중첩키(company.name …) → PDF/API 평탄키 정규화
+  return { provided: true, value: normalizeVisitPayload(raw) };
 }
 
 function parseMeta(body) {
@@ -349,8 +352,8 @@ router.post('/:id/submit', auth, authorize('jobs', 'write'), schoolScope, async 
     if (!['draft', 'rejected'].includes(card.status)) {
       return sendError(res, 409, 'CONFLICT', '임시저장·반려 상태의 카드만 제출할 수 있습니다.');
     }
-    if (!String((card.payload || {}).company_name || '').trim()) {
-      return sendError(res, 400, 'VALIDATION', 'payload.company_name (사업체명) is required to submit');
+    if (!companyNameOf(card.payload)) {
+      return sendError(res, 400, 'VALIDATION', '사업체명(company.name / company_name)은 제출 시 필수입니다.');
     }
     await query(
       `UPDATE company_visit_cards

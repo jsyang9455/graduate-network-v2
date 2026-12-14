@@ -1,8 +1,39 @@
 # STATUS — jjobb_v2 (living)
 
 최종 갱신: 2026-12-15  
-현재 단계: **Sprint 7+ / 정적 자산 캐시·페이지전환 잔존 UI — QA Go**  
+현재 단계: **Sprint 7+ / 교사 워크플로 감사 — QA GO-with-notes**  
 전체 P0 구현: **약 92%** (교사 양식 P0 7건 구현·QA Q-1~14 Pass. **워크넷·알림톡 실연동 0%** — 게이트 `unknown`)
+
+## QA 2026-12-15 — 교사 우선 워크플로 감사 (T1–T5) — **GO-with-notes**
+
+- 환경: API `:5050` · UI proxy `:8098`. 마커 `TWF1515`. 타교: `qa.teacher.b@jjob.test` (school 8).
+- **Pass:** T1 일지→상담카드→PDF(+saved `card_payload`, 사진4) · T2 대장 2026(10행/쪽·방식열·마커) · T3 중첩 payload 방문카드→제출 403 `VISIT_CARD_NOT_APPROVED`→승인 PDF(세로헤더) · T5 타교 403·교사 승인불가·school_admin 승인.
+- **Warn (비차단):** T4 student/graduate 사이드바「상담일지」노출 — 작성 403·본인 열람만(read-own). teacher-only 메뉴 의도면 Architect 확인.
+- 보고: [docs/qa/teacher-workflow-audit-2026-12-15.md](qa/teacher-workflow-audit-2026-12-15.md). 산출 `tmp-qa/teacher-workflow-audit-2026-12-15/`. 코드 수정·커밋 없음.
+- 게이트 미변경 (`NOT_CONFIGURED`).
+
+```
+Handoff: qa → architect (optional)
+REQ: REQ-CNS-004/006/007/008/010, REQ-DOC-001, REQ-JOB-008, REQ-IAM-009
+Need: (optional) T4 상담일지 메뉴 의도 확정
+Done: teacher workflow audit GO-with-notes
+```
+
+## QA 2026-12-15 — 페르소나 로그인 UI (로고·메뉴·테마) — **GO-with-notes**
+
+- 대상: guest(`index`/`help`/`login`) + student·graduate·teacher·company·admin (`*@jjob.com`).
+- 환경: proxy `http://127.0.0.1:8098` → API `:5050`. 로그인 전 CDP로 `jjobb_api_base=…/8098/api` (로컬 기본 `:5000` 실패 회피).
+- 결과: JJOBB `logo-jjobb.svg?v=20261215`·slogan·`theme.css`·역할 사이드바 Pass. help 비로그인 Pass. student에 공고 등록 없음 / teacher 상담·대장·방문카드 / company 공고등록·방문카드 / admin 관리자 메뉴 Pass.
+- 비차단: DX API base(W1), student·graduate 상담일지 노출(W2), `career.html` 상단 도움말 누락(W3).
+- 보고: [docs/qa/persona-ui-design-audit-2026-12-15.md](qa/persona-ui-design-audit-2026-12-15.md) — **VERDICT: GO-with-notes**. 스크린샷 `docs/qa/img/persona-ui-2026-12-15/`.
+- REQ: REQ-PLT-001, REQ-PLT-007, REQ-PLT-008. 게이트 미변경 (`NOT_CONFIGURED`).
+
+```
+Handoff: qa → frontend (optional)
+REQ: REQ-PLT-001, REQ-PLT-007, REQ-PLT-008
+Need: (optional) student 상담일지 의도 확인; career 도움말; DX jjobb_api_base 문서
+Done: persona UI design audit GO-with-notes
+```
 
 ## QA 2026-12-15 — 캐시/스테일 UI (페이지 전환·배포 후 옛 CSS/JS) — **GO**
 
@@ -19,6 +50,29 @@ REQ: REQ-PLT-001, REQ-PLT-007
 Need: (optional) AWS/compose nginx Cache-Control live curl
 Done: cache-stale UI verification GO
 ```
+
+## PDF 양식 다운로드 재검수 (2026-12-15) — **GO**
+
+- 실 API: 취업상담카드·상담대장·방문조사카드 `%PDF` 다운로드 OK. 미승인 방문카드 403 `VISIT_CARD_NOT_APPROVED`.
+- 자동: `teacher-forms-2026-12-11.test.js` **23/23** 재통과.
+- 시각·텍스트 대조: [docs/qa/pdf-form-recheck-2026-12-15.md](qa/pdf-form-recheck-2026-12-15.md), 이미지 `docs/qa/img/pdf-recheck-2026-12-15/`.
+- 비차단: 원본 로고·진한 헤더 톤 차이(공통 연한 파랑 `#DCE9F7` 유지). 게이트 미변경.
+
+## Punch P1–P4 수정·재검수 (2026-12-15) — **Pass**
+
+- P1 학생「내 상담 내역」·P4 career 도움말: [docs/qa/punch-p1-p4-retest-2026-12-15.md](qa/punch-p1-p4-retest-2026-12-15.md) **Pass** (Puppeteer).
+- P2 DX 타교 스모크 `scripts/smoke-tenancy-dx.cjs` Pass. P3 세로헤더 PDF + teacher-forms 23/23 Pass.
+- 커밋/푸시: 미실시(지시 대기).
+
+## 교사 업무 우선순위 검수 (2026-12-15) — **GO-with-notes** → punch 수정 후 Pass
+
+- 보고: [docs/qa/teacher-workflow-audit-2026-12-15.md](qa/teacher-workflow-audit-2026-12-15.md).
+
+## 웹 입력→저장→PDF 채움 E2E (2026-12-15) — **GO**
+
+- 마커 `E2E검수1515`로 상담카드·대장·방문카드 저장 후 PDF 채움 확인. 산출: `docs/qa/pdf-e2e-filled-2026-12-15/`.
+- **수정:** 방문카드 웹 중첩 payload → PDF 평탄키 정규화(`visit-payload.js`). 상담카드 저장 시 `card_payload` PUT.
+- 보고: [docs/qa/pdf-e2e-fill-verify-2026-12-15.md](qa/pdf-e2e-fill-verify-2026-12-15.md). 테스트 23/23.
 
 ## Active work order (2026-12-11 교사 요청 양식 3종) — QA Go
 

@@ -167,10 +167,35 @@ function drawCell(doc, fonts, p, x, y, w, h, baseSize, trace) {
   }
 
   let cursorY = y + pad;
+  const font = cell.bold || cell.head ? fonts.bold : fonts.regular;
+  doc.font(font).fontSize(size);
+
+  // 세로 섹션 헤더(stack): 글자는 세운 채(정립)로 쌓고, 가로 중심선·세로 등분
+  // 양식(form1)과 같이 「업/체/현/황」 한 글자씩 — 문자열 회전(-90°)은 글자가 옆으로 누워 부적합
+  if (cell.stack && cell.text != null && String(cell.text).length) {
+    const chars = String(cell.text).replace(/\s+/g, '').split('');
+    const n = chars.length;
+    const topPad = Math.max(pad + 3, 6);
+    const botPad = Math.max(pad + 3, 6);
+    const y0 = y + topPad;
+    const y1 = y + h - botPad - size;
+    doc.fillColor(cell.color || TOKENS.TEXT);
+    doc.font(font).fontSize(size);
+    chars.forEach((ch, i) => {
+      const cy = n === 1 ? y + (h - size) / 2 : y0 + ((y1 - y0) * i) / (n - 1);
+      const cw = doc.widthOfString(ch);
+      // 셀 기하 중심 − 글리프 폭/2 (좌측 pad 기준 left-align 흔들림 방지)
+      const cx = x + (w - cw) / 2;
+      doc.text(ch, cx, Math.max(y + 0.5, cy), { lineBreak: false });
+    });
+    if (trace) trace.push({ type: 'stack', text: String(cell.text), chars: n });
+    doc.fillColor(TOKENS.TEXT);
+    return;
+  }
+
   const text = cellText(cell);
   const textH = text
-    ? (doc.font(cell.bold || cell.head ? fonts.bold : fonts.regular).fontSize(size),
-      doc.heightOfString(text, { width: inner, lineGap: TOKENS.LINE_GAP }))
+    ? doc.heightOfString(text, { width: inner, lineGap: TOKENS.LINE_GAP })
     : 0;
   const checks = cell.checks ? layoutChecks(doc, fonts, cell.checks, inner, size) : null;
   const contentH = textH + (checks ? checks.height : 0);
@@ -180,7 +205,7 @@ function drawCell(doc, fonts, p, x, y, w, h, baseSize, trace) {
   }
 
   if (text) {
-    doc.font(cell.bold || cell.head ? fonts.bold : fonts.regular).fontSize(size)
+    doc.font(font).fontSize(size)
       .fillColor(cell.color || TOKENS.TEXT)
       .text(text, x + pad, cursorY, {
         width: inner,

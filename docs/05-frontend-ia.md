@@ -67,8 +67,10 @@ v1은 다페이지 HTML이다. 라우터 프레임워크 없이 **페이지 파�
 - 기업: 진로상담·상담일지·경력관리·교육프로그램·청년취업지원·JJOBB 밴드(`networking.html`) 숨김 (사이드바+상단 네비, `auth.roleAllowsHref`)
 - 알림 벨: 로그인 시 `user-menu`/`user-info` **안** 맨 앞(이름·로그아웃 옆). 공지 상단 메뉴 과다 노출 제거(2026-12-02)
 - 상담일지: 전 페이지 `ensureJournalMenuLink` 후 역할/RBAC으로 표시 — 페이지별 깜빡임 제거
+- **학생·졸업생 메뉴 라벨:** 사이드 `#journalMenu` → 「내 상담 내역」(열람). 교사·관리자 → 「상담일지」(작성). 페이지 제목·작성 CTA도 역할 분기 (`auth.applyJournalMenuLabel`, `counseling-journal.js`)
 - 교육프로그램: 졸업생 신청 + 교사/관리자 「신청자」 이력
 - 상담교사로 지정되지 않은 교사: 진로상담·상담일지 메뉴 숨김(사이드바+상단), 직접 접근 시 대시보드로 이동
+- 경력 관리(`career.html`) 상단 네비: 다른 업무 페이지와 동일하게 「도움말」 링크 (REQ-PLT-008)
 - 관리자 메뉴(`#adminMenuSection`): 모든 페이지에서 `auth.normalizeAdminMenu()`로 같은 목록 후 권한 필터 — admin 6개, school_admin 4개(회원·게시판·코드·공지)
 - 기업 사이드바: 모든 페이지에서 「공고 등록」「기업 프로필」 동일 표시(`ensureCompanyMenuLinks`), 빈 구분 제목은 숨김
 

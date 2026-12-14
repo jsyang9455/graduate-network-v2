@@ -106,10 +106,13 @@ async function initJournalPage() {
         }
     }
 
-    // 학생/졸업생 부제목
+    // 학생/졸업생: 열람 전용 제목·부제 (작성 CTA는 위에서 숨김)
     if (currentUser.user_type === 'student' || currentUser.user_type === 'graduate') {
+        const title = document.querySelector('.journal-header-bar h1');
+        if (title) title.textContent = '내 상담 내역';
         const subtitle = document.getElementById('pageSubtitle');
-        if (subtitle) subtitle.textContent = '나의 상담 내용을 확인합니다.';
+        if (subtitle) subtitle.textContent = '나에게 기록된 상담 내용을 확인합니다. 작성은 상담교사만 가능합니다.';
+        document.title = '내 상담 내역 - 전북지역 졸업생 네트워크';
     }
 
     renderTypeSelects();
@@ -161,9 +164,11 @@ function renderJournals() {
             ? j.content.substring(0, 80) + '...'
             : (j.content || '');
 
-        const actionBtns = isTeacherOrAdmin && (
+        const canEdit = isTeacherOrAdmin && (
             isStaffAdminUser(currentUser) || String(j.teacher_id) === String(currentUser.id)
-        ) ? `
+        );
+        // 학생·졸업생: 열람(상세·본인 PDF). 카드 작성/수정 UI는 교사만.
+        const actionBtns = canEdit ? `
             <div class="journal-card-actions">
                 <button class="btn btn-secondary btn-sm" onclick="openJournalModal('${j.id}')">수정</button>
                 <button class="btn btn-secondary btn-sm" onclick="exportJournal('${j.id}','pdf')">PDF</button>
@@ -173,8 +178,6 @@ function renderJournals() {
             </div>` : `
             <div class="journal-card-actions">
                 <button class="btn btn-secondary btn-sm" onclick="exportJournal('${j.id}','pdf')">PDF</button>
-                <button class="btn btn-secondary btn-sm" onclick="exportJournal('${j.id}','docx')">DOCX</button>
-                <a class="btn btn-secondary btn-sm" href="counseling-card.html?id=${j.id}">취업상담카드</a>
             </div>`;
 
         const privateBadge = j.is_private ? `<span class="privacy-badge">🔒 비공개</span>` : '';

@@ -18,6 +18,7 @@
 const {
   H, T, C, TOKENS, drawTable, drawTitle, createSheetPdf, contentBox,
 } = require('./form-sheet');
+const { normalizeVisitPayload } = require('./visit-payload');
 
 function s(v) {
   if (v == null) return '';
@@ -39,14 +40,17 @@ function ymdKo(v) {
  * @param {{ schoolName?:string, watermark?:string, trace?:Array }} [opts]
  */
 async function renderVisitCardPdf(card, opts = {}) {
-  const p = (card && card.payload && typeof card.payload === 'object') ? card.payload : {};
+  const p = normalizeVisitPayload(
+    (card && card.payload && typeof card.payload === 'object') ? card.payload : {}
+  );
   const trace = opts.trace || null;
 
   return createSheetPdf((doc, fonts) => {
     const box = contentBox(doc);
+    const sideW = 28; // 세로 섹션 헤더(업체현황 등) — 글자 중앙 정렬 여유
     const lw = 76;
-    const vw = (box.width - 24 - lw * 2) / 2;
-    const colWidths = [24, lw, vw, lw, vw];
+    const vw = (box.width - sideW - lw * 2) / 2;
+    const colWidths = [sideW, lw, vw, lw, vw];
 
     drawTitle(doc, fonts, '기업 방문 조사 카드', { topText: opts.schoolName || '' });
 
@@ -56,7 +60,9 @@ async function renderVisitCardPdf(card, opts = {}) {
       sectionRows.forEach((cells, i) => {
         const arr = Array.isArray(cells) ? cells : cells.cells;
         const minH = Array.isArray(cells) ? undefined : cells.minH;
-        const full = i === 0 ? [H(title, { rowSpan: sectionRows.length, stack: true, size: 9 }), ...arr] : arr;
+        const full = i === 0
+          ? [H(title, { rowSpan: sectionRows.length, stack: true, align: 'center', valign: 'middle', size: 9 }), ...arr]
+          : arr;
         rows.push(minH ? { cells: full, minH } : full);
       });
     }

@@ -332,17 +332,31 @@ class AuthManager {
             || document.querySelector('.sidebar-menu a[href="counseling.html"]');
         if (!counseling || !counseling.parentElement) return;
         let journal = document.getElementById('journalMenu');
-        if (journal) return;
-        journal = document.createElement('a');
-        journal.href = 'counseling-journal.html';
-        journal.className = 'menu-item';
-        journal.id = 'journalMenu';
-        journal.setAttribute('data-menu', 'counseling');
-        journal.innerHTML = '<span class="icon" data-icon="journal" aria-hidden="true"></span><span>상담일지</span>';
-        counseling.insertAdjacentElement('afterend', journal);
-        if (window.MenuIcons && typeof window.MenuIcons.apply === 'function') {
-            try { window.MenuIcons.apply(journal); } catch (_) { /* ignore */ }
+        if (!journal) {
+            journal = document.createElement('a');
+            journal.href = 'counseling-journal.html';
+            journal.className = 'menu-item';
+            journal.id = 'journalMenu';
+            journal.setAttribute('data-menu', 'counseling');
+            journal.innerHTML = '<span class="icon" data-icon="journal" aria-hidden="true"></span><span>상담일지</span>';
+            counseling.insertAdjacentElement('afterend', journal);
+            if (window.MenuIcons && typeof window.MenuIcons.apply === 'function') {
+                try { window.MenuIcons.apply(journal); } catch (_) { /* ignore */ }
+            }
         }
+        this.applyJournalMenuLabel(this.getCurrentUser());
+    }
+
+    /** 학생·졸업생: 「내 상담 내역」(열람). 교사·관리자: 「상담일지」(작성) — REQ-CNS-006 / P1 */
+    applyJournalMenuLabel(user) {
+        const journal = document.getElementById('journalMenu');
+        if (!journal) return;
+        const type = user && (user.user_type || user.role);
+        const isOwnView = type === 'student' || type === 'graduate';
+        const label = isOwnView ? '내 상담 내역' : '상담일지';
+        const span = journal.querySelector('span:not(.icon)');
+        if (span) span.textContent = label;
+        else journal.innerHTML = `<span class="icon" data-icon="journal" aria-hidden="true"></span><span>${label}</span>`;
     }
 
     /** REQ-CNS-010/JOB-008: 상담대장·기업방문카드 사이드바 링크 (표시 여부는 roleAllowsHref) */
@@ -493,7 +507,7 @@ class AuthManager {
         if (path.endsWith('counseling-journal.html') || (link && link.id === 'journalMenu')) {
             if (isCompany) return false;
             if (isTeacher && !user.is_counselor && !this.isStaffAdmin(user)) return false;
-            // 졸업생·재학생도 본인 일지 열람 가능 → 표시 유지
+            // 졸업생·재학생: 본인 열람만(메뉴 라벨「내 상담 내역」). 교사·관리자: 작성 메뉴「상담일지」
         }
 
         // REQ-CNS-010: 상담대장 — 상담교사·관리자만. REQ-JOB-008: 방문조사카드 — 교사·기업·관리자(졸업생·재학생 제외)
@@ -518,6 +532,7 @@ class AuthManager {
 
     applyRoleMenuExtras(user) {
         if (!user) return;
+        this.applyJournalMenuLabel(user);
         const type = user.user_type || user.role;
         if (type === 'company') this.ensureCompanyMenuLinks();
         const companyProfileMenu = document.getElementById('companyProfileMenu');

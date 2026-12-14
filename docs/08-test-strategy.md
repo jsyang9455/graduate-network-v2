@@ -23,6 +23,22 @@ v1은 자동 테스트 스위트가 거의 없다. v2는 **권한·테넌시·�
 - system_admin은 양쪽 조회 가능
 - company는 자기 공고 지원자만
 
+### DX 타교 스모크 (고정 계정)
+
+개발 DB 전용. 라이브 API에 대해 교차 403을 고정 검증:
+
+| 계정 | 역할 | 비고 |
+|------|------|------|
+| `teacher@jjob.com` | 교사 A | school_id 1 |
+| `qa.teacher.b@jjob.test` | 교사 B | school_id 8 (군산기계공고) |
+| 비밀번호 | `password123` | DX 공통 |
+
+```bash
+JJOBB_API=http://127.0.0.1:5050/api node scripts/smoke-tenancy-dx.cjs
+```
+
+기대: B → A 일지/PDF/방문카드 **403**, 교사 방문카드 승인 **403**. 단위 픽스처 교차는 `teacher-forms-2026-12-11.test.js` 유지.
+
 ## 3. 크리티컬 패스 (E2E)
 
 1. 회원가입(학교 선택) → 로그인 → 권한 메뉴
