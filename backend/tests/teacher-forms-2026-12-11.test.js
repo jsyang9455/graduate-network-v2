@@ -237,7 +237,8 @@ describe('Teacher forms 2026-12-11', { timeout: 240000 }, () => {
       );
       assert.equal(buf.slice(0, 4).toString(), '%PDF');
       assert.ok(hasHeadFill(buf), '#DCE9F7 header fill missing');
-      assert.equal(countImages(buf), 4);
+      // 사진 4 + 헤더 로고 2(푸른등대·전주공고)
+      assert.equal(countImages(buf), 6);
       const online = trace.find((t) => t.type === 'check' && t.label === '온라인' && !t.plain
         && trace.indexOf(t) > trace.findIndex((x) => x.type === 'head' && x.text === '온라인/오프라인'));
       assert.equal(online.checked, true);
@@ -351,7 +352,7 @@ describe('Teacher forms 2026-12-11', { timeout: 240000 }, () => {
       });
       assert.equal(card.status, 200);
       assert.equal(card.buf.slice(0, 4).toString(), '%PDF');
-      assert.equal(countImages(card.buf), 4);
+      assert.equal(countImages(card.buf), 6); // photos 4 + header logos 2
       assert.ok(hasHeadFill(card.buf));
       const t = pdfText(card.buf);
       if (t) {
@@ -381,7 +382,7 @@ describe('Teacher forms 2026-12-11', { timeout: 240000 }, () => {
         token: tokens.teacherA, body: { kind: 'employment_card', photo_file_id: photoIds[0] },
       });
       assert.equal(legacy.status, 200);
-      assert.equal(countImages(legacy.buf), 1);
+      assert.equal(countImages(legacy.buf), 3); // photo 1 + header logos 2
       const list = await jsonRequest('PUT', `/api/counseling-journals/${jid}/photos`, {
         token: tokens.teacherA, body: { file_ids: [] },
       });
@@ -554,7 +555,7 @@ describe('Teacher forms 2026-12-11', { timeout: 240000 }, () => {
     };
     let cid;
 
-    test('company draft → 미승인 PDF 는 draft 워터마크만, submit 후 403 VISIT_CARD_NOT_APPROVED', async () => {
+    test('company draft → PDF는 관리자만, submit 후 기업 PDF 403, 관리자 기타·방문자 저장', async () => {
       const bad = await jsonRequest('POST', '/api/visit-cards', { token: tokens.coA, body: { payload: [] } });
       assert.equal(bad.status, 400);
       const created = await jsonRequest('POST', '/api/visit-cards', {
@@ -565,8 +566,14 @@ describe('Teacher forms 2026-12-11', { timeout: 240000 }, () => {
       assert.equal(created.data.card.status, 'draft');
       assert.equal(created.data.card.source, 'company');
       assert.equal(created.data.card.school_id, schoolA.id);
+      // 기업이 보낸 방문자·기타는 무시
+      assert.equal(created.data.card.visitor_name, null);
+      assert.ok(!created.data.card.payload?.etc_notes);
 
-      const preview = await pdfRequest('POST', `/api/visit-cards/${cid}/pdf`, { token: tokens.coA, body: {} });
+      const companyPdf = await pdfRequest('POST', `/api/visit-cards/${cid}/pdf`, { token: tokens.coA, body: {} });
+      assert.equal(companyPdf.status, 403);
+
+      const preview = await pdfRequest('POST', `/api/visit-cards/${cid}/pdf`, { token: tokens.adminA, body: {} });
       assert.equal(preview.status, 200);
       assert.equal(preview.buf.slice(0, 4).toString(), '%PDF');
       assert.ok(hasHeadFill(preview.buf));
@@ -585,10 +592,18 @@ describe('Teacher forms 2026-12-11', { timeout: 240000 }, () => {
 
       const denied = await pdfRequest('POST', `/api/visit-cards/${cid}/pdf`, { token: tokens.coA, body: {} });
       assert.equal(denied.status, 403);
-      assert.equal(denied.json.code, 'VISIT_CARD_NOT_APPROVED');
       // 제출 후 작성자 수정 불가
       const put = await jsonRequest('PUT', `/api/visit-cards/${cid}`, { token: tokens.coA, body: { payload } });
       assert.equal(put.status, 409);
+      // 관리자는 제출 중에도 기타·방문자 저장 가능
+      const adminPut = await jsonRequest('PUT', `/api/visit-cards/${cid}`, {
+        token: tokens.adminA,
+        body: { payload: { etc_notes: '관리자비고' }, visitor_name: '관리자방문자', visit_date: '2026-12-11' },
+      });
+      assert.equal(adminPut.status, 200, JSON.stringify(adminPut.data));
+      assert.equal(adminPut.data.card.status, 'submitted');
+      assert.equal(adminPut.data.card.visitor_name, '관리자방문자');
+      assert.equal(adminPut.data.card.payload.etc_notes, '관리자비고');
     });
 
     test('list/get 가시성: 작성자·같은 학교 관리자만, 타교 403, 교사(승인권한 없음) 403', async () => {
@@ -646,17 +661,16 @@ describe('Teacher forms 2026-12-11', { timeout: 240000 }, () => {
       );
       assert.ok(note.rows.length >= 1, 'author notified');
 
-      const pdf = await pdfRequest('POST', `/api/visit-cards/${cid}/pdf`, { token: tokens.coA, body: {} });
-      assert.equal(pdf.status, 200);
-      assert.equal(pdf.buf.slice(0, 4).toString(), '%PDF');
-      const t = pdfText(pdf.buf);
+      assert.equal((await pdfRequest('POST', `/api/visit-cards/${cid}/pdf`, { token: tokens.coA, body: {} })).status, 403);
+      const adminPdf = await pdfRequest('POST', `/api/visit-cards/${cid}/pdf`, { token: tokens.adminA, body: {} });
+      assert.equal(adminPdf.status, 200);
+      assert.equal(adminPdf.buf.slice(0, 4).toString(), '%PDF');
+      const t = pdfText(adminPdf.buf);
       if (t) {
         assert.ok(t.includes('TF방문기업'));
         assert.ok(t.includes('전주시 완산구'));
         assert.ok(!t.includes('미승인'));
       }
-      const adminPdf = await pdfRequest('POST', `/api/visit-cards/${cid}/pdf`, { token: tokens.adminA, body: {} });
-      assert.equal(adminPdf.status, 200);
       assert.equal((await pdfRequest('POST', `/api/visit-cards/${cid}/pdf`, { token: tokens.adminB, body: {} })).status, 403);
     });
 
@@ -669,7 +683,8 @@ describe('Teacher forms 2026-12-11', { timeout: 240000 }, () => {
       assert.equal(put.data.card.reviewed_at, null);
       const pdf = await pdfRequest('POST', `/api/visit-cards/${cid}/pdf`, { token: tokens.coA, body: {} });
       assert.equal(pdf.status, 403);
-      assert.equal(pdf.json.code, 'VISIT_CARD_NOT_APPROVED');
+      // 기업 PDF 차단(FORBIDDEN) 또는 미승인(VISIT_CARD_NOT_APPROVED)
+      assert.ok(['FORBIDDEN', 'VISIT_CARD_NOT_APPROVED'].includes(pdf.json.code), pdf.json.code);
       assert.equal((await jsonRequest('DELETE', `/api/visit-cards/${cid}`, { token: tokens.coA })).status, 409);
     });
 
@@ -688,8 +703,9 @@ describe('Teacher forms 2026-12-11', { timeout: 240000 }, () => {
       assert.ok(sysList.data.cards.some((c) => c.id === gid));
       const ok = await jsonRequest('PATCH', `/api/visit-cards/${gid}/review`, { token: tokens.sys, body: { status: 'approved' } });
       assert.equal(ok.status, 200, JSON.stringify(ok.data));
-      const pdf = await pdfRequest('POST', `/api/visit-cards/${gid}/pdf`, { token: tokens.coGlobal, body: {} });
-      assert.equal(pdf.status, 200);
+      assert.equal((await pdfRequest('POST', `/api/visit-cards/${gid}/pdf`, { token: tokens.coGlobal, body: {} })).status, 403);
+      const sysPdf = await pdfRequest('POST', `/api/visit-cards/${gid}/pdf`, { token: tokens.sys, body: {} });
+      assert.equal(sysPdf.status, 200);
     });
 
     test('교사 작성 카드(source=teacher) + draft 삭제, 졸업생은 작성 불가', async () => {

@@ -49,26 +49,63 @@ function fillPayload(payload) {
     });
 }
 
+function isAdminEditor() {
+    return Boolean(me && auth.isStaffAdmin(me));
+}
+
 function buildBody() {
-    const body = {
-        payload: collectPayload(),
-        visitor_name: $('visitorName').value.trim() || undefined,
-        visitor_phone: $('visitorPhone').value.trim() || undefined,
-        visit_date: $('visitDate').value || undefined,
-    };
+    const body = { payload: collectPayload() };
+    if (isAdminEditor()) {
+        body.visitor_name = $('visitorName').value.trim() || undefined;
+        body.visitor_phone = $('visitorPhone').value.trim() || undefined;
+        body.visit_date = $('visitDate').value || undefined;
+    } else {
+        // 기업·교사: 기타사항 필드는 서버에서 무시·보존. UI에서도 제외
+        if (body.payload && body.payload.etc) delete body.payload.etc;
+    }
     const jobId = $('vcJobId').value;
     if (jobId) body.job_id = jobId;
     return body;
 }
 
+function applyRoleFieldLocks(locked) {
+    const admin = isAdminEditor();
+    const hint = $('vcAdminHint');
+    if (hint) hint.style.display = admin ? 'none' : '';
+    document.querySelectorAll('#vcForm [data-admin-field]').forEach((el) => {
+        el.disabled = locked || !admin;
+        if (!admin) el.title = '관리자만 입력할 수 있습니다';
+        else el.removeAttribute('title');
+    });
+    // 기업 구간(비관리자 필드)
+    document.querySelectorAll('#vcForm input:not([data-admin-field]), #vcForm textarea:not([data-admin-field]), #vcForm select:not([data-admin-field])').forEach((el) => {
+        // 관리자만 연 카드(작성자 아님)면 기업 구간은 읽기 전용
+        const authorOnly = admin && current && current.permissions && current.permissions.edit === false;
+        el.disabled = locked || authorOnly;
+    });
+}
+
 function applyState() {
     const st = current?.status;
-    const locked = st === 'submitted';
-    document.querySelectorAll('#vcForm input, #vcForm textarea, #vcForm select').forEach((el) => { el.disabled = locked; });
+    const locked = st === 'submitted' && !(isAdminEditor() && current?.permissions?.edit_admin_fields);
+    const companyLocked = st === 'submitted';
+    applyRoleFieldLocks(companyLocked);
+    // 관리자: submitted여도 관리자 필드만 편집 가능
+    if (isAdminEditor() && st === 'submitted') {
+        document.querySelectorAll('#vcForm [data-admin-field]').forEach((el) => { el.disabled = false; });
+    }
     $('statusBadge').innerHTML = current ? statusBadge(st) + ` <span class="fs-note" style="margin:0;">#${FormSheet.esc(current.id)}</span>` : '<span class="fs-note" style="margin:0;">새 카드</span>';
-    $('btnSaveDraft').disabled = locked;
-    $('btnSubmit').disabled = locked || st === 'approved';
-    $('btnDelete').style.display = current && (st === 'draft' || st === 'rejected') ? '' : 'none';
+    const canAuthorEdit = !current || current.permissions?.edit !== false;
+    const canAdminSave = isAdminEditor() && (!current || current.permissions?.edit_admin_fields);
+    if (canAdminSave && companyLocked) {
+        $('btnSaveDraft').disabled = false;
+        $('btnSaveDraft').textContent = '관리자 항목 저장';
+    } else {
+        $('btnSaveDraft').textContent = '임시저장';
+        $('btnSaveDraft').disabled = companyLocked || (current && !canAuthorEdit);
+    }
+    $('btnSubmit').disabled = companyLocked || st === 'approved' || (current && !canAuthorEdit);
+    $('btnDelete').style.display = current && (st === 'draft' || st === 'rejected') && canAuthorEdit ? '' : 'none';
     const rej = $('rejectBox');
     if (st === 'rejected' && current.rejection_reason) {
         rej.style.display = '';
@@ -76,15 +113,22 @@ function applyState() {
     } else {
         rej.style.display = 'none';
     }
-    // PDF: 승인 후 활성. 작성자 draft 는 「미승인」 워터마크 미리보기
+    // PDF: 관리자만. 승인 후 정식 / draft 미리보기
     const pdf = $('btnPdf');
-    if (!current) {
-        pdf.disabled = true; pdf.textContent = 'PDF 다운로드'; $('pdfHint').textContent = '저장 후 PDF를 받을 수 있습니다.';
+    if (!isAdminEditor()) {
+        pdf.disabled = true;
+        pdf.textContent = 'PDF 다운로드';
+        $('pdfHint').textContent = 'PDF 출력은 관리자만 가능합니다.';
+    } else if (!current) {
+        pdf.disabled = true; pdf.textContent = 'PDF 다운로드'; $('pdfHint').textContent = '카드를 연 뒤 PDF를 받을 수 있습니다.';
     } else if (st === 'approved') {
         pdf.disabled = false; pdf.textContent = 'PDF 다운로드'; $('pdfHint').textContent = '';
-    } else {
+    } else if (st === 'draft') {
         pdf.disabled = false; pdf.textContent = '미승인 미리보기 PDF';
-        $('pdfHint').textContent = st === 'submitted' ? '승인 대기 중입니다. 승인 후 정식 PDF를 받을 수 있습니다.' : '승인 전 PDF에는 「미승인」 워터마크가 표시됩니다.';
+        $('pdfHint').textContent = '승인 전 PDF에는 「미승인」 워터마크가 표시됩니다.';
+    } else {
+        pdf.disabled = true; pdf.textContent = 'PDF 다운로드';
+        $('pdfHint').textContent = '승인 대기 중입니다. 승인 후 PDF를 받을 수 있습니다.';
     }
 }
 
@@ -104,8 +148,8 @@ function newCard() {
     $('vcForm').reset();
     $('vcJobId').value = jobId;
     openCard(null);
-    // 로그인 사용자 정보로 방문자 기본값 (교사 방문 작성 시 수정 가능)
-    if (me && me.user_type === 'teacher') {
+    // 방문자 기본값은 관리자만 설정
+    if (isAdminEditor()) {
         $('visitorName').value = me.name || '';
         $('visitorPhone').value = me.phone || '';
         $('visitDate').value = formatLocalDate(new Date());
@@ -128,7 +172,7 @@ async function loadList() {
             <td class="fs-center">${c.created_at ? FormSheet.esc(formatLocalDate(c.created_at)) : '-'}</td>
             <td class="fs-center">${statusBadge(c.status)}</td>
             <td class="fs-center"><button type="button" class="btn btn-secondary btn-sm" data-open="${FormSheet.esc(c.id)}">열기</button>
-                ${c.status === 'approved' ? `<button type="button" class="btn btn-primary btn-sm" data-pdf="${FormSheet.esc(c.id)}">PDF</button>` : ''}</td>
+                ${isAdminEditor() && c.status === 'approved' ? `<button type="button" class="btn btn-primary btn-sm" data-pdf="${FormSheet.esc(c.id)}">PDF</button>` : ''}</td>
         </tr>`).join('');
         body.querySelectorAll('[data-open]').forEach((b) => { b.onclick = () => loadOne(b.getAttribute('data-open')); });
         body.querySelectorAll('[data-pdf]').forEach((b) => { b.onclick = () => downloadPdf(b.getAttribute('data-pdf')); });
@@ -203,7 +247,11 @@ async function downloadPdf(id) {
         await api.visitCards.pdf(target);
         FormSheet.toast('PDF 다운로드를 시작했습니다.');
     } catch (e) {
-        FormSheet.toast(e.code === 'VISIT_CARD_NOT_APPROVED' ? '승인된 카드만 PDF를 받을 수 있습니다.' : 'PDF 실패: ' + FormSheet.errMessage(e), true);
+        FormSheet.toast(
+            e.code === 'VISIT_CARD_NOT_APPROVED' ? '승인된 카드만 PDF를 받을 수 있습니다.'
+                : (e.status === 403 ? 'PDF는 관리자만 출력할 수 있습니다.' : 'PDF 실패: ' + FormSheet.errMessage(e)),
+            true
+        );
     }
 }
 

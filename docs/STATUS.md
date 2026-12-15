@@ -1,8 +1,15 @@
 # STATUS — jjobb_v2 (living)
 
 최종 갱신: 2026-12-15  
-현재 단계: **Sprint 7+ / 교사 워크플로 감사 — QA GO-with-notes**  
+현재 단계: **Sprint 7+ / 상담카드 로고·방문카드 역할 분리**  
 전체 P0 구현: **약 92%** (교사 양식 P0 7건 구현·QA Q-1~14 Pass. **워크넷·알림톡 실연동 0%** — 게이트 `unknown`)
+
+## 2026-12-15 — 취업상담카드 로고 + 방문카드 역할 분리
+
+- 취업상담카드 PDF: 좌 `pureun-deungdae.jpg`(푸른등대), 우 `jeonju-technical.jpg`(전주공고) — `backend/assets/pdf-logos/`.
+- 방문카드: 기업·교사는 업체·구인·근로·전형만. 관리자만 기타·방문자·방문일·PDF (`permissions.edit_admin_fields` / `pdf`).
+- 테스트: `teacher-forms-2026-12-11.test.js` 재통과 목표. REQ-CNS-004, REQ-DOC-001, REQ-JOB-008.
+- 문서: `docs/04-api-design.md`, `docs/05-frontend-ia.md`.
 
 ## QA 2026-12-15 — 교사 우선 워크플로 감사 (T1–T5) — **GO-with-notes**
 

@@ -13,7 +13,7 @@ const { query } = require('../config/database');
 const { auth } = require('../middleware/auth');
 const { authorize } = require('../middleware/authorize');
 const { schoolScope, assertSameSchool } = require('../middleware/schoolScope');
-const { isSystemAdmin, canonicalRole } = require('../lib/roles');
+const { isSystemAdmin, isStaffAdmin, canonicalRole } = require('../lib/roles');
 const { sendError } = require('../lib/httpErrors');
 const rbac = require('../modules/rbac');
 const notify = require('../modules/notify');
@@ -60,6 +60,43 @@ async function loadCard(id) {
 
 const { normalizeVisitPayload, companyNameOf } = require('../modules/documents/visit-payload');
 
+/** 관리자 전용: 기타사항·방문자·방문일 (기업/교사는 기업·구인·근로·전형만) */
+const ADMIN_FLAT_KEYS = ['etc_notes'];
+
+function stripAdminPayloadFields(payload) {
+  if (!payload || typeof payload !== 'object') return payload;
+  const out = { ...payload };
+  for (const k of ADMIN_FLAT_KEYS) delete out[k];
+  if (out.etc && typeof out.etc === 'object') {
+    const etc = { ...out.etc };
+    delete etc.note;
+    out.etc = etc;
+  }
+  return out;
+}
+
+function mergePreserveAdminFields(incoming, existing) {
+  const base = stripAdminPayloadFields(incoming);
+  const prev = (existing && typeof existing === 'object') ? existing : {};
+  if (prev.etc_notes != null && base.etc_notes == null) base.etc_notes = prev.etc_notes;
+  if (prev.etc && typeof prev.etc === 'object') {
+    base.etc = { ...(base.etc || {}), note: (prev.etc.note != null ? prev.etc.note : (base.etc && base.etc.note)) };
+    if (base.etc.note == null && prev.etc_notes != null) base.etc.note = prev.etc_notes;
+  }
+  return base;
+}
+
+function applyAdminPayloadFields(target, incoming) {
+  const out = { ...(target || {}) };
+  const src = (incoming && typeof incoming === 'object') ? incoming : {};
+  if (Object.prototype.hasOwnProperty.call(src, 'etc_notes')) out.etc_notes = src.etc_notes;
+  if (src.etc && typeof src.etc === 'object' && Object.prototype.hasOwnProperty.call(src.etc, 'note')) {
+    out.etc = { ...(out.etc || {}), note: src.etc.note };
+    out.etc_notes = src.etc.note != null ? String(src.etc.note) : out.etc_notes;
+  }
+  return out;
+}
+
 function parsePayload(raw) {
   if (raw === undefined) return { provided: false };
   if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) return { error: 'payload must be an object' };
@@ -79,6 +116,11 @@ function parseMeta(body) {
     else return { error: 'visit_date must be YYYY-MM-DD' };
   }
   return { value: out };
+}
+
+/** PDF·기타/방문자 필드: 학교/시스템 관리자(승인자)만 */
+async function canAdminVisitFields(req, card) {
+  return canReview(req, card);
 }
 
 async function checkJob(req, jobId, card) {
@@ -151,14 +193,17 @@ async function notifyAuthor(card, approved, reason) {
 async function withFlags(req, card) {
   const author = isAuthor(req.user, card);
   const reviewer = await canReview(req, card);
+  const adminFields = reviewer;
   return {
     ...card,
     permissions: {
       edit: author && ['draft', 'rejected', 'approved'].includes(card.status),
+      edit_admin_fields: adminFields,
       delete: author && ['draft', 'rejected'].includes(card.status),
       submit: author && ['draft', 'rejected'].includes(card.status),
       review: reviewer && card.status === 'submitted',
-      pdf: card.status === 'approved' ? (author || reviewer) : (author && card.status === 'draft'),
+      // PDF 출력은 관리자(승인자)만 — 승인 후 정식, draft 미리보기도 관리자만
+      pdf: adminFields && (card.status === 'approved' || card.status === 'draft'),
     },
   };
 }
@@ -249,14 +294,22 @@ router.post('/', auth, authorize('jobs', 'write'), schoolScope, async (req, res)
     const jobErr = await checkJob(req, body.job_id, { school_id: schoolId });
     if (jobErr) return sendError(res, jobErr.status, jobErr.code, jobErr.message);
 
+    // 기업·교사: 기업/구인/근로/전형만. 기타·방문자·방문일은 관리자만.
+    const adminOk = isStaffAdmin(req.user);
+    let payloadVal = pl.value || {};
+    if (!adminOk) payloadVal = stripAdminPayloadFields(payloadVal);
+    const visitorName = adminOk ? (meta.value.visitor_name || null) : null;
+    const visitorPhone = adminOk ? (meta.value.visitor_phone || null) : null;
+    const visitDate = adminOk ? (meta.value.visit_date || null) : null;
+
     const ins = await query(
       `INSERT INTO company_visit_cards
          (school_id, company_user_id, job_id, created_by, source, status, payload,
           visitor_name, visitor_phone, visit_date)
        VALUES ($1,$2,$3,$4,$5,'draft',$6::jsonb,$7,$8,$9)
        RETURNING id`,
-      [schoolId, companyUserId, body.job_id || null, req.user.id, source, JSON.stringify(pl.value || {}),
-       meta.value.visitor_name || null, meta.value.visitor_phone || null, meta.value.visit_date || null]
+      [schoolId, companyUserId, body.job_id || null, req.user.id, source, JSON.stringify(payloadVal),
+       visitorName, visitorPhone, visitDate]
     );
     const card = await loadCard(ins.rows[0].id);
     res.status(201).json({ card: await withFlags(req, card) });
@@ -284,15 +337,41 @@ router.put('/:id', auth, authorize('jobs', 'write'), schoolScope, async (req, re
   try {
     const card = await loadCard(req.params.id);
     if (!card) return sendError(res, 404, 'NOT_FOUND', '방문조사카드를 찾을 수 없습니다.');
-    if (!isAuthor(req.user, card)) return sendError(res, 403, 'FORBIDDEN', FORBIDDEN);
-    if (card.status === 'submitted') {
-      return sendError(res, 409, 'CONFLICT', '심사 중인 카드는 수정할 수 없습니다.');
-    }
+    const author = isAuthor(req.user, card);
+    const adminOk = await canAdminVisitFields(req, card);
+    if (!author && !adminOk) return sendError(res, 403, 'FORBIDDEN', FORBIDDEN);
+
     const body = req.body || {};
     const pl = parsePayload(body.payload);
     if (pl.error) return sendError(res, 400, 'VALIDATION', pl.error);
     const meta = parseMeta(body);
     if (meta.error) return sendError(res, 400, 'VALIDATION', meta.error);
+
+    // 관리자만: 기타·방문자·방문일 갱신 (제출 중에도 가능, 상태 유지)
+    if (!author && adminOk) {
+      const sets = ['updated_at = CURRENT_TIMESTAMP'];
+      const params = [];
+      if (pl.provided) {
+        const existing = (card.payload && typeof card.payload === 'object') ? { ...card.payload } : {};
+        // raw body로 기타만 병합 — 전체 normalize(pl.value)는 기업 필드를 비울 수 있음
+        const merged = applyAdminPayloadFields(existing, body.payload);
+        params.push(JSON.stringify(normalizeVisitPayload(merged)));
+        sets.push(`payload = $${params.length}::jsonb`);
+      }
+      for (const [k, v] of Object.entries(meta.value)) {
+        params.push(v);
+        sets.push(`${k} = $${params.length}`);
+      }
+      if (sets.length === 1) return sendError(res, 400, 'VALIDATION', '수정할 관리자 필드가 없습니다.');
+      params.push(card.id);
+      await query(`UPDATE company_visit_cards SET ${sets.join(', ')} WHERE id = $${params.length}`, params);
+      const updated = await loadCard(card.id);
+      return res.json({ card: await withFlags(req, updated) });
+    }
+
+    if (card.status === 'submitted') {
+      return sendError(res, 409, 'CONFLICT', '심사 중인 카드는 수정할 수 없습니다.');
+    }
     if (body.job_id !== undefined && body.job_id !== null) {
       const jobErr = await checkJob(req, body.job_id, card);
       if (jobErr) return sendError(res, jobErr.status, jobErr.code, jobErr.message);
@@ -302,8 +381,24 @@ router.put('/:id', auth, authorize('jobs', 'write'), schoolScope, async (req, re
     const nextStatus = card.status === 'approved' ? 'submitted' : 'draft';
     const sets = ['status = $1', 'updated_at = CURRENT_TIMESTAMP'];
     const params = [nextStatus];
-    if (pl.provided) { params.push(JSON.stringify(pl.value)); sets.push(`payload = $${params.length}::jsonb`); }
-    for (const [k, v] of Object.entries(meta.value)) { params.push(v); sets.push(`${k} = $${params.length}`); }
+    if (pl.provided) {
+      let payloadVal = pl.value;
+      if (adminOk) {
+        // 작성자이자 관리자: 전체 허용
+        payloadVal = pl.value;
+      } else {
+        payloadVal = mergePreserveAdminFields(pl.value, card.payload);
+      }
+      params.push(JSON.stringify(payloadVal));
+      sets.push(`payload = $${params.length}::jsonb`);
+    }
+    if (adminOk) {
+      for (const [k, v] of Object.entries(meta.value)) {
+        params.push(v);
+        sets.push(`${k} = $${params.length}`);
+      }
+    }
+    // 비관리자 작성자는 visitor/visit_date 무시
     if (body.job_id !== undefined) { params.push(body.job_id || null); sets.push(`job_id = $${params.length}`); }
     if (nextStatus === 'submitted') {
       sets.push('reviewed_by = NULL', 'reviewed_at = NULL', 'rejection_reason = NULL');
@@ -422,10 +517,14 @@ router.post('/:id/pdf', auth, authorize('jobs', 'read'), schoolScope, async (req
     const card = await loadCard(req.params.id);
     if (!card) return sendError(res, 404, 'NOT_FOUND', '방문조사카드를 찾을 수 없습니다.');
     if (!(await canView(req, card))) return sendError(res, 403, 'FORBIDDEN', FORBIDDEN);
+    // PDF 출력은 관리자(승인자)만
+    if (!(await canAdminVisitFields(req, card))) {
+      return sendError(res, 403, 'FORBIDDEN', '방문조사카드 PDF는 관리자만 출력할 수 있습니다.');
+    }
 
     let watermark = null;
     if (card.status !== 'approved') {
-      if (isAuthor(req.user, card) && card.status === 'draft') {
+      if (card.status === 'draft') {
         watermark = '미승인';
       } else {
         return sendError(res, 403, 'VISIT_CARD_NOT_APPROVED', '승인된 방문조사카드만 PDF로 내려받을 수 있습니다.');

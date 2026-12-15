@@ -148,13 +148,13 @@
 | Method | Path | 설명 |
 |--------|------|------|
 | GET | `/api/visit-cards?status=&company_id=` | `{ cards, total }` — 작성자 본인 또는 승인권한자(학교 범위) |
-| POST | `/api/visit-cards` | draft 생성 `{ job_id?, payload{…}, visitor_name?, visitor_phone?, visit_date? }` → 201 `{ card }` |
-| GET | `/api/visit-cards/:id` | `{ card }` (+`permissions` 플래그 `can_edit/can_review/can_pdf`). 타교 403 |
-| PUT | `/api/visit-cards/:id` | draft·rejected(→draft)·approved(→`submitted` 회귀, 심사 필드 초기화)만 수정. submitted 중 수정 **409** |
+| POST | `/api/visit-cards` | draft 생성 `{ job_id?, payload{…}, visitor_name?, visitor_phone?, visit_date? }` → 201 `{ card }`. **기업·교사**는 payload의 업체·구인·근로·전형만 저장(기타·방문자·방문일은 무시). 관리자만 기타/방문자/방문일 기록 |
+| GET | `/api/visit-cards/:id` | `{ card }` (+`permissions`: `edit`, `edit_admin_fields`, `review`, `pdf`). 타교 403 |
+| PUT | `/api/visit-cards/:id` | 작성자: draft·rejected(→draft)·approved(→`submitted` 회귀)만 수정, submitted 중 **409**. **관리자(승인자)**: 작성자가 아니어도 기타·방문자·방문일만 submitted 중에도 갱신 가능 |
 | DELETE | `/api/visit-cards/:id` | draft·rejected만 |
 | POST | `/api/visit-cards/:id/submit` | draft→submitted. 승인권한자 인앱 알림 `VISIT_CARD_SUBMITTED` |
 | PATCH | `/api/visit-cards/:id/review` | `{ status: approved\|rejected, rejection_reason? }`. submitted 아니면 **409**, 반려 사유 필수 400. 감사 로그 + 작성자 알림 `VISIT_CARD_APPROVED/REJECTED` |
-| POST | `/api/visit-cards/:id/pdf` | 승인 카드 → 201 `{ file, card_id, preview:false }`(`files.kind=visit_card_pdf`). 미승인은 **403 `VISIT_CARD_NOT_APPROVED`**. 예외: 작성자의 `draft`만 「미승인」 워터마크 미리보기(`preview:true`) 허용 |
+| POST | `/api/visit-cards/:id/pdf` | **관리자(승인자)만**. 승인 카드 → PDF. 미승인은 **403 `VISIT_CARD_NOT_APPROVED`**. 예외: 관리자의 `draft` 「미승인」 워터마크 미리보기. 기업·교사 PDF **403** |
 
 `payload` 키(form1, 알 수 없는 키는 PDF에서 무시): 업체현황 `company_name ceo_name biz_reg_no homepage address phone fax industry recruiter_name recruiter_phone business_desc employee_count email military_exemption(designated|undesignated)`, 구인사항 `hire_count work_location hire_field employment_form(regular|irregular) job_duty preferences`, 근로조건 `salary work_time weekly_hours daily_basic_hours daily_overtime_hours meal_time ins_national_pension ins_health ins_employment ins_industrial meal_provided dormitory commute_bus welfare_other`, 전형사항 `apply_period apply_method apply_documents interview_date join_date`, 기타 `etc_notes`. PDF는 form1과 같이 A4 1쪽.
 

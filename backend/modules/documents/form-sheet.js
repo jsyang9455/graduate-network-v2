@@ -76,10 +76,12 @@ function contentBox(doc) {
 
 function layoutChecks(doc, fonts, items, inner, size) {
   doc.font(fonts.regular).fontSize(size);
-  const box = TOKENS.CHECK_SIZE;
-  const gap = 3;
-  const sep = 9;
-  const lineH = Math.max(size + 4, box + 3);
+  // 소형 글꼴(취업상담카드 1쪽 압축)일 때 체크·간격 축소
+  const compact = size <= 7.5;
+  const box = compact ? Math.max(6, TOKENS.CHECK_SIZE - 2) : TOKENS.CHECK_SIZE;
+  const gap = compact ? 2 : 3;
+  const sep = compact ? 5 : 9;
+  const lineH = Math.max(size + (compact ? 2 : 4), box + (compact ? 2 : 3));
   const lines = [[]];
   let x = 0;
   for (const it of items || []) {
@@ -93,7 +95,7 @@ function layoutChecks(doc, fonts, items, inner, size) {
     lines[lines.length - 1].push({ it, label, x, w });
     x += w + sep;
   }
-  return { lines, lineH, height: lines.length * lineH };
+  return { lines, lineH, height: lines.length * lineH, checkSize: box, gap };
 }
 
 function cellText(cell) {
@@ -103,7 +105,7 @@ function cellText(cell) {
 }
 
 function measureCell(doc, fonts, cell, w, baseSize) {
-  const pad = TOKENS.PAD;
+  const pad = baseSize <= 7.5 ? 2 : TOKENS.PAD;
   const inner = Math.max(w - pad * 2, 4);
   const size = cell.size || baseSize;
   let h = 0;
@@ -124,8 +126,8 @@ function measureCell(doc, fonts, cell, w, baseSize) {
 
 function drawCell(doc, fonts, p, x, y, w, h, baseSize, trace) {
   const { cell } = p;
-  const pad = TOKENS.PAD;
   const size = cell.size || baseSize;
+  const pad = size <= 7.5 ? 2 : TOKENS.PAD;
   const fill = cell.fill || (cell.head ? TOKENS.HEAD_BG : null);
 
   doc.save();
@@ -228,12 +230,14 @@ function drawCell(doc, fonts, p, x, y, w, h, baseSize, trace) {
         const last = line[line.length - 1];
         shift = Math.max(0, (inner - (last.x + last.w)) / 2);
       }
+      const ck = checks.checkSize || TOKENS.CHECK_SIZE;
+      const cgap = checks.gap != null ? checks.gap : 3;
       line.forEach((seg) => {
         const bx = x + pad + shift + seg.x;
         let tx = bx;
         if (!seg.it.plain) {
-          checkBox(doc, bx, ly + (checks.lineH - TOKENS.CHECK_SIZE) / 2, TOKENS.CHECK_SIZE, !!seg.it.checked);
-          tx = bx + TOKENS.CHECK_SIZE + 3;
+          checkBox(doc, bx, ly + (checks.lineH - ck) / 2, ck, !!seg.it.checked);
+          tx = bx + ck + cgap;
         }
         doc.text(seg.label, tx, ly + (checks.lineH - size) / 2 - 1, { lineBreak: false });
         if (trace) trace.push({ type: 'check', label: seg.label, checked: !!seg.it.checked, plain: !!seg.it.plain });
@@ -341,23 +345,54 @@ function drawTable(doc, fonts, spec) {
 function drawTitle(doc, fonts, title, o = {}) {
   const box = contentBox(doc);
   let y = o.y != null ? o.y : doc.y;
-  if (o.topText) {
-    doc.font(fonts.regular).fontSize(8).fillColor(TOKENS.MUTED)
-      .text(o.topText, box.left, y, { width: box.width, height: 12, align: 'left' });
-    y += 14;
-  }
   const size = o.size || TOKENS.TITLE_SIZE;
-  doc.font(fonts.bold).fontSize(size).fillColor(TOKENS.TITLE)
-    .text(title, box.left, y, { width: box.width, height: size + 8, align: 'center' });
-  y += size + 8;
+  const hasLogos = Boolean(o.leftLogo || o.rightLogo);
+
+  // 좌·우 로고 + 중앙 제목 (취업상담카드 원본 양식: 푸른등대 / 학교 로고)
+  if (hasLogos) {
+    const logoH = o.logoHeight != null ? o.logoHeight : 30;
+    const logoMaxW = o.logoMaxW != null ? o.logoMaxW : 128;
+    const afterGap = o.afterGap != null ? o.afterGap : 8;
+    if (o.leftLogo) {
+      try {
+        doc.image(o.leftLogo, box.left, y, { fit: [logoMaxW, logoH], align: 'left', valign: 'center' });
+      } catch (_) { /* missing/unsupported logo */ }
+    }
+    if (o.rightLogo) {
+      try {
+        doc.image(o.rightLogo, box.left + box.width - logoMaxW, y, {
+          fit: [logoMaxW, logoH], align: 'right', valign: 'center',
+        });
+      } catch (_) { /* missing/unsupported logo */ }
+    }
+    const titleTop = y + Math.max(0, (logoH - size) / 2);
+    doc.font(fonts.bold).fontSize(size).fillColor(TOKENS.TITLE)
+      .text(title, box.left + logoMaxW + 4, titleTop, {
+        width: Math.max(40, box.width - logoMaxW * 2 - 8),
+        height: size + 6,
+        align: 'center',
+        lineBreak: false,
+      });
+    y += logoH + afterGap;
+  } else {
+    if (o.topText) {
+      doc.font(fonts.regular).fontSize(8).fillColor(TOKENS.MUTED)
+        .text(o.topText, box.left, y, { width: box.width, height: 12, align: 'left' });
+      y += 14;
+    }
+    doc.font(fonts.bold).fontSize(size).fillColor(TOKENS.TITLE)
+      .text(title, box.left, y, { width: box.width, height: size + 8, align: 'center' });
+    y += size + 8;
+  }
   if (o.rightText) {
     doc.font(fonts.regular).fontSize(9).fillColor(TOKENS.TEXT)
       .text(o.rightText, box.left, y, { width: box.width, height: 12, align: 'right' });
     y += 14;
   }
   doc.fillColor(TOKENS.TEXT);
-  doc.y = y + 4;
-  return y + 4;
+  const bottomGap = o.bottomGap != null ? o.bottomGap : 4;
+  doc.y = y + bottomGap;
+  return y + bottomGap;
 }
 
 function finalizePages(doc, fonts, opts) {

@@ -1,9 +1,22 @@
 'use strict';
 
+const fs = require('fs');
+const path = require('path');
 const { packDocx, p, h1, h2, kvTable } = require('./docx');
 const {
   H, T, C, P, TOKENS, checkItems, drawTable, drawTitle, createSheetPdf, normalizePhotos, contentBox,
 } = require('./form-sheet');
+
+const PDF_LOGO_DIR = path.join(__dirname, '../../assets/pdf-logos');
+const LOGO_LEFT = path.join(PDF_LOGO_DIR, 'pureun-deungdae.jpg');   // 푸른등대 한국장학재단
+const LOGO_RIGHT = path.join(PDF_LOGO_DIR, 'jeonju-technical.jpg'); // 전주공업고등학교
+
+function resolvePdfLogo(filePath) {
+  try {
+    if (filePath && fs.existsSync(filePath)) return filePath;
+  } catch (_) { /* ignore */ }
+  return null;
+}
 
 function mark(on) {
   return on ? '☑' : '☐';
@@ -229,7 +242,7 @@ function customValueCells(item, value) {
     return C(checkItems(opts, value), { colSpan: 3 });
   }
   if (Array.isArray(value)) return T(value.join(', '), { colSpan: 3 });
-  return T(value == null ? '' : String(value), { colSpan: 3, minH: type === 'textarea' ? 44 : 0 });
+  return T(value == null ? '' : String(value), { colSpan: 3, minH: type === 'textarea' ? 24 : 0 });
 }
 
 function hasCustomValue(v) {
@@ -283,20 +296,31 @@ async function renderEmploymentCardPdf(journal, student, cardIn, opts = {}) {
   const c = buildCardView(journal, student, cardIn);
   const tpl = interpretTemplate(opts.template, c.custom);
   const trace = opts.trace || null;
+  const leftLogo = opts.leftLogo || resolvePdfLogo(LOGO_LEFT);
+  const rightLogo = opts.rightLogo || resolvePdfLogo(LOGO_RIGHT);
 
+  // 1쪽 고정: 여백·로고·행·사진 압축
   return createSheetPdf((doc, fonts) => {
     const box = contentBox(doc);
-    const half = (box.width - 78 * 2) / 2;
-    const colWidths = [78, half, 78, half];
+    const half = (box.width - 64 * 2) / 2;
+    const colWidths = [64, half, 64, half];
 
+    // 원본 양식: 좌 푸른등대 · 우 전주공고 로고 + 중앙 제목
     drawTitle(doc, fonts, '졸업생 취업상담카드', {
-      topText: opts.schoolName || c.school_name || '',
+      leftLogo,
+      rightLogo,
+      size: 13,
+      logoHeight: 16,
+      logoMaxW: 88,
+      afterGap: 2,
+      bottomGap: 1,
+      topText: (leftLogo || rightLogo) ? null : (opts.schoolName || c.school_name || ''),
     });
 
     const rows = [];
     const sectionHead = (key, fallback) => ({
-      cells: [H(tpl.titles.get(key) || fallback, { colSpan: 4, align: 'left', valign: 'middle' })],
-      minH: 20,
+      cells: [H(tpl.titles.get(key) || fallback, { colSpan: 4, align: 'left', valign: 'middle', size: 7.5 })],
+      minH: 12,
     });
     const vis = (k) => !tpl.hidden.has(k);
 
@@ -364,7 +388,7 @@ async function renderEmploymentCardPdf(journal, student, cardIn, opts = {}) {
       line({ key: 'types', label: '상담유형', span: 3, checks: checkItems(OPT.types, c.types) });
       // 사진칸 (최대 4장)
       rows.push({
-        cells: [H('사진\n(최대 4장)'), P(normalizePhotos(opts.photos), { colSpan: 3 })],
+        cells: [H('사진\n(최대 4장)'), P(normalizePhotos(opts.photos), { colSpan: 3, minH: 36 })],
       });
     });
 
@@ -459,9 +483,9 @@ async function renderEmploymentCardPdf(journal, student, cardIn, opts = {}) {
       line({
         key: 'topics', label: '상담 주제', span: 3, checks: withOther(checkItems(OPT.topics, c.topics), c.topic_other),
       });
-      line({ key: 'request_content', label: '상담 요청 내용', span: 3, text: c.request_content, minH: 56 });
-      line({ key: 'difficulties', label: '현재 어려움', span: 3, text: c.difficulties, minH: 44 });
-      line({ key: 'improvements', label: '보완 필요사항', span: 3, text: c.improvements, minH: 44 });
+      line({ key: 'request_content', label: '상담 요청 내용', span: 3, text: c.request_content, minH: 22 });
+      line({ key: 'difficulties', label: '현재 어려움', span: 3, text: c.difficulties, minH: 18 });
+      line({ key: 'improvements', label: '보완 필요사항', span: 3, text: c.improvements, minH: 18 });
     });
 
     section('diagnosis', '6. 상담자 진단', () => {
@@ -482,25 +506,37 @@ async function renderEmploymentCardPdf(journal, student, cardIn, opts = {}) {
     });
 
     section('summary', '7. 상담자 종합 의견', () => {
-      line({ key: 'summary', label: '종합 판단', span: 3, text: c.summary, minH: 80 });
+      line({ key: 'summary', label: '종합 판단', span: 3, text: c.summary, minH: 28 });
     });
 
     for (const extra of tpl.extraSections) {
-      rows.push({ cells: [H(extra.title, { colSpan: 4, align: 'left', valign: 'middle' })], minH: 20 });
+      rows.push({ cells: [H(extra.title, { colSpan: 4, align: 'left', valign: 'middle' })], minH: 12 });
       for (const { item, value } of extra.items) {
         rows.push([H(item.label), customValueCells(item, value)]);
       }
     }
 
-    drawTable(doc, fonts, { colWidths, rows, size: TOKENS.BODY_SIZE, trace });
+    // 쪽 나눔 여유: bottom을 살짝 넓혀 마지막 행이 넘어가지 않게
+    drawTable(doc, fonts, {
+      colWidths,
+      rows,
+      size: 7,
+      minRowH: 11,
+      bottom: box.bottom + 6,
+      trace,
+    });
 
-    doc.font(fonts.regular).fontSize(8).fillColor(TOKENS.MUTED);
-    const y = Math.min(doc.y + 8, box.bottom - 12);
+    doc.font(fonts.regular).fontSize(6.5).fillColor(TOKENS.MUTED);
+    const y = Math.min(doc.y + 2, doc.page.height - doc.page.margins.bottom - 8);
     doc.text(
       `작성일: ${new Date().toLocaleDateString('ko-KR', { timeZone: 'Asia/Seoul' })}   |   JJOBB 전북지역 졸업생 취업지원플랫폼에서 생성`,
-      box.left, y, { width: box.width, height: 12, align: 'right' }
+      box.left, y, { width: box.width, height: 9, align: 'right' }
     );
-  }, { footer: opts.schoolName || '졸업생 취업상담카드', title: '졸업생 취업상담카드' });
+  }, {
+    margin: 20,
+    footer: opts.schoolName || '졸업생 취업상담카드',
+    title: '졸업생 취업상담카드',
+  });
 }
 
 async function renderEmploymentCardDocx(journal, student, cardIn) {

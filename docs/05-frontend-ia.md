@@ -58,6 +58,8 @@ v1은 다페이지 HTML이다. 라우터 프레임워크 없이 **페이지 파�
 | 상담 대장 | `counseling-ledger.html`, `js/counseling-ledger.js` | 연도·기간·방식 필터, 10행/쪽 미리보기(빈 행 채움), 행 추가/수정/삭제 모달, 「상담기록에서 생성」(`created/updated/skipped` 토스트), PDF. 상담교사·관리자만(`auth.roleAllowsHref`) (REQ-CNS-010) |
 | 기업체방문조사카드 | `visit-card.html`, `js/visit-card.js` | form1 섹션 표(업체현황·구인사항·근로조건·전형사항·기타·방문자), 임시저장·제출, 내 카드 목록·상태 배지·반려 사유, 승인 후 PDF(미승인은 「미승인」 워터마크 미리보기). 기업은 `job-create.html` 상단 버튼으로 진입, 교사·기업·관리자 (REQ-JOB-008). `payload` 키: `company.*`, `hiring.*`, `conditions.*`, `process.*`, `etc.note` |
 | 카드 승인 | `admin-users.html` 「방문조사카드」 탭(기업 승인 탭 옆), `js/admin-visit-cards.js` | 대기 목록 → 상세 모달(읽기 전용 표) → 승인/반려(사유 필수)/PDF. **새 관리자 사이드바 항목 없음** |
+| 방문카드 역할 | `visit-card.html`, `js/visit-card.js` | **기업·교사:** 업체·구인·근로·전형 등록·제출. **관리자:** 기타사항·방문자·방문일 입력 + PDF 출력만 (REQ-JOB-008) |
+| 취업상담카드 PDF 로고 | `employment-card.js` + `backend/assets/pdf-logos/` | 좌 푸른등대·우 전주공고 JPG 헤더 (REQ-CNS-004/DOC-001) |
 | 양식 관리 | `admin-counseling-forms.html`, `js/admin-counseling-forms.js` (사이드바 비노출) | 일지/카드 섹션·항목 추가·삭제(소프트)·↑↓ 정렬. 시스템 항목은 삭제 비활성·숨김만. 진입: 카드·일지의 「양식 관리」 버튼(`counseling:manage`) (REQ-CNS-009) |
 | 도움말(공개) | `help.html`, `js/auth.js` | `requireAuth` 없음. `auth.isPublicPath()`로 help/index/login/register는 역할·권한 메뉴 숨김 대상에서 제외. 헤더 `index.html`·`login.html`에 평문 `도움말` 링크 추가 (REQ-PLT-008) |
 | 사이드바 링크 | `js/auth.js` `ensureTeacherFormMenuLinks` | 교사·관리자: 상담대장, 교사·기업·관리자: 기업방문카드 (`ensureJournalMenuLink` 패턴, 역할별 `roleAllowsHref`) |

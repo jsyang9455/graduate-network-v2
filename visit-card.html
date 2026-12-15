@@ -34,7 +34,7 @@
 
     <main class="form-sheet-wrap">
         <h1 class="form-sheet-title">기업체 방문조사카드</h1>
-        <p class="fs-note">기업 방문(또는 구인희망 등록) 내용을 작성해 제출하면 관리자가 승인합니다. 승인된 카드는 같은 양식의 PDF로 내려받을 수 있습니다. (REQ-JOB-008)</p>
+        <p class="fs-note">기업은 업체·구인·근로·전형 사항을 등록하고 제출합니다. 기타사항·방문자·방문일 입력과 PDF 출력은 관리자만 할 수 있습니다. (REQ-JOB-008)</p>
 
         <!-- 내 카드 목록 -->
         <h2 style="font-size:1.05rem;margin:1rem 0 0.4rem;color:#0f2b4c;">내가 작성한 카드</h2>
@@ -176,24 +176,25 @@
                 </tbody>
             </table>
 
-            <!-- 기타사항 + 방문자 -->
-            <table class="form-sheet fs-stack" aria-label="기타사항 및 방문자">
+            <!-- 기타사항 + 방문자 (관리자 전용) -->
+            <table class="form-sheet fs-stack" id="vcAdminSection" aria-label="기타사항 및 방문자">
                 <colgroup><col style="width:5.5rem"><col style="width:7.5rem"><col><col style="width:7.5rem"><col></colgroup>
                 <tbody>
                     <tr>
                         <th class="fs-side">기타<br>사항</th>
-                        <td colspan="4"><textarea data-k="etc.note" rows="3"></textarea></td>
+                        <td colspan="4"><textarea data-k="etc.note" data-admin-field rows="3" placeholder="관리자만 입력"></textarea></td>
                     </tr>
                     <tr>
                         <th class="fs-side" rowspan="2">방문자</th>
-                        <th>성명</th><td><input type="text" id="visitorName"></td>
-                        <th>연락처</th><td><input type="tel" id="visitorPhone"></td>
+                        <th>성명</th><td><input type="text" id="visitorName" data-admin-field></td>
+                        <th>연락처</th><td><input type="tel" id="visitorPhone" data-admin-field></td>
                     </tr>
                     <tr>
-                        <th>방문일</th><td colspan="3"><input type="date" id="visitDate" style="max-width:220px;"></td>
+                        <th>방문일</th><td colspan="3"><input type="date" id="visitDate" data-admin-field style="max-width:220px;"></td>
                     </tr>
                 </tbody>
             </table>
+            <p id="vcAdminHint" class="fs-note" style="display:none;margin-top:0.35rem;">기타사항·방문자·방문일·PDF는 관리자 계정으로 입력·출력합니다.</p>
         </form>
 
         <div class="fs-toolbar">
@@ -206,8 +207,8 @@
     </main>
 
     <script src="js/api.js?v=20261215"></script>
-    <script src="js/auth.js?v=20261215"></script>
+    <script src="js/auth.js?v=20261215b"></script>
     <script src="js/form-sheet.js?v=20261215"></script>
-    <script src="js/visit-card.js?v=20261215"></script>
+    <script src="js/visit-card.js?v=20261215c"></script>
 </body>
 </html>
