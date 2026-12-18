@@ -34,7 +34,7 @@ v1은 다페이지 HTML이다. 라우터 프레임워크 없이 **페이지 파�
 | 경력/이력 | `career.html` + `js/career.js` | **Sprint 1:** 이력서 마법사(복수·대표·미리보기·PDF). LocalStorage `career_*` 제거. `/api/resumes` |
 | 이력서 PDF | (신규 `resume.html` 또는 career 확장) | 미리보기·다운로드 |
 | 상담 예약 | `counseling.html` | 유지 |
-| 자격/교육/박람회/견학 | `certificates.html`, `education-programs.html`, `job-fair.html`, `industry-visit.html`, `certification-support.html` | Sprint 4: `industry-visit.html`은 `/api/field-trips` 사용. **2026-12-02:** `certification-support.html` UI 명칭 **청년취업지원**(안내 목적, API type `certification` 유지). 박람회·견학·청년취업지원은 **사이드바 공지사항**에만 두고 상단 네비는 대시보드/채용/밴드/상담/도움말로 통일 |
+| 자격/교육/박람회/견학 | `certificates.html`, `education-programs.html`, `job-fair.html`, `industry-visit.html`, `certification-support.html` | Sprint 4: `industry-visit.html`은 `/api/field-trips` 사용. **2026-12-02:** `certification-support.html` UI 명칭 **청년취업지원**(안내 목적, API type `certification` 유지). 박람회·견학·청년취업지원은 **사이드바 공지사항**에만 두고 상단 네비는 대시보드/채용/밴드/상담/도움말로 통일. **2026-12-18:** 사이드바 없는 페이지(index/help/login/register) 모바일 드로어에 `js/nav.js`가 동일 「공지사항」 3링크를 주입(PC 상단에는 숨김) |
 | 네트워킹 | `networking.html` | 유지 + 커뮤니티와 역할 정리 |
 | 커뮤니티 | `community.html` | Sprint 6: 분류·태그·스크랩·첨부·내 스크랩 (REQ-COM-002/003) |
 | 프로필 | `profile.html` | `/auth/me`만 |
@@ -67,6 +67,7 @@ v1은 다페이지 HTML이다. 라우터 프레임워크 없이 **페이지 파�
 ### 역할별 메뉴 (2026-11-27)
 - 로고 옆 문구 고정: `전북 직업계고 졸업생 취업 네트워크` (`js/school-brand.js`)
 - 기업: 진로상담·상담일지·경력관리·교육프로그램·청년취업지원·JJOBB 밴드(`networking.html`) 숨김 (사이드바+상단 네비, `auth.roleAllowsHref`)
+- **모바일 정합 (2026-12-18):** ≤768px 햄버거 드로어 = 상단 공통 링크 + (사이드바 있으면 embed / 없으면 「공지사항」 3링크 주입). PC 상단 네비에는 공지 비노출 유지
 - 알림 벨: 로그인 시 `user-menu`/`user-info` **안** 맨 앞(이름·로그아웃 옆). 공지 상단 메뉴 과다 노출 제거(2026-12-02)
 - 상담일지: 전 페이지 `ensureJournalMenuLink` 후 역할/RBAC으로 표시 — 페이지별 깜빡임 제거
 - **학생·졸업생 메뉴 라벨:** 사이드 `#journalMenu` → 「내 상담 내역」(열람). 교사·관리자 → 「상담일지」(작성). 페이지 제목·작성 CTA도 역할 분기 (`auth.applyJournalMenuLabel`, `counseling-journal.js`)

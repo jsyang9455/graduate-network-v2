@@ -257,7 +257,8 @@ body.nav-open .nav-toggle-bars span:nth-child(3) {
 }
 
 .nav-drawer-title,
-.nav-drawer-close {
+.nav-drawer-close,
+.nav-drawer-notice {
     display: none;
 }
 
@@ -965,6 +966,28 @@ footer {
         opacity: 1;
         text-decoration: none;
         outline: none;
+    }
+
+    /* 사이드바 없는 페이지(index 등): PC 사이드바「공지사항」과 동일 링크 */
+    .nav-drawer-notice {
+        display: block;
+        width: 100%;
+        margin-top: 0.5rem;
+        padding-top: 0.75rem;
+        border-top: 1px solid rgba(255, 255, 255, 0.22);
+    }
+
+    .nav-drawer-notice .nav-drawer-title {
+        margin-top: 0;
+        margin-bottom: 0.35rem;
+        opacity: 0.85;
+        font-size: 0.8rem;
+        letter-spacing: 0.02em;
+    }
+
+    .nav-drawer-notice .nav-notice-links {
+        margin: 0;
+        padding: 0;
     }
 
     .nav-drawer .auth-buttons,

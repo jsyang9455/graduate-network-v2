@@ -1,8 +1,22 @@
 # STATUS — jjobb_v2 (living)
 
-최종 갱신: 2026-12-15  
-현재 단계: **Sprint 7+ / 상담카드 로고·방문카드 역할 분리**  
+최종 갱신: 2026-12-18  
+현재 단계: **Sprint 7+ / 모바일 공지사항 정합**  
 전체 P0 구현: **약 92%** (교사 양식 P0 7건 구현·QA Q-1~14 Pass. **워크넷·알림톡 실연동 0%** — 게이트 `unknown`)
+
+## 2026-12-18 — 모바일 「공지사항」 누락 수정 (REQ-PLT-001/007)
+
+- 증상: 모바일 햄버거 메뉴에 공지사항(박람회·견학·청년취업지원) 미표시 — 랜딩 등 사이드바 없는 페이지는 상단 `.nav-links`만 드로어에 옮겨져 IA상 사이드바 전용 공지가 빠짐.
+- 수정: `js/nav.js`가 사이드바 없을 때 모바일 드로어에 「공지사항」 블록 주입; 사이드바 페이지는 기존 embed 유지·중복 제거. `css/style.css`로 PC 상단에는 숨김.
+- 검증(Puppeteer 390px): index/help/login 드로어에 공지 3링크 Pass; PC index 상단 비노출 Pass; jobs 모바일은 사이드바「공지사항」 embed Pass. 산출 `tmp-qa/mobile-notice-2026-12-18/`.
+- 캐시: `nav.js`·`style.css` `?v=20261218`. 문서: `docs/05-frontend-ia.md`.
+
+```
+Handoff: frontend → qa (optional)
+REQ: REQ-PLT-001, REQ-PLT-007
+Need: (optional) 로그인 페르소나별 모바일 드로어 회귀
+Done: mobile notice drawer + PC/mobile nav consistency
+```
 
 ## 2026-12-15 — 취업상담카드 로고 + 방문카드 역할 분리
 

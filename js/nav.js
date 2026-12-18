@@ -143,10 +143,64 @@
     return btn;
   }
 
+  /** PC 사이드바「공지사항」과 동일한 링크 — 사이드바 없는 페이지(index 등) 모바일 드로어용 */
+  const NOTICE_LINKS = [
+    { href: 'job-fair.html', label: '취업 박람회' },
+    { href: 'industry-visit.html', label: '산업체 견학' },
+    { href: 'certification-support.html', label: '청년취업지원' },
+  ];
+
+  function drawerHasNoticeLinks(root) {
+    if (!root) return false;
+    return NOTICE_LINKS.some((n) => root.querySelector(`a[href="${n.href}"], a[onclick*="${n.href}"]`));
+  }
+
+  function ensureNoticeLinksInDrawer(drawer) {
+    if (!drawer) return;
+    if (drawer.querySelector('[data-nav-notice-block]')) return;
+    // 사이드바가 드로어에 붙으면(또는 곧 붙으면) 중복 방지
+    if (state.sidebar && drawerHasNoticeLinks(state.sidebar)) return;
+    if (drawerHasNoticeLinks(drawer)) return;
+
+    const block = document.createElement('div');
+    block.className = 'nav-drawer-notice';
+    block.setAttribute('data-nav-notice-block', '1');
+
+    const title = document.createElement('p');
+    title.className = 'nav-drawer-title';
+    title.textContent = '공지사항';
+    block.appendChild(title);
+
+    const ul = document.createElement('ul');
+    ul.className = 'nav-links nav-notice-links';
+    NOTICE_LINKS.forEach((n) => {
+      const li = document.createElement('li');
+      const a = document.createElement('a');
+      a.href = n.href;
+      a.textContent = n.label;
+      a.addEventListener('click', (e) => {
+        if (typeof global.navigateWithAuth === 'function') {
+          global.navigateWithAuth(e, n.href);
+        }
+      });
+      li.appendChild(a);
+      ul.appendChild(li);
+    });
+    block.appendChild(ul);
+
+    const anchor =
+      drawer.querySelector('.auth-buttons') ||
+      drawer.querySelector('.user-menu') ||
+      drawer.querySelector('.nav-drawer-sidebar-host');
+    if (anchor) drawer.insertBefore(block, anchor);
+    else drawer.appendChild(block);
+  }
+
   function wrapHeaderDrawer(headerNav) {
     const existing = headerNav.querySelector('.nav-drawer');
     if (existing) {
       state.drawer = existing;
+      ensureNoticeLinksInDrawer(existing);
       return existing;
     }
 
@@ -179,6 +233,7 @@
 
     headerNav.appendChild(drawer);
     state.drawer = drawer;
+    ensureNoticeLinksInDrawer(drawer);
     // Only inert while closed on mobile; desktop uses display:contents for inline links
     if (isMobile()) {
       drawer.setAttribute('aria-hidden', 'true');
@@ -251,6 +306,9 @@
       state.drawer.appendChild(host);
     }
     host.appendChild(state.sidebar);
+    // 사이드바에 공지사항이 있으면 주입 블록 제거(중복 방지)
+    const injected = state.drawer.querySelector('[data-nav-notice-block]');
+    if (injected && drawerHasNoticeLinks(state.sidebar)) injected.remove();
   }
 
   function restoreSidebar() {
