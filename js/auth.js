@@ -644,7 +644,7 @@ function ensureLogoHomeLink() {
         brand.className = 'sidebar-home-logo';
         brand.href = 'index.html';
         brand.setAttribute('aria-label', 'JJOBB 홈');
-        brand.innerHTML = '<img src="images/logo-jjobb.svg?v=20261215" alt="JJOBB" class="logo-img" width="126" height="32">';
+        brand.innerHTML = '<img src="images/logo-jjobb.png?v=20261228" alt="JJOBB" class="logo-img" width="126" height="32">';
         brand.style.cssText = 'display:flex;align-items:center;padding:1rem 1.25rem 0.5rem;text-decoration:none;';
         sidebar.insertBefore(brand, sidebar.firstChild);
     }

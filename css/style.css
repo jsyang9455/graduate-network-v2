@@ -88,9 +88,9 @@ nav {
 
 .logo img,
 .logo-img {
-    height: 40px;
+    height: 32px;
     width: auto;
-    max-width: min(118px, 42vw);
+    max-width: min(168px, 52vw);
     display: block;
     object-fit: contain;
 }
@@ -873,8 +873,8 @@ footer {
 
     .logo-img,
     .logo img {
-        max-width: min(110px, 46vw);
-        height: 36px;
+        max-width: min(148px, 48vw);
+        height: 28px;
     }
 
     .nav-toggle {

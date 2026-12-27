@@ -267,9 +267,9 @@
 }
 
 .welcome-section .school-brand-logo {
-    height: 56px;
+    height: 40px;
     width: auto;
-    max-width: 160px;
+    max-width: 220px;
     object-fit: contain;
     background: rgba(255, 255, 255, 0.12);
     border-radius: 8px;

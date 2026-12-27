@@ -773,12 +773,14 @@ td .btn-sm.btn-warning {
     border-radius: 10px;
 }
 
-.welcome-section .school-brand-logo[src$="logo-jjobb.svg"] {
+.welcome-section .school-brand-logo[src*="logo-jjobb.png"],
+.welcome-section .school-brand-logo[src*="logo-jjobb.svg"] {
     background: #fff;
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
     width: auto;
     height: 40px;
+    max-width: 220px;
     padding: 6px 10px;
     border-radius: 8px;
 }

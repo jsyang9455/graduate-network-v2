@@ -1,8 +1,15 @@
 # STATUS — jjobb_v2 (living)
 
-최종 갱신: 2026-12-18  
+최종 갱신: 2026-12-28  
 현재 단계: **Sprint 7+ / 모바일 공지사항 정합**  
 전체 P0 구현: **약 92%** (교사 양식 P0 7건 구현·QA Q-1~14 Pass. **워크넷·알림톡 실연동 0%** — 게이트 `unknown`)
+
+## 2026-12-28 — JJOBB 그린 워드마크 로고
+
+- 헤더·모바일 바·학교 브랜딩 기본값: `images/logo-jjobb.png?v=20261228`
+- 파비콘: `images/logo-symbol.png?v=20261228` (워드마크 J)
+- 브라우저: index 데스크톱·390px, login, student dashboard 헤더·환영 배너, jobs Pass
+- 문서: `docs/05-frontend-ia.md`
 
 ## 2026-12-18 — 모바일 「공지사항」 누락 수정 (REQ-PLT-001/007)
 
