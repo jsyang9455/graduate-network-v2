@@ -45,6 +45,21 @@ if ! docker compose ps --status running postgres 2>/dev/null | grep -q .; then
   fi
 fi
 
+pii_backfill() {
+  local mode="$1"
+  if docker compose ps --status running backend 2>/dev/null | grep -q . \
+    || [[ "$(docker inspect -f '{{.State.Status}}' graduate-network-backend 2>/dev/null || echo missing)" == "running" ]]; then
+    if [[ "$mode" == "decrypt" ]]; then
+      docker compose exec -T backend node scripts/pii-backfill.js --decrypt || true
+    else
+      docker compose exec -T backend node scripts/pii-backfill.js || true
+    fi
+  fi
+}
+
+echo "Decrypting PII so email UPSERT/lookups still work..."
+pii_backfill decrypt
+
 echo "Loading database/test-accounts.sql into ${DB_NAME} as ${DB_USER}..."
 # Retry a few times — postgres can briefly refuse right after restart.
 sql_ok=0
@@ -106,6 +121,9 @@ else
   echo "WARN: nginx not reachable on :${PORT} — skipped curl verify."
   echo "  Later: BASE_URL=http://127.0.0.1:${PORT} ./scripts/verify-login.sh"
 fi
+
+echo "Re-encrypting PII (REQ-NFR-003)..."
+pii_backfill encrypt
 
 echo "Done. Try student@jjob.com / password123 on /login.html"
 echo "  ./scripts/verify-login.sh"

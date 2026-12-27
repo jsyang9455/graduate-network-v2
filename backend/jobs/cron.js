@@ -19,6 +19,15 @@ function startCronJobs() {
   }
 
   const recommendations = require('../modules/recommendations');
+  const { runDailyBackup } = require('../lib/backup');
+  cron.schedule(process.env.BACKUP_CRON || '0 3 * * *', async () => {
+    try {
+      const result = await runDailyBackup();
+      console.log('✅ Daily backup', result.file, 'pruned', result.removed.length);
+    } catch (err) {
+      console.error('❌ Daily backup failed:', err.message);
+    }
+  });
   // Daily 02:15 KST-ish (server local) recompute
   const task = cron.schedule(process.env.RECOMMENDATION_CRON || '15 2 * * *', async () => {
     try {

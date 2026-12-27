@@ -92,7 +92,7 @@ JJOBB_API=http://127.0.0.1:5050/api node scripts/smoke-tenancy-dx.cjs
 
 - v1 로그인/채용 목록/상담 예약/게시글이 additive 변경 후에도 동작
 - `user_type` 기존 5종 로그인
-- 메인 `site_stats` 관리자 입력
+- 메인 취업률·등록 학생은 `GET /api/stats` 실집계 (REQ-JOB-006). 관리자 라벨만 `site_stats`
 
 ## 6. QA 운영
 

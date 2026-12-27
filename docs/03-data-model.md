@@ -7,7 +7,7 @@
 
 | 테이블 | 용도 | v2 변경 |
 |--------|------|---------|
-| `users` | 회원 | `school_id` FK, `user_type`에 `school_admin` 추가 또는 `roles` 분리. 전화·이메일 암호문 |
+| `users` | 회원 | `school_id` FK, `user_type`에 `school_admin` 추가 또는 `roles` 분리. 전화·이메일 AES-256-GCM 암호문 + `email_lookup` HMAC (032) |
 | `graduate_profiles` | 졸업생 프로필 | `school_id` |
 | `company_profiles` | 기업 | `approval_status` (`pending`/`approved`/`rejected`), `approved_at`/`approved_by`/`rejection_reason`. 가입 기본 `pending`, 기존 행 백필 `approved`. 협력 학교 M:N (`company_schools`) 검토 |
 | `jobs` | 자체 공고 | `school_id` 또는 `visibility`, `source`, 직종/스킬 컬럼 |
@@ -22,7 +22,7 @@
 | `majors` | 학과 | `school_id` 또는 `departments`로 이관 |
 | `announcements` | 박람회/견학/자격 | 견학은 `field_trips`로 이관 예정 |
 | `education_programs` | 교육 프로그램 | `school_id` |
-| `site_stats` | 메인 현황 수동 입력 (최근 커밋) | 학교별 또는 전역 정책 결정 |
+| `site_stats` | 메인 현황 라벨·수동값 | **2026-12-22:** `GET /api/stats` 기본은 회원·합격 지원 실집계 (REQ-JOB-006) |
 
 ## 2. 신규/확장 (과업지시서)
 
@@ -51,6 +51,7 @@ files.kind ∈ {…, school_logo}                  -- 020
 ```
 resumes (id, user_id, school_id, title, is_primary, status, version, ...)
 resume_items (id, resume_id, section, payload jsonb, sort_order)
+resume_versions (id, resume_id, school_id, user_id, version, title, status, basic_info, items jsonb, created_at)
 resume_documents (id, resume_id, file_id, template_code, created_at)
 counseling_records  -- journals를 rename하거나 뷰. 기존 counseling_journals 확장 권장
 counseling_documents (id, journal_id, file_id, format pdf|docx)
@@ -139,6 +140,7 @@ roles *──* menus          (role_menu_permissions)
    교육 신청·동의: `022_v2_edu_applications_privacy_consent.sql` — `education_program_applications`(program_id+user_id UNIQUE), `users.privacy_consent_at/_version/_items/_name`.
    상담 메뉴: `023_v2_student_counseling_menu.sql` — student·graduate 역할에 `counseling: apply` 부여(상담 신청 메뉴가 페이지마다 사라지던 문제).
    `company_profiles.company_size`: 가입·프로필 모두 직원 수 코드(`1-10`·`11-50`·`51-200`·`201-500`·`500+`). 기존 `startup/sme/mid/large` 값은 프로필에서 「기존 규모 구분」으로 그대로 표시.
+   PII·이력서 버전(**구현 2026-12-22**, REQ-NFR-003/RSM-002): `032` `users.email`/`phone` TEXT 암호문, `users.email_lookup`, `resume_versions`.
    교사 요청 양식(**구현 2026-12-11**, REQ-CNS-007~010·JOB-008): `028` `counseling_journals.counsel_mode`(online|offline) + `counseling_journal_photos`(journal_id, file_id, sort_order 1..4, school_id; UNIQUE(journal_id,sort_order)/(journal_id,file_id); 기존 `card_photo_file_id`는 1번 슬롯으로 백필) + `files.kind` CHECK에 `counseling_ledger_pdf`·`visit_card_pdf` 추가 / `029` `counseling_ledger_entries`(`school_id` NOT NULL, `journal_id` UNIQUE FK SET NULL, `seq_no`, `purposes TEXT[]`, `grad_school_scope own|other`, idx(school_id,visit_date)) / `030` `company_visit_cards`(`school_id` NULL=전역 기업, `source company|teacher`, `status draft|submitted|approved|rejected`, `payload JSONB`, 심사 필드) / `031` `counseling_form_sections`·`counseling_form_items`(`school_id` NULL=시스템 기본, 학교별 copy-on-write, `is_system`·`is_active`·`deleted_at`, 시스템 시드: card 7섹션·journal 2섹션). 상세: [qa/teacher-forms-work-order-2026-12-11.md](qa/teacher-forms-work-order-2026-12-11.md) §3.
 6. LocalStorage 데이터는 브라우저에만 있으므로 **자동 이관 불가**. 운영 매뉴얼에 재입력 안내. `company_profile_*`는 API `company_profiles`로 대체(B-LS).
 

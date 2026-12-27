@@ -137,6 +137,11 @@
                     <button type="button" class="btn btn-secondary btn-sm" onclick="previewResume()">미리보기</button>
                     <button type="button" class="btn btn-primary btn-sm" onclick="downloadResumePdf()">PDF 다운로드</button>
                     <button type="button" class="btn btn-danger btn-sm" onclick="deleteCurrentResume()">삭제</button>
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="openResumeVersions()">버전 이력</button>
+                </div>
+                <div id="resumeVersionPanel" class="content-section" style="display:none; margin-top:0.75rem;">
+                    <div class="section-header"><h2>버전 이력</h2></div>
+                    <div id="resumeVersionList" class="news-list"></div>
                 </div>
             </div>
 
@@ -440,9 +445,9 @@
         </div>
     </div>
 
-    <script src="js/api.js?v=20261215"></script>
-    <script src="js/auth.js?v=20261228b"></script>
+    <script src="js/api.js?v=20261222"></script>
+    <script src="js/auth.js?v=20261228"></script>
     <script src="js/nav.js?v=20261228"></script>
-    <script src="js/career.js?v=20261215"></script>
+    <script src="js/career.js?v=20261222"></script>
 </body>
 </html>

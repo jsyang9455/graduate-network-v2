@@ -146,6 +146,15 @@ async function applyPendingMigrations({ endPool = false } = {}) {
     }
   } finally {
     client.release();
+    try {
+      const { encryptExistingPii } = require('./pii-backfill');
+      const pii = await encryptExistingPii();
+      if (!pii.skipped) {
+        console.log(`🔐 PII encrypt backfill: ${pii.updated}/${pii.total}`);
+      }
+    } catch (err) {
+      console.warn('⚠️  PII backfill skipped:', err.message);
+    }
     if (endPool) {
       await pool.end();
     }

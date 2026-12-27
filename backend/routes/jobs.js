@@ -599,6 +599,11 @@ router.delete('/:id/scrap', auth, async (req, res) => {
 
 router.post('/:id/apply', auth, async (req, res) => {
   try {
+    const applicantType = req.user.user_type;
+    if (applicantType !== 'student' && applicantType !== 'graduate') {
+      return sendError(res, 403, 'FORBIDDEN', '학생·졸업생만 채용 공고에 지원할 수 있습니다');
+    }
+
     const { id } = req.params;
     const { cover_letter, resume_url } = req.body;
     let resumeId = req.body.resume_id ? Number(req.body.resume_id) : null;

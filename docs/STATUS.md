@@ -1,8 +1,9 @@
 # STATUS — jjobb_v2 (living)
 
 최종 갱신: 2026-12-28  
-현재 단계: **Sprint 7+ / 모바일 공지사항 정합**  
-전체 P0 구현: **약 92%** (교사 양식 P0 7건 구현·QA Q-1~14 Pass. **워크넷·알림톡 실연동 0%** — 게이트 `unknown`)
+현재 단계: **Sprint 7+ / 요구사항 수정 반영**  
+전체 P0 구현: **약 94%** (교사 양식 P0 7건 구현·QA Q-1~14 Pass. **워크넷·알림톡 실연동 0%** — 게이트 `unknown`)  
+**2026-12-22 수정:** 자체검증 Fail 1·2·3과 RSM-002 / PLT-006 / NFR-005 / JOB-006 반영. 자동 **185/185**·타교 스모크 Pass. 남은 P0는 HTTPS·견학 운영 UI·커뮤니티 상호작용·IAM 일부·파기·워크넷 화면.
 
 ## 2026-12-28 — JJOBB 그린 워드마크 로고
 
@@ -10,6 +11,88 @@
 - 파비콘: `images/logo-symbol.png?v=20261228` (워드마크 J)
 - 브라우저: index 데스크톱·390px, login, student dashboard 헤더·환영 배너, jobs Pass
 - 문서: `docs/05-frontend-ia.md`
+
+## 2026-12-22 — 요구사항 수정 반영 (TRP-001, JOB-003, NFR-003, RSM-002, PLT-006, NFR-005, JOB-006)
+
+- 환경: API `:5050` · 정적 `:8099` · DX `@jjob.com`. `npm test` **185/185**. `scripts/smoke-tenancy-dx.cjs` **Pass**.
+- 게이트: 워크넷·알림톡 **미변경** (`NOT_CONFIGURED`). 실연동 없음(정상).
+- **REQ-TRP-001:** `industry-visit.html`이 `auth.isLoggedIn()`/`api.getToken()`으로 `GET /api/field-trips` 호출. 교사 로그인 목록 69건.
+- **REQ-JOB-003:** `POST /api/jobs/:id/apply`는 학생·졸업생만. 기업·교사 **403**. UI 지원 버튼도 동일.
+- **REQ-NFR-003:** `users.email`/`phone` AES-256-GCM(`enc:v1:`), 조회 `email_lookup`. 로그인·`/me`는 평문. 로컬 760명 이메일 암호문, 평문 이메일 0.
+- **REQ-RSM-002:** `resume_versions` + `career.html` 버전 이력·복구. 이력 없으면 현재본을 기준 버전으로 저장.
+- **REQ-PLT-006:** `./scripts/backup-db.sh` / `restore-db.sh`, 7일 보관, cron 03:00. 로컬 embedded Postgres는 `pg_dump`가 없어 Node 논리 덤프·복구로 폴백. 덤프→임시 DB 복구 737 users 확인 후 임시 DB 삭제.
+- **REQ-NFR-005:** JWT 만료 + 30분 무활동 자동 로그아웃 (`sessionStorage` 활동시각).
+- **REQ-JOB-006:** `GET /api/stats` 실집계, `GET /api/stats/employment` 역할별. 메인 1.3%, 교사 대시보드 2.0% (2/101), 학생 내 지원 1.
+- 사이드바: 경력 관리는 학생·졸업생만. 기업 채용 화면에서 상담·경력 숨김 확인. 로컬 DX `:8099`→`:5050` CORP `cross-origin`.
+- 브라우저: Puppeteer `tmp-qa/verify-2026-12-22/`.
+
+### 이번 반영 후 남은 항목
+
+| ID | 판정 | 메모 |
+|----|------|------|
+| REQ-TRP-002/003 | **Partial** | 승인·명단·출결 UI 없음 |
+| REQ-COM-003/004/005 | **Partial** | 댓글·좋아요·검색·인기·신고 UI 없음. `커뮤니티` 메뉴는 `community.html`에만 있음 |
+| REQ-IAM-002 | **Partial** | 반 테이블 없음. 가입 전공은 전역 majors |
+| REQ-IAM-005 | **Partial** | 전입/전출 API만, 화면 없음 |
+| REQ-WN-010 | **Fail** | `admin-worknet.html` 404. status는 `NOT_CONFIGURED` |
+| REQ-NFR-001 | **Fail** | HTTPS 미적용 (`:8090` HTTP) — 이번 요청 범위 밖 |
+| REQ-NFR-006 | **Partial** | 14세 미만 법정대리인 동의 UI/API 없음 |
+| REQ-NFR-007 | **Fail** | 장기 미접속 파기 배치 없음 |
+| REQ-CNS-009 | **Partial** | 카드 고정 HTML 섹션 미동기(기존 W-D) |
+| REQ-PLT-004 | **Partial** | S3 SDK 미포함, 로컬 디스크 기본 |
+
+비로그인 `GET /api/field-trips`는 전역(`school_id IS NULL`)만 보여 현재 0건. 로그인 후 소속 학교 목록은 정상.
+
+```
+Handoff: backend/frontend → qa
+REQ: REQ-TRP-001, REQ-JOB-003, REQ-NFR-003, REQ-RSM-002, REQ-PLT-006, REQ-NFR-005, REQ-JOB-006
+Need: 남은 Partial/Fail 운영 UI·HTTPS·파기
+Done: Fail 1·2·3 수정, 버전·백업·자동로그아웃·취업률 반영, 185/185, 브라우저 Pass
+```
+
+## QA 2026-12-22 — 요구사항 자체검증 — **GO-with-blockers**
+
+- 환경: API `:5050` · 정적 `:8099` · DX `@jjob.com`. `npm test` **180/180**. `scripts/smoke-tenancy-dx.cjs` **Pass**.
+- 게이트: 워크넷·알림톡 **미변경** (`NOT_CONFIGURED`). 실연동 없음(정상).
+- 브라우저: help 비로그인, 모바일 공지사항, 학생 드로어, 커뮤니티 모달, 기업 채용 목록, 견학 목록, career.
+- 산출: `tmp-qa/req-audit-2026-12-22/`.
+
+### Fail / Partial (P0)
+
+| ID | 판정 | 재현 | 기대 | 실제 |
+|----|------|------|------|------|
+| REQ-TRP-001 | **Fail** | 교사 로그인 → `industry-visit.html` | 소속 학교 견학 목록 | 0건. `auth.getToken` 없음 → 비로그인 `GET /field-trips` → `school_id IS NULL`만 |
+| REQ-TRP-002/003 | **Partial** | 견학 상세 | 승인·명단·출결 UI | API만. 화면은 신청·사후보고(목록이 비어 도달 어려움). 출결은 사후보고 합계만 |
+| REQ-COM-003/004/005 | **Partial** | `community.html` 글 상세 | 댓글·좋아요·검색·인기·신고 | 분류·태그·스크랩·익명·첨부만. 댓글/좋아요/검색/인기/신고 버튼 없음(API는 일부 존재) |
+| REQ-JOB-003 | **Fail** | 기업·교사 `POST /jobs/:id/apply` | 학생·졸업생만 지원 | **201**. `jobs.html` 기업에게 「지원하기」 14개 |
+| REQ-IAM-002 | **Partial** | `/api/majors`, 반 테이블 | 학교별 학과·반 관리 | `departments` API만. 반 테이블 없음. 가입 전공은 전역 majors. admin-codes는 전역 학과 |
+| REQ-IAM-005 | **Partial** | `admin-users.html` | 전입/전출 UI | `POST /users/:id/transfer`만, 화면 없음 |
+| REQ-RSM-002 | **Partial** | `career.html` | 버전 이력 UI | DB `version` 증가, 화면 버전 목록 없음 |
+| REQ-WN-010 | **Fail** | `admin-worknet.html` | 연동 설정·스텁 화면 | **404**. `/api/worknet/status`는 `NOT_CONFIGURED` |
+| REQ-NFR-001 | **Fail** | `nginx.conf` / compose | HTTPS 강제 | `:8090` HTTP만 |
+| REQ-NFR-003 | **Fail** | `users.phone` | AES-256 저장 | 평문 `010-3333-3333`. 응답 마스킹만(D2) |
+| REQ-NFR-005 | **Partial** | JWT 7일 | 자동 로그아웃 | 만료·401 시 세션 삭제. idle 타이머 없음 |
+| REQ-NFR-006 | **Partial** | `register.html` | 14세 미만 법정대리인 동의 | 처리방침 문구만. 연령·대리인 동의 UI/API 없음 |
+| REQ-NFR-007 | **Fail** | cron | 장기 미접속 파기 | 배치 없음 |
+| REQ-PLT-006 | **Partial** | deploy-aws | 매일 백업·7일 복구 | 수동 `pg_dump` 안내만. cron·7일 보관 자동화 없음 |
+| REQ-CNS-009 | **Partial** | 카드 시스템 항목 숨김 | 웹 표에도 숨김 | PDF·API OK. 카드 고정 HTML 섹션 미동기(기존 W-D) |
+| REQ-JOB-006 | **Partial** | 메인 취업률 | 지원·취업 통계 | 관리자 수동 `site_stats`. 지원 현황은 프로필/대시보드 |
+| REQ-PLT-004 | **Partial** | S3 | 스토리지 어댑터 | 로컬 디스크 기본. `@aws-sdk/client-s3` 미포함 |
+
+### Pass (이번 확인)
+
+- REQ-IAM-009 타교 일지/PDF/방문카드 403. REQ-PLT-001 JWT(+로컬 `jjobb_api_base`)만. REQ-PLT-008 help 비로그인. REQ-PLT-007 모바일 공지·학생 드로어.
+- REQ-IAM-004 비밀번호 8자 API 400. bcrypt. REQ-REC-004 추천 사유. REQ-CNS-005 일지 통계 바. REQ-CNS-001 유형 확장.
+- REQ-MSG-010 / WN 스텁 `NOT_CONFIGURED`. 가짜 실연동 없음.
+
+```
+Handoff: qa → frontend / backend / architect
+REQ: REQ-TRP-001/002/003, REQ-COM-003/004/005, REQ-JOB-003, REQ-IAM-002/005, REQ-RSM-002, REQ-WN-010, REQ-NFR-001/003/005/006/007, REQ-PLT-004/006, REQ-CNS-009, REQ-JOB-006
+Need: 견학 목록 인증 호출 수정; 지원 역할 가드; 커뮤니티·견학 운영 UI; NFR 암호화·HTTPS·파기·백업은 범위/일정 확정
+Done: 요구사항 자체검증 GO-with-blockers, 180/180, 스모크 Pass
+```
+
+## 2026-12-18 — 모바일 「공지사항」 누락 수정 (REQ-PLT-001/007)
 
 ## 2026-12-18 — 모바일 「공지사항」 누락 수정 (REQ-PLT-001/007)
 

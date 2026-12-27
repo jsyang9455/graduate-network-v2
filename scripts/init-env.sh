@@ -120,6 +120,15 @@ else
   log_ok "JWT_SECRET already set — left unchanged"
 fi
 
+pii_val="$(read_env_var PII_ENCRYPTION_KEY "$ENV_FILE")"
+if [[ -z "$pii_val" || "$pii_val" == "replace_with_long_random_string" ]]; then
+  pii_new="$(openssl rand -base64 48 | tr -d '\n')"
+  upsert_env PII_ENCRYPTION_KEY "$pii_new" "$ENV_FILE"
+  log_ok "PII_ENCRYPTION_KEY set (REQ-NFR-003)"
+else
+  log_ok "PII_ENCRYPTION_KEY already set — left unchanged"
+fi
+
 db_val="$(read_env_var DB_PASSWORD "$ENV_FILE")"
 need_db=0
 if [[ -z "$db_val" ]]; then

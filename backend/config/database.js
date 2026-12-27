@@ -1,5 +1,7 @@
 const { Pool } = require('pg');
 require('dotenv').config();
+const { decryptPiiRows } = require('../lib/pii');
+const { rewriteEmailSql } = require('../lib/piiQuery');
 
 const pool = new Pool({
   host: process.env.DB_HOST || 'localhost',
@@ -23,11 +25,18 @@ pool.on('error', (err) => {
   console.error('❌ Unexpected database pool error:', err.message);
 });
 
+async function runQuery(rawQuery, text, params) {
+  const rewritten = await rewriteEmailSql(text, params, (sql, p) => pool.query(sql, p));
+  const res = await rawQuery(rewritten.text, rewritten.params);
+  if (res && Array.isArray(res.rows)) decryptPiiRows(res.rows);
+  return res;
+}
+
 // Query helper
 const query = async (text, params) => {
   const start = Date.now();
   try {
-    const res = await pool.query(text, params);
+    const res = await runQuery((sql, p) => pool.query(sql, p), text, params);
     const duration = Date.now() - start;
     console.log('Executed query', { text, duration, rows: res.rowCount });
     return res;
@@ -37,11 +46,15 @@ const query = async (text, params) => {
   }
 };
 
+const queryRaw = (text, params) => pool.query(text, params);
+
 // Get a client from the pool
 const getClient = async () => {
   const client = await pool.connect();
-  const query = client.query.bind(client);
+  const rawQuery = client.query.bind(client);
   const release = client.release.bind(client);
+
+  client.query = (text, params) => runQuery(rawQuery, text, params);
 
   // Set a timeout of 5 seconds
   const timeout = setTimeout(() => {
@@ -51,7 +64,7 @@ const getClient = async () => {
   // Monkey patch the release method
   client.release = () => {
     clearTimeout(timeout);
-    client.query = query;
+    client.query = rawQuery;
     client.release = release;
     return release();
   };
@@ -61,6 +74,7 @@ const getClient = async () => {
 
 module.exports = {
   query,
+  queryRaw,
   getClient,
   pool,
 };

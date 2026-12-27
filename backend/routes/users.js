@@ -9,6 +9,7 @@ const { sendError } = require('../lib/httpErrors');
 const { writeAudit, requestIp } = require('../modules/audit');
 const { APPROVAL_STATUSES, isCompanyActor, loadCompanyApproval } = require('../lib/companyApproval');
 const notify = require('../modules/notify');
+const { encryptPhone, decrypt } = require('../lib/pii');
 
 /** REQ-JOB-007 / REQ-NFR-003: unapproved companies cannot browse member directory. */
 async function assertCompanyApprovedForDirectory(res, user) {
@@ -30,11 +31,21 @@ function canSeeContact(req, target) {
   return false;
 }
 
-function redactContact(req, target) {
-  if (canSeeContact(req, target)) return target;
+function revealContact(target) {
+  if (!target) return target;
   return {
     ...target,
-    email: target.user_type === 'teacher' ? target.email : null,
+    email: target.email != null ? decrypt(target.email) : target.email,
+    phone: target.phone != null ? decrypt(target.phone) : target.phone,
+  };
+}
+
+function redactContact(req, target) {
+  const revealed = revealContact(target);
+  if (canSeeContact(req, revealed)) return revealed;
+  return {
+    ...revealed,
+    email: revealed.user_type === 'teacher' ? revealed.email : null,
     phone: null,
   };
 }
@@ -293,7 +304,7 @@ router.put('/profile', auth, async (req, res) => {
     const existingCols = colCheck.rows.map(r => r.column_name);
 
     const fieldMap = {
-      phone:           phone,
+      phone:           phone != null && phone !== '' ? encryptPhone(phone) : phone,
       profile_image:   profile_image,
       school_name:     school_name,
       major:           major,

@@ -40,6 +40,8 @@
 | PUT/DELETE/PATCH restore | `/:id` | 매트릭스 |
 | GET/PUT | `/graduate-profile...` | 유지 |
 
+저장 암호화 (REQ-NFR-003, 2026-12-22): `users.email`·`users.phone`은 AES-256-GCM(`enc:v1:`)으로 저장하고, 조회는 `email_lookup`(HMAC)으로 한다. API 응답은 복호화 후 아래 마스킹을 적용한다.
+
 연락처 최소화 (REQ-NFR-003, 2026-11-09 D2): `GET /api/users`, `GET /api/users/:id` 응답의 `email`, `phone`은 **본인 / school_admin·system_admin / 대상과 같은 학교 교사**에게만 값이 채워진다. 그 외(학생·졸업생·기업·타교 교사)에게는 키는 유지하되 `null`. 예외: 대상이 교사이면 `email`은 유지(상담 연락처, `GET /api/counseling/teachers`와 동일), `phone`은 `null`.
 
 ### Jobs `/api/jobs`
@@ -49,7 +51,7 @@
 | GET | `/` | `status=active`(기본)\|`closed`\|`all`. 목록 진입 시 마감일 지난 active → closed(작성자 무관). `source=internal\|worknet\|all`, 동일 `school_id` **또는** `school_id IS NULL`(기업 전역). 비로그인 비노출. system_admin은 전체 |
 | POST | `/` | 가드 | 기업(`user_type=company`)은 `company_profiles.approval_status=approved` 필수. 아니면 **403 `COMPANY_NOT_APPROVED`**. 교사/school_admin/system_admin 대행 등록은 승인 검사 생략 |
 | GET/PUT/DELETE | `/:id` | 가드 | 미승인 기업의 PUT/DELETE도 `COMPANY_NOT_APPROVED` |
-| POST | `/:id/apply` | `resume_id` 수용 (소유 이력서만). 없으면 대표 이력서 자동 첨부. 중복 지원 → **409 `CONFLICT`** (`error: 'Already applied to this job'`, 2026-11-09 D13: 400→409) | **2026-12-01 (REQ-JOB-001)**: `status≠active` 또는 `deadline` < 오늘(KST) → **400 `JOB_CLOSED`** (한글 메시지). `GET /api/recommendations/me`도 마감 공고 제외 |
+| POST | `/:id/apply` | `resume_id` 수용 (소유 이력서만). 없으면 대표 이력서 자동 첨부. 중복 지원 → **409 `CONFLICT`**. **2026-12-22 (REQ-JOB-003):** `student`·`graduate`만. 기업·교사·관리자 **403 `FORBIDDEN`**. **2026-12-01 (REQ-JOB-001)**: `status≠active` 또는 `deadline` < 오늘(KST) → **400 `JOB_CLOSED`**. |
 | DELETE | `/applications/:id` | **2026-12-01 (REQ-JOB-003)** 지원 취소: **본인만**(타인 403), `pending`·`reviewed`만(그 외 400), 행 삭제 → 재지원 가능, 기업에 `JOB_APPLICATION_WITHDRAWN` 인앱 알림. 응답 `{ message, application_id, status: 'withdrawn' }`. (`job_applications(job_id,user_id)` DB unique 없음 — 중복은 앱 레벨 409) |
 | GET | `/:id/applicants` | 기업/관리 |
 | GET | `/my/applications` | 워크플로우 상태 |
@@ -76,7 +78,7 @@
 
 ### 기타 유지
 
-`/api/networking/*`, `/api/certificates/*`, `/api/posts/*`, `/api/majors`, `/api/stats`, `/api/announcements/*`, `/api/education-programs` (+ `POST :id/apply` 졸업생·재학생, 같은 학교만, 중복 409; `GET :id/applications`·`PATCH applications/:appId` 상태 `pending/approved/rejected/cancelled` — **등록한 교사 본인** 또는 같은 학교 school_admin·system만, 그 외 403; `GET my-applications`), `/api/messages/*`, `GET /api/health`
+`/api/networking/*`, `/api/certificates/*`, `/api/posts/*`, `/api/majors`, `/api/stats` (GET 기본은 실집계, `?source=manual`은 site_stats. **2026-12-22 REQ-JOB-006** `GET /api/stats/employment` 로그인·역할별 지원/취업률), `/api/announcements/*`, `/api/education-programs` (+ `POST :id/apply` 졸업생·재학생, 같은 학교만, 중복 409; `GET :id/applications`·`PATCH applications/:appId` 상태 `pending/approved/rejected/cancelled` — **등록한 교사 본인** 또는 같은 학교 school_admin·system만, 그 외 403; `GET my-applications`), `/api/messages/*`, `GET /api/health`
 
 `majors`는 과도기 유지 후 `/api/departments`로 이전.
 
@@ -104,7 +106,9 @@
 | Method | Path | 권한 | REQ |
 |--------|------|------|-----|
 | GET/POST | `/api/resumes` | 본인 쓰기, 교사 읽기 | RSM-001 |
-| GET/PUT/DELETE | `/api/resumes/:id` | 소유자 | RSM-002 |
+| GET/PUT/DELETE | `/api/resumes/:id` | 소유자. PUT마다 `resume_versions` 스냅샷·version+1 | RSM-002 |
+| GET | `/api/resumes/:id/versions` | 소유자·같은 학교 교사 | RSM-002 |
+| POST | `/api/resumes/:id/versions/:versionId/restore` | 소유자 | RSM-002 |
 | POST | `/api/resumes/:id/primary` | 소유자 | RSM-002 |
 | GET | `/api/resumes/:id/preview` | 소유자 | RSM-003 |
 | POST | `/api/resumes/:id/pdf` | 소유자 | RSM-004 |

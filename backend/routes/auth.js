@@ -11,6 +11,15 @@ const { writeAudit, requestIp } = require('../modules/audit');
 const rbac = require('../modules/rbac');
 const { normalizeBizNo, isValidBizNo } = require('../lib/bizNo');
 const { CONSENT_VERSION, validateGraduateConsent } = require('../lib/privacyConsent');
+const { encryptEmail, encryptPhone, emailLookup, decrypt } = require('../lib/pii');
+
+async function usersHaveLookup() {
+  const r = await query(
+    `SELECT 1 FROM information_schema.columns
+     WHERE table_schema = 'public' AND table_name = 'users' AND column_name = 'email_lookup'`
+  );
+  return r.rows.length > 0;
+}
 
 async function resolveSchool({ school_id, school_name }) {
   if (school_id) {
@@ -250,8 +259,16 @@ router.post('/register', [
         if (reExistingCols.includes(col)) {
           pIdx++;
           setClauses.push(`${col} = $${pIdx}`);
-          updateVals.push(val);
+          updateVals.push(col === 'phone' && val ? encryptPhone(val) : val);
         }
+      }
+      if (await usersHaveLookup()) {
+        pIdx++;
+        setClauses.push(`email = $${pIdx}`);
+        updateVals.push(encryptEmail(email));
+        pIdx++;
+        setClauses.push(`email_lookup = $${pIdx}`);
+        updateVals.push(emailLookup(email));
       }
       if (reExistingCols.includes('withdraw_reason')) setClauses.push('withdraw_reason = NULL');
       if (reExistingCols.includes('withdrawn_at')) setClauses.push('withdrawn_at = NULL');
@@ -307,13 +324,17 @@ router.post('/register', [
       department_name: user_type === 'company' ? null : (department_name || null)
     };
     const insertCols = ['email', 'password_hash', 'name', 'user_type'];
-    const insertVals = [email, password_hash, name, user_type];
+    const insertVals = [encryptEmail(email), password_hash, name, user_type];
 
     for (const [col, val] of Object.entries(optionalFields)) {
       if (existingCols.includes(col)) {
         insertCols.push(col);
-        insertVals.push(val);
+        insertVals.push(col === 'phone' && val ? encryptPhone(val) : val);
       }
+    }
+    if (await usersHaveLookup()) {
+      insertCols.push('email_lookup');
+      insertVals.push(emailLookup(email));
     }
 
     const placeholders = insertVals.map((_, i) => `$${i + 1}`).join(', ');
@@ -377,6 +398,8 @@ router.post('/login', [
     }
 
     const user = result.rows[0];
+    user.email = decrypt(user.email);
+    if (user.phone) user.phone = decrypt(user.phone);
 
     let isMatch = await bcrypt.compare(String(password), user.password_hash);
     if (!isMatch && user.user_type === 'company') {

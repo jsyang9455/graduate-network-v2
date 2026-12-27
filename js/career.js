@@ -541,6 +541,53 @@ function renderAllSections() {
     loadLanguages();
 }
 
+async function openResumeVersions() {
+    if (!currentResume) return;
+    const panel = document.getElementById('resumeVersionPanel');
+    const list = document.getElementById('resumeVersionList');
+    if (!panel || !list) return;
+    panel.style.display = 'block';
+    list.innerHTML = '<p style="color:#6b7280;padding:1rem;">버전을 불러오는 중...</p>';
+    try {
+        const data = await api.resumes.versions(currentResume.id);
+        const versions = data.versions || [];
+        if (!versions.length) {
+            list.innerHTML = '<p style="color:#6b7280;padding:1rem;">저장된 이전 버전이 없습니다. 저장하면 이력이 쌓입니다.</p>';
+            return;
+        }
+        list.innerHTML = versions.map((v) => `
+            <div class="news-item" style="display:flex;justify-content:space-between;gap:0.75rem;align-items:center;padding:0.75rem 0;border-bottom:1px solid #e5e7eb;">
+                <div>
+                    <strong>v${esc(v.version)}</strong>
+                    <span style="color:#6b7280;margin-left:0.4rem;">${esc(v.title || '이력서')} · ${esc(v.status || '')}</span>
+                    <div style="color:#6b7280;font-size:0.85rem;">${esc(formatLocalDateTime(v.created_at) || String(v.created_at || '').slice(0, 16))}</div>
+                </div>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="restoreResumeVersion(${v.id})">이 버전으로 복구</button>
+            </div>`).join('');
+    } catch (err) {
+        list.innerHTML = `<p style="color:#ef4444;padding:1rem;">${esc(err.message)}</p>`;
+    }
+}
+window.openResumeVersions = openResumeVersions;
+
+async function restoreResumeVersion(versionId) {
+    if (!currentResume) return;
+    if (!confirm('선택한 버전으로 이력서를 되돌릴까요? 현재 내용도 이력에 남습니다.')) return;
+    try {
+        const data = await api.resumes.restoreVersion(currentResume.id, versionId);
+        currentResume = data.resume;
+        const idx = resumeList.findIndex((r) => String(r.id) === String(currentResume.id));
+        if (idx >= 0) resumeList[idx] = { ...resumeList[idx], ...currentResume };
+        renderResumeChrome();
+        renderAllSections();
+        await openResumeVersions();
+        alert('선택한 버전으로 복구했습니다.');
+    } catch (err) {
+        alert('복구 실패: ' + err.message);
+    }
+}
+window.restoreResumeVersion = restoreResumeVersion;
+
 function openAddCareerModal() { document.getElementById('addCareerModal').style.display = 'block'; }
 function closeAddCareerModal() { document.getElementById('addCareerModal').style.display = 'none'; }
 function openAddCertificateModal() { document.getElementById('addCertificateModal').style.display = 'block'; }

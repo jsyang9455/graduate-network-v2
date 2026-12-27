@@ -217,6 +217,20 @@ paths:
       security: [{ bearerAuth: [] }]
       responses:
         '200': { description: deleted }
+  /api/resumes/{id}/versions:
+    get:
+      tags: [Resumes]
+      security: [{ bearerAuth: [] }]
+      summary: Resume version history (REQ-RSM-002)
+      responses:
+        '200': { description: '{ versions, current_version }' }
+  /api/resumes/{id}/versions/{versionId}/restore:
+    post:
+      tags: [Resumes]
+      security: [{ bearerAuth: [] }]
+      summary: Restore a resume snapshot (REQ-RSM-002)
+      responses:
+        '200': { description: '{ resume }' }
   /api/resumes/{id}/primary:
     post:
       tags: [Resumes]

@@ -3,11 +3,12 @@
 -- Users table (졸업생, 재학생, 교사, 기업, 관리자)
 CREATE TABLE users (
     id SERIAL PRIMARY KEY,
-    email VARCHAR(255) UNIQUE NOT NULL,
+    email TEXT UNIQUE NOT NULL,
+    email_lookup VARCHAR(64),
     password_hash VARCHAR(255) NOT NULL,
     name VARCHAR(100) NOT NULL,
     user_type VARCHAR(20) NOT NULL CHECK (user_type IN ('student', 'graduate', 'teacher', 'company', 'admin')),
-    phone VARCHAR(20),
+    phone TEXT,
     school_name VARCHAR(200),
     major VARCHAR(100),
     desired_job VARCHAR(100),

@@ -52,11 +52,14 @@ services:
       DB_PASSWORD: ${DB_PASSWORD:-postgres}
       JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env or the environment (see .env.example)}
       JWT_EXPIRE: ${JWT_EXPIRE:-7d}
+      PII_ENCRYPTION_KEY: ${PII_ENCRYPTION_KEY:-${JWT_SECRET}}
+      BACKUP_DIR: /app/backups
       CORS_ORIGIN: "*"
       STORAGE_DRIVER: local
       STORAGE_LOCAL_DIR: /app/uploads
     volumes:
       - backend_uploads:/app/uploads
+      - ./backups:/app/backups
       # Startup applyPendingMigrations + `npm run migrate` resolve to /database/migrations
       # (see backend/scripts/apply-migrations.js). Without this mount, production
       # start exits → nginx 502 on /api/*.

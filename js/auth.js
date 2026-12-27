@@ -45,6 +45,7 @@ class AuthManager {
         }
         this.updateAuthUI();
         this.checkAuth();
+        this.startIdleWatch();
     }
 
     /** Resolves with the full /me user (or token payload if /me is unreachable, null if logged out). */
@@ -59,6 +60,11 @@ class AuthManager {
 
     checkAuth() {
         if (!this.isLoggedIn()) {
+            this._readyPromise = Promise.resolve(null);
+            return this._readyPromise;
+        }
+        if (this.tokenExpired()) {
+            this.clearSession();
             this._readyPromise = Promise.resolve(null);
             return this._readyPromise;
         }
@@ -85,6 +91,56 @@ class AuthManager {
         return this._readyPromise;
     }
 
+    idleLimitMs() {
+        const minutes = Number(window.JJOBB_IDLE_MINUTES || 30);
+        return Math.max(1, minutes) * 60 * 1000;
+    }
+
+    touchActivity() {
+        try { sessionStorage.setItem('jjobb_last_active', String(Date.now())); } catch (_) { /* ignore */ }
+    }
+
+    lastActiveAt() {
+        try {
+            const raw = sessionStorage.getItem('jjobb_last_active');
+            return raw ? Number(raw) : Date.now();
+        } catch (_) {
+            return Date.now();
+        }
+    }
+
+    startIdleWatch() {
+        if (this._idleWatchStarted) return;
+        this._idleWatchStarted = true;
+        const bump = () => { if (this.isLoggedIn()) this.touchActivity(); };
+        ['click', 'keydown', 'mousemove', 'scroll', 'touchstart'].forEach((ev) => {
+            window.addEventListener(ev, bump, { passive: true });
+        });
+        if (this.isLoggedIn()) this.touchActivity();
+        this._idleTimer = setInterval(() => this.enforceSessionTimeout(), 15000);
+        this.enforceSessionTimeout();
+    }
+
+    enforceSessionTimeout() {
+        if (!this.isLoggedIn()) return;
+        if (this.tokenExpired()) {
+            this.clearSession();
+            if (!/login\.html/i.test(location.pathname)) {
+                alert('로그인이 만료되었습니다. 다시 로그인해주세요.');
+                window.location.href = 'login.html';
+            }
+            return;
+        }
+        if (Date.now() - this.lastActiveAt() > this.idleLimitMs()) {
+            this.clearSession();
+            try { sessionStorage.removeItem('jjobb_last_active'); } catch (_) { /* ignore */ }
+            if (!/login\.html/i.test(location.pathname)) {
+                alert('장시간 활동이 없어 자동 로그아웃되었습니다.');
+                window.location.href = 'login.html';
+            }
+        }
+    }
+
     clearSession() {
         this.user = null;
         this.permissions = null;
@@ -99,6 +155,16 @@ class AuthManager {
 
     isLoggedIn() {
         return localStorage.getItem(this.tokenKey) !== null;
+    }
+
+    getToken() {
+        return localStorage.getItem(this.tokenKey);
+    }
+
+    tokenExpired() {
+        const payload = decodeJwtPayload(this.getToken());
+        if (!payload || !payload.exp) return false;
+        return payload.exp * 1000 <= Date.now();
     }
 
     /** Full user after /me; before that, the minimal JWT payload (id, email, name, user_type, role, school_id). */
@@ -136,6 +202,7 @@ class AuthManager {
 
     login(userData, token) {
         localStorage.setItem(this.tokenKey, token);
+        this.touchActivity();
         this.user = userData ? { ...userData } : null;
         this._readyPromise = Promise.resolve(this.getCurrentUser());
         this.permissions = null;
@@ -522,7 +589,9 @@ class AuthManager {
             return false;
         }
 
-        if (isTeacher && path.endsWith('career.html')) return false;
+        if (!isGraduateOrStudent && (path.endsWith('career.html') || (link && link.id === 'careerMenu'))) {
+            return false;
+        }
 
         if ((isGraduateOrStudent || isTeacher) && path.endsWith('job-create.html')) return false;
         if ((isGraduateOrStudent || isTeacher) && path.endsWith('company-profile.html')) return false;

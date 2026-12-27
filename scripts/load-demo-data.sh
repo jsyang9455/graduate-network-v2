@@ -83,6 +83,26 @@ const client = new Client({
 NODE
 }
 
+pii_local() {
+  local mode="$1"
+  if [[ "$use_docker" -eq 1 ]]; then
+    if [[ "$mode" == "decrypt" ]]; then
+      docker compose exec -T backend node scripts/pii-backfill.js --decrypt || true
+    else
+      docker compose exec -T backend node scripts/pii-backfill.js || true
+    fi
+  else
+    if [[ "$mode" == "decrypt" ]]; then
+      (cd "$ROOT/backend" && node scripts/pii-backfill.js --decrypt) || true
+    else
+      (cd "$ROOT/backend" && node scripts/pii-backfill.js) || true
+    fi
+  fi
+}
+
+echo "==> Decrypting PII for seed lookups..."
+pii_local decrypt
+
 echo "==> Ensuring DX test accounts..."
 if [[ "${SKIP_TEST_ACCOUNTS:-0}" == "1" ]]; then
   echo "  (SKIP_TEST_ACCOUNTS=1)"
@@ -224,6 +244,9 @@ if [[ "${VERIFY:-0}" == "1" ]]; then
   BASE_URL="${BASE_URL:-http://127.0.0.1:${FRONTEND_PORT:-8090}}" \
     node "$ROOT/scripts/verify-demo-data.cjs"
 fi
+
+echo "==> Re-encrypting PII (REQ-NFR-003)..."
+pii_local encrypt
 
 echo "Done. Load with: ./scripts/load-demo-data.sh"
 echo "  Smoke: BASE_URL=http://127.0.0.1:5050 node scripts/verify-demo-data.cjs"

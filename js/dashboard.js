@@ -48,7 +48,33 @@ document.addEventListener('DOMContentLoaded', async function() {
 
     // Setup event listeners
     setupJobApplications();
+    loadEmploymentStats();
 });
+
+async function loadEmploymentStats() {
+    const body = document.getElementById('employmentStatsBody');
+    if (!body) return;
+    try {
+        const stats = await api.stats.employment();
+        if (stats.scope === 'self') {
+            const s = stats.by_status || {};
+            body.innerHTML = `
+                <div class="stat-card"><div class="stat-info"><h3>${stats.applications_total || 0}</h3><p>내 지원</p></div></div>
+                <div class="stat-card"><div class="stat-info"><h3>${s.pending || 0}</h3><p>접수</p></div></div>
+                <div class="stat-card"><div class="stat-info"><h3>${s.interviewed || 0}</h3><p>면접</p></div></div>
+                <div class="stat-card"><div class="stat-info"><h3>${s.accepted || 0}</h3><p>합격</p></div></div>`;
+            return;
+        }
+        const s = stats.by_status || {};
+        body.innerHTML = `
+            <div class="stat-card"><div class="stat-info"><h3>${stats.employment_rate || '0%'}</h3><p>취업률</p></div></div>
+            <div class="stat-card"><div class="stat-info"><h3>${stats.employed_seekers || stats.employed_graduates || 0}/${stats.seekers || stats.graduates || 0}</h3><p>합격 학생·졸업생</p></div></div>
+            <div class="stat-card"><div class="stat-info"><h3>${stats.applications_total || 0}</h3><p>지원 건수</p></div></div>
+            <div class="stat-card"><div class="stat-info"><h3>${s.accepted || 0}</h3><p>합격</p></div></div>`;
+    } catch (err) {
+        body.innerHTML = `<p style="text-align:center;color:#6b7280;padding:1rem;">통계를 불러오지 못했습니다.</p>`;
+    }
+}
 
 function showDefaultDashboard() {
     const defaultDashboard = document.getElementById('defaultDashboard');

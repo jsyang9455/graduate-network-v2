@@ -33,6 +33,9 @@ document.addEventListener('DOMContentLoaded', function() {
     if (user && user.user_type === 'teacher') {
         hideCareerMenuForTeacher();
     }
+    const applySubmit = document.getElementById('applyResumeSubmitBtn');
+    const canApplyNow = user && (user.user_type === 'student' || user.user_type === 'graduate');
+    if (applySubmit && !canApplyNow) applySubmit.style.display = 'none';
     
     // Load jobs data
     loadJobs();
@@ -47,9 +50,11 @@ document.addEventListener('DOMContentLoaded', function() {
 function hideStudentMenuItems() {
     const counselingMenu = document.getElementById('counselingMenu');
     const careerMenu = document.getElementById('careerMenu');
-    
+    const journalMenu = document.getElementById('journalMenu');
+
     if (counselingMenu) counselingMenu.style.display = 'none';
     if (careerMenu) careerMenu.style.display = 'none';
+    if (journalMenu) journalMenu.style.display = 'none';
 }
 
 function hideCareerMenuForTeacher() {
@@ -124,7 +129,8 @@ function displayJobs(jobs) {
     }
 
     const user = auth.getCurrentUser();
-    const isCompanyOrAdmin = user && (user.user_type === 'company' || user.user_type === 'admin' || user.user_type === 'teacher');
+    const isCompanyOrAdmin = user && (user.user_type === 'company' || user.user_type === 'admin' || user.user_type === 'teacher' || user.user_type === 'school_admin' || user.user_type === 'system_admin');
+    const canApply = user && (user.user_type === 'student' || user.user_type === 'graduate');
     
     container.innerHTML = jobs.map(job => {
         const daysLeft = job.deadline
@@ -174,7 +180,7 @@ function displayJobs(jobs) {
                     ${!isCompanyOrAdmin ? `<button class="btn btn-secondary btn-sm" onclick="toggleJobScrap(${job.id}, this)">관심</button>` : ''}
                     ${isJobClosed(job)
                         ? '<button class="btn btn-primary btn-sm" disabled title="지원 마감된 공고입니다">마감</button>'
-                        : `<button class="btn btn-primary btn-sm" onclick="applyJob(${job.id})">지원하기</button>`}
+                        : (canApply ? `<button class="btn btn-primary btn-sm" onclick="applyJob(${job.id})">지원하기</button>` : '')}
                 </div>
             </article>
         `;
@@ -324,7 +330,9 @@ function viewJobDetail(jobId) {
             <button type="button" class="btn btn-secondary" onclick="closeJobDetailModal()">닫기</button>
             ${isJobClosed(job)
                 ? '<button type="button" class="btn btn-primary" disabled>마감된 공고</button>'
-                : `<button type="button" class="btn btn-primary" onclick="closeJobDetailModal(); applyJob(${job.id})">지원하기</button>`}
+                : ((auth.getCurrentUser() && ['student', 'graduate'].includes(auth.getCurrentUser().user_type))
+                    ? `<button type="button" class="btn btn-primary" onclick="closeJobDetailModal(); applyJob(${job.id})">지원하기</button>`
+                    : '')}
         </div>
     `;
 
@@ -357,6 +365,11 @@ async function applyJob(jobId) {
     if (!auth.isLoggedIn()) {
         alert('로그인이 필요한 서비스입니다.');
         window.location.href = 'login.html';
+        return;
+    }
+    const applicant = auth.getCurrentUser();
+    if (!applicant || (applicant.user_type !== 'student' && applicant.user_type !== 'graduate')) {
+        alert('학생·졸업생만 채용 공고에 지원할 수 있습니다.');
         return;
     }
 

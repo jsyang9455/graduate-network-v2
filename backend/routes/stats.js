@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const { query, getClient } = require('../config/database');
 const { auth, checkRole } = require('../middleware/auth');
+const { computePublicStats, computeScopedStats } = require('../lib/employmentStats');
 
 // site_stats 테이블 자동 생성 및 초기 데이터 삽입
 async function initStatsTable() {
@@ -28,16 +29,20 @@ async function initStatsTable() {
 }
 initStatsTable();
 
-// GET /api/stats - 공개 (메인페이지에서 사용)
+// GET /api/stats - 공개 (메인페이지). REQ-JOB-006 실데이터 집계.
 router.get('/', async (req, res) => {
     try {
-        const result = await query(
-            'SELECT key, value, label FROM site_stats ORDER BY sort_order ASC'
-        );
-        const stats = {};
-        result.rows.forEach(row => {
-            stats[row.key] = { value: row.value, label: row.label };
-        });
+        if (String(req.query.source || '') === 'manual') {
+            const result = await query(
+                'SELECT key, value, label FROM site_stats ORDER BY sort_order ASC'
+            );
+            const stats = {};
+            result.rows.forEach(row => {
+                stats[row.key] = { value: row.value, label: row.label };
+            });
+            return res.json(stats);
+        }
+        const stats = await computePublicStats();
         res.json(stats);
     } catch (err) {
         console.error('GET /stats 오류:', err);
@@ -45,7 +50,18 @@ router.get('/', async (req, res) => {
     }
 });
 
-// PUT /api/stats - 관리자 전용
+// GET /api/stats/employment — 로그인 사용자 범위 지원·취업 통계 (REQ-JOB-006)
+router.get('/employment', auth, async (req, res) => {
+    try {
+        const stats = await computeScopedStats(req.user);
+        res.json(stats);
+    } catch (err) {
+        console.error('GET /stats/employment 오류:', err);
+        res.status(500).json({ error: '서버 오류' });
+    }
+});
+
+// PUT /api/stats - 관리자 전용 (라벨·수동 오버라이드용. GET 기본은 실집계)
 router.put('/', auth, checkRole('admin'), async (req, res) => {
     const updates = req.body;
     const client = await getClient();

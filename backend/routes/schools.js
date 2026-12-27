@@ -12,6 +12,7 @@ const { isSystemAdmin } = require('../lib/roles');
 const { sendError } = require('../lib/httpErrors');
 const { writeAudit, requestIp } = require('../modules/audit');
 const { getStorage } = require('../modules/storage');
+const { encryptEmail, encryptPhone, emailLookup, decrypt } = require('../lib/pii');
 
 const upload = multer({
   storage: multer.memoryStorage(),
@@ -96,7 +97,7 @@ async function resolvePrimaryAdmin(client, schoolId, primaryAdmin, actorId) {
       [schoolId, uid]
     );
     await attachPrimaryAdminRole(client, uid, schoolId);
-    return { id: uid, email: u.email, name: u.name, user_type: 'school_admin' };
+    return { id: uid, email: decrypt(u.email), name: u.name, user_type: 'school_admin' };
   }
 
   const email = String(primaryAdmin.email || '').trim().toLowerCase();
@@ -128,6 +129,9 @@ async function resolvePrimaryAdmin(client, schoolId, primaryAdmin, actorId) {
     await client.query(`SELECT name FROM schools WHERE id = $1`, [schoolId])
   ).rows[0]?.name;
   const phone = primaryAdmin.phone ? String(primaryAdmin.phone).trim() : null;
+  const storedEmail = encryptEmail(email);
+  const storedPhone = phone ? encryptPhone(phone) : null;
+  const storedLookup = emailLookup(email);
 
   const cols = await client.query(
     `SELECT column_name FROM information_schema.columns
@@ -137,18 +141,22 @@ async function resolvePrimaryAdmin(client, schoolId, primaryAdmin, actorId) {
 
   let insertSql;
   let params;
-  if (colSet.has('phone') && colSet.has('school_name')) {
+  if (colSet.has('phone') && colSet.has('school_name') && colSet.has('email_lookup')) {
+    insertSql = `INSERT INTO users (email, password_hash, name, user_type, school_id, school_name, phone, email_lookup, is_active)
+                 VALUES ($1,$2,$3,'school_admin',$4,$5,$6,$7,true) RETURNING id, email, name, user_type`;
+    params = [storedEmail, password_hash, name, schoolId, schoolName || null, storedPhone, storedLookup];
+  } else if (colSet.has('phone') && colSet.has('school_name')) {
     insertSql = `INSERT INTO users (email, password_hash, name, user_type, school_id, school_name, phone, is_active)
                  VALUES ($1,$2,$3,'school_admin',$4,$5,$6,true) RETURNING id, email, name, user_type`;
-    params = [email, password_hash, name, schoolId, schoolName || null, phone];
+    params = [storedEmail, password_hash, name, schoolId, schoolName || null, storedPhone];
   } else if (colSet.has('school_name')) {
     insertSql = `INSERT INTO users (email, password_hash, name, user_type, school_id, school_name, is_active)
                  VALUES ($1,$2,$3,'school_admin',$4,$5,true) RETURNING id, email, name, user_type`;
-    params = [email, password_hash, name, schoolId, schoolName || null];
+    params = [storedEmail, password_hash, name, schoolId, schoolName || null];
   } else {
     insertSql = `INSERT INTO users (email, password_hash, name, user_type, school_id, is_active)
                  VALUES ($1,$2,$3,'school_admin',$4,true) RETURNING id, email, name, user_type`;
-    params = [email, password_hash, name, schoolId];
+    params = [storedEmail, password_hash, name, schoolId];
   }
 
   const created = await client.query(insertSql, params);

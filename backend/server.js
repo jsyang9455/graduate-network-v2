@@ -7,7 +7,11 @@ require('dotenv').config({ path: require('path').join(__dirname, '.env') });
 const app = express();
 const PORT = process.env.PORT || 5000;
 
-app.use(helmet());
+// Local DX serves HTML on :8099 and API on :5050. Helmet's default CORP
+// same-origin blocks those cross-port responses (ERR_BLOCKED_BY_RESPONSE).
+app.use(helmet({
+  crossOriginResourcePolicy: { policy: 'cross-origin' },
+}));
 app.use(cors({
   origin: process.env.CORS_ORIGIN || '*',
   credentials: true
@@ -128,6 +132,12 @@ async function start() {
   } = require('./scripts/apply-migrations');
   try {
     await applyPendingMigrations();
+    try {
+      const { encryptExistingPii } = require('./scripts/pii-backfill');
+      await encryptExistingPii();
+    } catch (piiErr) {
+      console.warn('⚠️  PII backfill skipped:', piiErr.message);
+    }
   } catch (err) {
     console.error('❌ Failed to apply migrations:', err.message);
     if (isIdempotentSchemaError(err)) {

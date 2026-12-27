@@ -417,6 +417,12 @@ const api = {
     },
   },
 
+  stats: {
+    async employment() {
+      return api.get('/stats/employment');
+    },
+  },
+
   resumes: {
     async list(userId) {
       const q = userId ? `?user_id=${encodeURIComponent(userId)}` : '';
@@ -446,6 +452,12 @@ const api = {
         body: template_code ? { template_code } : {},
         filename: 'resume.pdf',
       });
+    },
+    async versions(id) {
+      return api.get(`/resumes/${id}/versions`);
+    },
+    async restoreVersion(id, versionId) {
+      return api.post(`/resumes/${id}/versions/${versionId}/restore`, {});
     },
   },
 

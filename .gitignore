@@ -38,3 +38,7 @@ postgres-data/
 
 # Local tooling (GitHub CLI binary, etc.)
 .tools/
+
+# REQ-PLT-006 DB dumps
+backups/
+*.sql.dump

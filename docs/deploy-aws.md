@@ -540,13 +540,15 @@ git pull origin main
 - HTML/JS/CSS는 바인드 마운트로 `git pull` 후 반영되나, 브라우저는 **강력 새로고침**.
 - `docker compose down` — 볼륨 유지 중지. `down -v` — **DB·업로드 삭제**.
 
-일상 로그·백업:
+일상 로그·백업 (REQ-PLT-006):
 
 ```bash
 docker compose logs -f backend
-docker compose exec -T postgres \
-  pg_dump -U postgres graduate_network > ~/backup_$(date +%Y%m%d).sql
-# 백업 파일·시크릿은 커밋 금지
+./scripts/backup-db.sh                  # backups/jjobb_YYYYMMDD_HHMMSS.sql , 7일 초과 삭제
+./scripts/restore-db.sh backups/jjobb_YYYYMMDD_HHMMSS.sql
+# pg_dump/psql 없으면 Node 논리 덤프·복구로 폴백 (로컬 embedded Postgres)
+# 백엔드 cron 03:00 에도 동일 보관. 백업 파일·시크릿은 커밋 금지
+# 수동 한 줄: docker compose exec -T postgres pg_dump -U postgres graduate_network > ~/backup_$(date +%Y%m%d).sql
 ```
 
 ---

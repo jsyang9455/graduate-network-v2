@@ -139,6 +139,7 @@ router.post('/', auth, authorize('resumes', 'write'), async (req, res) => {
       );
       const resume = ins.rows[0];
       await replaceResumeItems(client, resume.id, items);
+      await snapshotResumeVersion(client, resume, items);
       return resume;
     });
 
@@ -147,6 +148,109 @@ router.post('/', auth, authorize('resumes', 'write'), async (req, res) => {
   } catch (error) {
     console.error('Create resume error:', error);
     return sendError(res, 500, 'INTERNAL', 'Failed to create resume');
+  }
+});
+
+async function snapshotResumeVersion(client, resume, items) {
+  await client.query(
+    `INSERT INTO resume_versions
+       (resume_id, school_id, user_id, version, title, status, template_code, basic_info, summary, items)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8::jsonb,$9,$10::jsonb)`,
+    [
+      resume.id,
+      resume.school_id,
+      resume.user_id,
+      resume.version,
+      resume.title,
+      resume.status,
+      resume.template_code,
+      JSON.stringify(resume.basic_info || {}),
+      resume.summary,
+      JSON.stringify((items || []).map((item) => ({
+        section: item.section,
+        payload: item.payload || {},
+        sort_order: item.sort_order ?? 0,
+      }))),
+    ]
+  );
+  await client.query(
+    `DELETE FROM resume_versions
+     WHERE resume_id = $1 AND id NOT IN (
+       SELECT id FROM (
+         SELECT id FROM resume_versions WHERE resume_id = $1 ORDER BY id DESC LIMIT 50
+       ) keep
+     )`,
+    [resume.id]
+  );
+}
+
+router.get('/:id/versions', auth, authorize('resumes', 'read'), async (req, res) => {
+  try {
+    const loaded = await loadResumeWithItems(req.params.id);
+    if (!loaded) return sendError(res, 404, 'NOT_FOUND', '이력서를 찾을 수 없습니다');
+    if (!(await canReadResume(req.user, loaded.resume))) return forbidCrossSchool(res);
+    let result = await query(
+      `SELECT id, resume_id, version, title, status, template_code, created_at
+       FROM resume_versions WHERE resume_id = $1
+       ORDER BY version DESC, id DESC`,
+      [loaded.resume.id]
+    );
+    if (!result.rows.length && canWriteResume(req.user, loaded.resume)) {
+      await withTransaction(async (client) => {
+        await snapshotResumeVersion(client, loaded.resume, loaded.items);
+      });
+      result = await query(
+        `SELECT id, resume_id, version, title, status, template_code, created_at
+         FROM resume_versions WHERE resume_id = $1
+         ORDER BY version DESC, id DESC`,
+        [loaded.resume.id]
+      );
+    }
+    res.json({ versions: result.rows, current_version: loaded.resume.version });
+  } catch (error) {
+    console.error('List resume versions error:', error);
+    return sendError(res, 500, 'INTERNAL', 'Failed to list resume versions');
+  }
+});
+
+router.post('/:id/versions/:versionId/restore', auth, authorize('resumes', 'write'), async (req, res) => {
+  try {
+    const loaded = await loadResumeWithItems(req.params.id);
+    if (!loaded) return sendError(res, 404, 'NOT_FOUND', '이력서를 찾을 수 없습니다');
+    if (!canWriteResume(req.user, loaded.resume)) return forbidCrossSchool(res);
+
+    const snap = await query(
+      `SELECT * FROM resume_versions WHERE id = $1 AND resume_id = $2`,
+      [req.params.versionId, loaded.resume.id]
+    );
+    if (!snap.rows.length) return sendError(res, 404, 'NOT_FOUND', '버전을 찾을 수 없습니다');
+    const version = snap.rows[0];
+    const items = Array.isArray(version.items) ? version.items : [];
+
+    await withTransaction(async (client) => {
+      await snapshotResumeVersion(client, loaded.resume, loaded.items);
+      await client.query(
+        `UPDATE resumes
+         SET title = $1, template_code = $2, status = $3, basic_info = $4::jsonb,
+             summary = $5, version = version + 1, updated_at = CURRENT_TIMESTAMP
+         WHERE id = $6`,
+        [
+          version.title || '이력서',
+          version.template_code || 'basic',
+          version.status || 'draft',
+          JSON.stringify(version.basic_info || {}),
+          version.summary,
+          loaded.resume.id,
+        ]
+      );
+      await replaceResumeItems(client, loaded.resume.id, items);
+    });
+
+    const next = await loadResumeWithItems(loaded.resume.id);
+    res.json({ resume: clientResume(next.resume, next.items) });
+  } catch (error) {
+    console.error('Restore resume version error:', error);
+    return sendError(res, 500, 'INTERNAL', 'Failed to restore resume version');
   }
 });
 
@@ -254,10 +358,11 @@ router.put('/:id', auth, authorize('resumes', 'write'), async (req, res) => {
       ? req.body.basic_info
       : loaded.resume.basic_info;
     const summary = req.body.summary !== undefined ? req.body.summary : loaded.resume.summary;
-    const bumpVersion = status === 'published' || loaded.resume.status === 'published';
+    const bumpVersion = true; // REQ-RSM-002: every save creates a new version
     const items = req.body.items !== undefined ? sanitizeItems(req.body.items) : null;
 
     const updated = await withTransaction(async (client) => {
+      await snapshotResumeVersion(client, loaded.resume, loaded.items);
       const result = await client.query(
         `UPDATE resumes
          SET title = $1,
