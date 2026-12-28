@@ -57,11 +57,9 @@ async function loadUsers() {
         console.log('회원 목록 로드 시작...');
         currentPage = 1;
         
-        const url = currentView === 'withdrawn'
-            ? '/users?include_withdrawn=true&limit=1000'
-            : '/users?limit=1000';
-        const response = await api.get(url);
-        console.log('API 응답:', response);
+        const response = await api.users.listAll(
+            currentView === 'withdrawn' ? { include_withdrawn: 'true' } : {}
+        );
         
         if (response && response.users) {
             users = response.users;
@@ -219,12 +217,24 @@ function editUser(userId) {
         counselorSection.style.display = canCounsel ? 'block' : 'none';
     }
 
-    document.getElementById('editUserModal').style.display = 'block';
+    document.getElementById('editUserModal').style.display = 'flex';
     const printBtn = document.getElementById('printConsentBtn');
     if (printBtn) {
         const show = user.user_type === 'graduate' || user.user_type === 'student';
         printBtn.style.display = show ? '' : 'none';
         printBtn.onclick = () => printConsent(user.id);
+    }
+
+    const resetResult = document.getElementById('resetPasswordResult');
+    if (resetResult) resetResult.style.display = 'none';
+    const resetBtn = document.getElementById('resetPasswordBtn');
+    if (resetBtn) {
+        const isSelf = String(user.id) === String(currentUser.id);
+        const targetIsAdmin = ['admin', 'system_admin', 'school_admin'].includes(user.user_type);
+        const isSystem = ['admin', 'system_admin'].includes(currentUser.user_type);
+        const show = user.is_active !== false && !isSelf && (!targetIsAdmin || isSystem);
+        resetBtn.style.display = show ? '' : 'none';
+        resetBtn.onclick = () => resetUserPassword(user);
     }
 }
 window.editUser = editUser;
@@ -233,6 +243,28 @@ function printConsent(userId) {
     window.open(`consent-print.html?userId=${encodeURIComponent(userId)}`, '_blank');
 }
 window.printConsent = printConsent;
+
+// 임시 비밀번호 발급 (REQ-IAM-006)
+async function resetUserPassword(user) {
+    if (!confirm(`${user.name}(${user.email}) 회원의 비밀번호를 임시 비밀번호로 바꾸시겠습니까?\n\n기존 비밀번호는 더 이상 사용할 수 없습니다.`)) return;
+    const btn = document.getElementById('resetPasswordBtn');
+    btn.disabled = true;
+    try {
+        const data = await api.users.resetPassword(user.id);
+        if (String(editingUserId) !== String(user.id)) {
+            alert(`${user.name} 회원의 임시 비밀번호: ${data.temporary_password}`);
+            return;
+        }
+        document.getElementById('resetPasswordValue').textContent = data.temporary_password;
+        const box = document.getElementById('resetPasswordResult');
+        box.style.display = 'block';
+        box.scrollIntoView({ block: 'nearest' });
+    } catch (error) {
+        alert('비밀번호 재설정에 실패했습니다: ' + (error.message || '다시 시도해주세요.'));
+    } finally {
+        btn.disabled = false;
+    }
+}
 
 // 회원 저장
 async function saveUser(event) {

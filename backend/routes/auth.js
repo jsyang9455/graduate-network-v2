@@ -370,6 +370,10 @@ router.post('/register', [
       ...(companyProfile ? { company_profile: companyProfile } : {}),
     });
   } catch (error) {
+    // 같은 이메일이 동시에 가입하면 위의 SELECT 검사를 함께 통과하고 유니크 인덱스에서 걸린다
+    if (error.code === '23505' && /email/.test(error.constraint || '')) {
+      return sendError(res, 409, 'CONFLICT', 'Email already registered');
+    }
     console.error('Register error:', error);
     res.status(500).json({ error: 'Registration failed', code: 'INTERNAL' });
   }

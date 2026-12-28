@@ -348,9 +348,9 @@ async function setupStudentTimeline() {
     if (!box || !isTeacherOrAdminUser(currentUser)) return;
     box.style.display = 'block';
     try {
-        const data = await apiCall('GET', '/users?user_type=student,graduate&limit=200');
+        const data = await api.users.listAll({ user_type: 'student,graduate' });
         const select = document.getElementById('timelineStudentSelect');
-        const users = data.users || [];
+        const users = (data.users || []).sort((a, b) => (a.name || '').localeCompare(b.name || '', 'ko'));
         if (!select) return;
         select.innerHTML = '<option value="">학생 선택</option>' + users.map((u) =>
             `<option value="${u.id}">${escHtml(u.name || '')} (${escHtml(u.school_name || '')})</option>`

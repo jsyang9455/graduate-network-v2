@@ -22,6 +22,15 @@ document.addEventListener('DOMContentLoaded', function() {
         performLogin(email, password);
     });
 
+    const helpLink = document.getElementById('passwordHelpLink');
+    helpLink?.addEventListener('click', function(e) {
+        e.preventDefault();
+        const box = document.getElementById('passwordHelp');
+        const open = box.style.display === 'none';
+        box.style.display = open ? 'block' : 'none';
+        helpLink.setAttribute('aria-expanded', String(open));
+    });
+
     function performLogin(email, password) {
         hideError();
 

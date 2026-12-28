@@ -257,8 +257,15 @@
                         </div>
                     </div>
 
+                    <div id="resetPasswordResult" role="status" style="display:none;margin-top:1.25rem;padding:1rem 1.25rem;background:#fffbeb;border:1.5px solid #fde68a;border-radius:10px;">
+                        <p style="margin:0 0 0.4rem;color:#92400e;font-weight:600;">임시 비밀번호가 발급되었습니다</p>
+                        <p id="resetPasswordValue" style="margin:0 0 0.4rem;font-family:monospace;font-size:1.35rem;letter-spacing:0.08em;color:#111827;user-select:all;"></p>
+                        <p style="margin:0;color:#78350f;font-size:0.85rem;">이 창을 닫으면 다시 볼 수 없습니다. 본인에게만 전달하고, 로그인 후 「내 프로필 → 비밀번호 변경」에서 바꾸도록 안내해주세요.</p>
+                    </div>
+
                     <div class="form-actions" style="margin-top:1.5rem;display:flex;gap:0.5rem;flex-wrap:wrap;">
                         <button type="submit" class="btn btn-primary">저장</button>
+                        <button type="button" id="resetPasswordBtn" class="btn btn-secondary" style="display:none;">비밀번호 재설정</button>
                         <button type="button" id="printConsentBtn" class="btn btn-secondary" style="display:none;">동의서 출력</button>
                         <button type="button" onclick="closeEditUserModal()" class="btn btn-secondary">취소</button>
                     </div>
@@ -267,12 +274,12 @@
         </div>
     </div>
 
-    <script src="js/api.js?v=20261228"></script>
+    <script src="js/api.js?v=20261228b"></script>
     <script src="js/role-labels.js?v=20261215"></script>
     <script src="js/auth.js?v=20261228"></script>
     <script src="js/nav.js?v=20261228"></script>
     <script src="js/form-sheet.js?v=20261215"></script>
-    <script src="js/admin-users.js?v=20261215"></script>
+    <script src="js/admin-users.js?v=20261228"></script>
     <script src="js/admin-visit-cards.js?v=20261215"></script>
 </body>
 </html>

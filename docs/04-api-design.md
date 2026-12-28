@@ -23,7 +23,7 @@
 
 | Method | Path | Auth | v2 |
 |--------|------|------|----|
-| POST | `/register` | 공개 | `school_id` 필수(학생/**졸업생**/교사/**기업**). 학생·졸업생은 `graduation_year` 필수(재학생=예정). 비밀번호 **최소 8자**. 공개 가입 `user_type`: `student`/`graduate`/`teacher`/`company`만. **admin/school_admin/system_admin 거절**. 기업 가입 시 `company_name` 등 → `company_profiles` upsert(`approval_status=pending`) + `user_roles(company)`. 활성 회원 이메일 중복 → **409 `CONFLICT`** (`error: 'Email already registered'`, 2026-11-09 D13: 400→409) |
+| POST | `/register` | 공개 | `school_id` 필수(학생/**졸업생**/교사/**기업**). 학생·졸업생은 `graduation_year` 필수(재학생=예정). 비밀번호 **최소 8자**. 공개 가입 `user_type`: `student`/`graduate`/`teacher`/`company`만. **admin/school_admin/system_admin 거절**. 기업 가입 시 `company_name` 등 → `company_profiles` upsert(`approval_status=pending`) + `user_roles(company)`. 활성 회원 이메일 중복 → **409 `CONFLICT`** (`error: 'Email already registered'`, 2026-11-09 D13: 400→409). 같은 이메일 동시 요청도 1건만 201, 나머지 409 (2026-12-28) |
 | POST | `/login` | 공개 | JWT에 `school_id`, `role` |
 | GET | `/me` | 토큰 | 권한 목록 포함. `user.school` `{ id, name, logo_url, … }` additive. `js/api.js` 로컬토큰 skip **삭제** |
 | POST | `/change-password` | 토큰 | 새 비밀번호 **최소 8자**. v1 `auth` 미들웨어 누락 → **반드시 보호** |
@@ -38,6 +38,7 @@
 | GET | `/:id` | 타교 403. 미승인 기업(`approval_status≠approved`)은 본인 외 **403 `COMPANY_NOT_APPROVED`** (REQ-JOB-007). 연락처 최소화(아래) |
 | GET | `/` | 비 system_admin은 소속 학교 + 기업만. 미승인 기업 **403 `COMPANY_NOT_APPROVED`**. `include_withdrawn=true`는 school_admin/system_admin만(그 외 **403 `FORBIDDEN`**). 연락처 최소화(아래) |
 | PUT/DELETE/PATCH restore | `/:id` | 매트릭스 |
+| POST | `/:id/reset-password` | `users:write` + 같은 학교 관리자 / system. 임시 비밀번호 10자 발급 → `{ user: { id, name }, temporary_password }` (응답에 1회만, `no-store`). 본인 400, 타교·학교 없는 기업·관리자 계정은 system_admin만(그 외 403), 탈퇴 회원 404. 감사 로그 `user.reset_password`(비밀번호 미기록) |
 | GET/PUT | `/graduate-profile...` | 유지 |
 
 저장 암호화 (REQ-NFR-003, 2026-12-22): `users.email`·`users.phone`은 AES-256-GCM(`enc:v1:`)으로 저장하고, 조회는 `email_lookup`(HMAC)으로 한다. API 응답은 복호화 후 아래 마스킹을 적용한다.

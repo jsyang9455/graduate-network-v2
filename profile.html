@@ -273,6 +273,27 @@
                             </div>
                         </div>
                     </div>
+
+                    <!-- 비밀번호 변경 (모든 회원 유형 공통) -->
+                    <div class="profile-section">
+                        <h3>🔒 비밀번호 변경</h3>
+                        <form id="changePasswordForm" style="max-width:420px;">
+                            <div class="form-group">
+                                <label for="currentPassword">현재 비밀번호</label>
+                                <input type="password" id="currentPassword" autocomplete="current-password" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="newPassword">새 비밀번호 (8자 이상)</label>
+                                <input type="password" id="newPassword" autocomplete="new-password" minlength="8" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="newPasswordConfirm">새 비밀번호 확인</label>
+                                <input type="password" id="newPasswordConfirm" autocomplete="new-password" minlength="8" required>
+                            </div>
+                            <p id="changePasswordMsg" role="status" style="display:none;margin:0 0 0.75rem;"></p>
+                            <button type="submit" class="btn btn-primary">비밀번호 변경</button>
+                        </form>
+                    </div>
                 </div>
             </div>
         </main>
@@ -373,7 +394,7 @@
         </div>
     </div>
 
-    <script src="js/api.js?v=20261222"></script>
+    <script src="js/api.js?v=20261228b"></script>
     <script src="js/auth.js?v=20261228"></script>
     <script src="js/nav.js?v=20261228"></script>
     <script>
@@ -448,6 +469,36 @@
                     e.preventDefault();
                     saveProfile();
                 });
+            }
+        });
+
+        document.getElementById('changePasswordForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const form = e.target;
+            const msg = document.getElementById('changePasswordMsg');
+            const show = (text, ok) => {
+                msg.textContent = text;
+                msg.style.color = ok ? '#15803d' : '#b91c1c';
+                msg.style.display = 'block';
+            };
+            const current = document.getElementById('currentPassword').value;
+            const next = document.getElementById('newPassword').value;
+            if (next !== document.getElementById('newPasswordConfirm').value) {
+                show('새 비밀번호가 서로 다릅니다.', false);
+                return;
+            }
+            const btn = form.querySelector('button[type="submit"]');
+            btn.disabled = true;
+            try {
+                await api.auth.changePassword(current, next);
+                form.reset();
+                show('비밀번호가 변경되었습니다.', true);
+            } catch (error) {
+                show(/Current password/.test(error.message || '')
+                    ? '현재 비밀번호가 올바르지 않습니다.'
+                    : '비밀번호를 변경하지 못했습니다. 다시 로그인한 뒤 시도해주세요.', false);
+            } finally {
+                btn.disabled = false;
             }
         });
 

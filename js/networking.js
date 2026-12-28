@@ -89,9 +89,10 @@ async function loadMessages() {
 // 모든 사용자 로드 (비학생용 - 기본 전체 목록)
 async function loadAllUsers() {
     try {
-        const params = isStudentView ? 'user_type=graduate' : 'user_type=student,graduate';
-        const excludeParam = '&exclude_user_id=' + currentUser.id;
-        const data = await api.get('/users?' + params + excludeParam + '&limit=200');
+        const data = await api.users.listAll({
+            user_type: isStudentView ? 'graduate' : 'student,graduate',
+            exclude_user_id: currentUser.id,
+        });
         allUsers = data.users || [];
     } catch (err) {
         console.warn('Users load failed:', err.message);
@@ -291,12 +292,12 @@ async function searchGraduates() {
     }
 
     try {
-        let params = 'user_type=graduate&exclude_user_id=' + currentUser.id + '&limit=200';
-        if (gradYear) params += '&graduation_year=' + encodeURIComponent(gradYear);
-        if (school) params += '&school_name=' + encodeURIComponent(school);
-        if (major) params += '&major=' + encodeURIComponent(major);
+        const params = { user_type: 'graduate', exclude_user_id: currentUser.id };
+        if (gradYear) params.graduation_year = gradYear;
+        if (school) params.school_name = school;
+        if (major) params.major = major;
 
-        const data = await api.get('/users?' + params);
+        const data = await api.users.listAll(params);
         allUsers = data.users || [];
         displayAlumni(allUsers);
     } catch (err) {

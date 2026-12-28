@@ -1,5 +1,7 @@
 const express = require('express');
 const router = express.Router();
+const crypto = require('crypto');
+const bcrypt = require('bcrypt');
 const { query } = require('../config/database');
 const { auth, checkRole } = require('../middleware/auth');
 const { authorize } = require('../middleware/authorize');
@@ -636,7 +638,7 @@ router.get('/', auth, schoolScope, async (req, res) => {
       }
     }
 
-    queryText += ` ORDER BY u.created_at DESC LIMIT $${paramCount + 1} OFFSET $${paramCount + 2}`;
+    queryText += ` ORDER BY u.created_at DESC, u.id DESC LIMIT $${paramCount + 1} OFFSET $${paramCount + 2}`;
     params.push(limit, (page - 1) * limit);
 
     const result = await query(queryText, params);
@@ -992,6 +994,63 @@ router.put('/:id', auth, authorize('users', 'write'), schoolScope, async (req, r
   } catch (error) {
     console.error('Update user error:', error.message);
     res.status(500).json({ error: 'Failed to update user', detail: error.message });
+  }
+});
+
+// 헷갈리는 글자(0/o, 1/l/i)를 뺀 임시 비밀번호
+const TEMP_PASSWORD_CHARS = 'abcdefghjkmnpqrstuvwxyz23456789';
+function generateTempPassword(length = 10) {
+  let out = '';
+  for (let i = 0; i < length; i += 1) {
+    out += TEMP_PASSWORD_CHARS[crypto.randomInt(TEMP_PASSWORD_CHARS.length)];
+  }
+  return out;
+}
+
+// 임시 비밀번호 발급 (REQ-IAM-006, REQ-NFR-002) — 응답에 한 번만 표시, 저장은 bcrypt 해시만
+router.post('/:id/reset-password', auth, authorize('users', 'write'), schoolScope, async (req, res) => {
+  try {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id <= 0) {
+      return sendError(res, 400, 'VALIDATION', '잘못된 회원 번호입니다');
+    }
+    const found = await query(
+      'SELECT id, name, user_type, school_id FROM users WHERE id = $1 AND is_active = true',
+      [id]
+    );
+    if (found.rows.length === 0) {
+      return sendError(res, 404, 'NOT_FOUND', 'User not found');
+    }
+    const target = found.rows[0];
+    if (!canManageTarget(req, target)) {
+      return forbidCrossSchool(res);
+    }
+    if (target.id === Number(req.user.id)) {
+      return sendError(res, 400, 'VALIDATION', '본인 비밀번호는 내 프로필에서 변경해주세요');
+    }
+    if (isStaffAdmin(target) && !isSystemAdmin(req.user)) {
+      return sendError(res, 403, 'FORBIDDEN', '관리자 계정은 시스템 관리자만 재설정할 수 있습니다');
+    }
+
+    const temporaryPassword = generateTempPassword();
+    const passwordHash = await bcrypt.hash(temporaryPassword, 10);
+    await query(
+      'UPDATE users SET password_hash = $1, updated_at = CURRENT_TIMESTAMP WHERE id = $2',
+      [passwordHash, id]
+    );
+    await writeAudit({
+      actorId: req.user.id,
+      schoolId: target.school_id || req.user.school_id,
+      action: 'user.reset_password',
+      resource: `users:${id}`,
+      ip: requestIp(req),
+    });
+
+    res.set('Cache-Control', 'no-store');
+    res.json({ user: { id: target.id, name: target.name }, temporary_password: temporaryPassword });
+  } catch (error) {
+    console.error('Reset password error:', error);
+    sendError(res, 500, 'INTERNAL', '비밀번호 재설정에 실패했습니다');
   }
 });
 

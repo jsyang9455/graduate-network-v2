@@ -330,6 +330,23 @@ const api = {
       return api.get(`/users?${queryString}`);
     },
 
+    // 회원이 많아도 잘리지 않도록 끝 페이지까지 모두 가져온다
+    async listAll(params = {}) {
+      const limit = 500;
+      const byId = new Map();
+      for (let page = 1; ; page += 1) {
+        const data = await this.search({ ...params, limit, page });
+        const rows = data.users || [];
+        rows.forEach((u) => byId.set(u.id, u));
+        if (rows.length < limit) break;
+      }
+      return { users: [...byId.values()] };
+    },
+
+    async resetPassword(userId) {
+      return api.post(`/users/${userId}/reset-password`, {});
+    },
+
     async getProfile(userId) {
       return api.get(`/users/${userId}`);
     },

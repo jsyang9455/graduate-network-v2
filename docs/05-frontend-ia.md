@@ -19,7 +19,7 @@ v1은 다페이지 HTML이다. 라우터 프레임워크 없이 **페이지 파�
 | 화면 | 파일 | v2 |
 |------|------|----|
 | 메인 | `index.html` | 학교 선택 불필요(로그인 후 소속). 현황은 `site_stats` |
-| 로그인 | `login.html` | 유지 |
+| 로그인 | `login.html` | 유지. 「비밀번호 찾기」 → 관리자 요청 안내 펼침 |
 | 회원가입 | `register.html` | 학교 목록 `GET /api/schools`. **유형: 졸업생·선생님·기업**. 졸업생: 후속관리(필수)·올케어(선택) 온라인 확인·체크 → 관리자 `consent-print.html` 2장 증빙. |
 | 취업상담카드 | `counseling-card.html` | 상담일지에서 진입. 학생 정보 자동기입(교사 수정 가능)·체크·사진 → PDF/DOCX |
 | 도움말 | `help.html` | 역할별 섹션 보강. **2026-12-11 (REQ-PLT-008): 비로그인 열람 가능** — `requireAuth`·로그인 리다이렉트 금지, 헤더에 로그인/회원가입 노출 |
@@ -37,7 +37,7 @@ v1은 다페이지 HTML이다. 라우터 프레임워크 없이 **페이지 파�
 | 자격/교육/박람회/견학 | `certificates.html`, `education-programs.html`, `job-fair.html`, `industry-visit.html`, `certification-support.html` | Sprint 4: `industry-visit.html`은 `/api/field-trips` 사용. **2026-12-22:** 로그인 시 `auth.isLoggedIn()`/`api.getToken()`으로 인증 호출 (REQ-TRP-001). **2026-12-02:** `certification-support.html` UI 명칭 **청년취업지원**(안내 목적, API type `certification` 유지). 박람회·견학·청년취업지원은 **사이드바 공지사항**에만 두고 상단 네비는 대시보드/채용/밴드/상담/도움말로 통일. **2026-12-18:** 사이드바 없는 페이지(index/help/login/register) 모바일 드로어에 `js/nav.js`가 동일 「공지사항」 3링크를 주입(PC 상단에는 숨김) |
 | 네트워킹 | `networking.html` | 유지 + 커뮤니티와 역할 정리 |
 | 커뮤니티 | `community.html` | Sprint 6: 분류·태그·스크랩·첨부·내 스크랩 (REQ-COM-002/003) |
-| 프로필 | `profile.html` | `/auth/me`만 |
+| 프로필 | `profile.html` | `/auth/me`만. 하단 「비밀번호 변경」(전 역할 공통) |
 
 로그인 세션: JWT 만료 또는 **30분 무활동** 시 자동 로그아웃 (REQ-NFR-005, `sessionStorage` 활동시각만).
 
@@ -104,7 +104,7 @@ v1은 다페이지 HTML이다. 라우터 프레임워크 없이 **페이지 파�
 
 | 화면 | 파일 | v2 |
 |------|------|----|
-| 회원 | `admin-users.html` | school_admin은 소속만, 전입/전출, 역할 지정. **기업 승인 탭**: pending 목록 → 승인/반려 (`PATCH .../company-approval`). v1 `admin` 표시명 → **시스템 관리자** |
+| 회원 | `admin-users.html` | school_admin은 소속만, 전입/전출, 역할 지정. **기업 승인 탭**: pending 목록 → 승인/반려 (`PATCH .../company-approval`). 수정 창 「비밀번호 재설정」 → 임시 비밀번호 1회 표시. v1 `admin` 표시명 → **시스템 관리자** |
 | 공고 | `admin-jobs.html` | **Sprint 1:** LocalStorage `jobPostings` 폴백 삭제. `/api/jobs`만 |
 | 게시판 | `admin-board.html` | API만. Sprint 5: 블라인드 버튼(`include_blinded`) |
 | 공지/행사 | `admin-announcements.html` | 견학 모듈과 정렬 |
