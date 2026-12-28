@@ -5,6 +5,11 @@
 전체 P0 구현: **약 94%** (교사 양식 P0 7건 구현·QA Q-1~14 Pass. **워크넷·알림톡 실연동 0%** — 게이트 `unknown`)  
 **2026-12-22 수정:** 자체검증 Fail 1·2·3과 RSM-002 / PLT-006 / NFR-005 / JOB-006 반영. 자동 **185/185**·타교 스모크 Pass. 남은 P0는 HTTPS·견학 운영 UI·커뮤니티 상호작용·IAM 일부·파기·워크넷 화면.
 
+## 2026-12-28 — 메인 푸터 학교 홈페이지 링크 변경
+
+- `index.html` 빠른 링크 「학교 홈페이지」: `https://www.jjth.hs.kr/` → `https://school.jbedu.kr/jt/index.do` (응답 200, 제목 「전주공업고등학교」 확인)
+- 링크만 변경. DB·API 변경 없음, 진척 % 변동 없음
+
 ## 2026-12-28 — 웹 루트 내부 파일 노출 차단 (REQ-PLT-006, REQ-NFR-010)
 
 - 원인: compose가 저장소 루트를 웹 루트로 마운트하는데 `nginx.conf` 차단 목록이 일부 폴더뿐이라 `backups/*.sql`, `TEST-ACCOUNTS.md`, `docker-compose.yml`, `scripts/`, `.cursor/` 등이 외부에서 200
