@@ -536,7 +536,8 @@ git pull origin main
 
 참고:
 
-- `nginx.conf` 변경은 바인드 마운트만으로는 반영되지 않음 → **frontend 이미지 재빌드** 필요.
+- `nginx.conf`만 바뀐 경우: `git pull` 후 문법 검사가 통과하면 frontend 재시작 (compose가 파일을 마운트하므로 재빌드 불필요. `nginx -s reload`는 이전 파일을 볼 수 있어 쓰지 않는다).
+  `docker compose run --rm --no-deps frontend nginx -t && docker compose restart frontend`
 - HTML/JS/CSS는 바인드 마운트로 `git pull` 후 반영되나, 브라우저는 **강력 새로고침**.
 - `docker compose down` — 볼륨 유지 중지. `down -v` — **DB·업로드 삭제**.
 
@@ -547,7 +548,10 @@ docker compose logs -f backend
 ./scripts/backup-db.sh                  # backups/jjobb_YYYYMMDD_HHMMSS.sql , 7일 초과 삭제
 ./scripts/restore-db.sh backups/jjobb_YYYYMMDD_HHMMSS.sql
 # pg_dump/psql 없으면 Node 논리 덤프·복구로 폴백 (로컬 embedded Postgres)
-# 백엔드 cron 03:00 에도 동일 보관. 백업 파일·시크릿은 커밋 금지
+# 백엔드 cron 03:00(UTC, 한국 12:00)에도 동일 보관. 백업 파일·시크릿은 커밋 금지
+# backups/ 는 웹 루트 안에 있다. nginx.conf 차단 + 폴더 권한으로 이중 차단:
+#   sudo chown root:root backups && sudo chmod 700 backups   (이후 수동 백업은 sudo ./scripts/backup-db.sh)
+# 외부 노출 확인(404 여야 정상): curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8090/TEST-ACCOUNTS.md
 # 수동 한 줄: docker compose exec -T postgres pg_dump -U postgres graduate_network > ~/backup_$(date +%Y%m%d).sql
 ```
 

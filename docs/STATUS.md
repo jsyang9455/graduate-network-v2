@@ -5,6 +5,12 @@
 전체 P0 구현: **약 94%** (교사 양식 P0 7건 구현·QA Q-1~14 Pass. **워크넷·알림톡 실연동 0%** — 게이트 `unknown`)  
 **2026-12-22 수정:** 자체검증 Fail 1·2·3과 RSM-002 / PLT-006 / NFR-005 / JOB-006 반영. 자동 **185/185**·타교 스모크 Pass. 남은 P0는 HTTPS·견학 운영 UI·커뮤니티 상호작용·IAM 일부·파기·워크넷 화면.
 
+## 2026-12-28 — 웹 루트 내부 파일 노출 차단 (REQ-PLT-006, REQ-NFR-010)
+
+- 원인: compose가 저장소 루트를 웹 루트로 마운트하는데 `nginx.conf` 차단 목록이 일부 폴더뿐이라 `backups/*.sql`, `TEST-ACCOUNTS.md`, `docker-compose.yml`, `scripts/`, `.cursor/` 등이 외부에서 200
+- 조치: `nginx.conf`에서 dotfile(`.well-known` 제외)·`backups`·`scripts`·`tmp-*`·루트의 문서/SQL/스크립트/빌드 파일을 404 처리. 패턴은 웹 루트 기준이라 `/api/`에 영향 없음
+- 검증: 규칙을 저장소 전체 파일·API 경로와 정규식 대조. **실제 nginx 문법 검사와 운영 반영 확인은 서버에서 필요** (`docs/deploy-aws.md` 백업 절)
+
 ## 2026-12-28 — 전주공업고등학교 주소 정정
 
 - `index.html` 푸터, `education-programs.html` 학교 안내: 「산정동 101」 → 「전북특별자치도 전주시 덕진구 여산로 101」
