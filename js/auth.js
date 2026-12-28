@@ -577,13 +577,13 @@ class AuthManager {
             // 졸업생·재학생: 본인 열람만(메뉴 라벨「내 상담 내역」). 교사·관리자: 작성 메뉴「상담일지」
         }
 
-        // REQ-CNS-010: 상담대장 — 상담교사·관리자만. REQ-JOB-008: 방문조사카드 — 교사·기업·관리자(졸업생·재학생 제외)
+        // REQ-CNS-010: 상담대장 — 상담교사·관리자만.
+        // REQ-JOB-008: 기업방문카드 메뉴 — 관리자만. 화면은 관리자 + 기업(job-create.html 작성 버튼으로 진입)
         if (path.endsWith('counseling-ledger.html') || (link && link.id === 'ledgerMenu')) {
             if (!(this.isStaffAdmin(user) || (isTeacher && user.is_counselor))) return false;
         }
-        if (path.endsWith('visit-card.html') || (link && link.id === 'visitCardMenu')) {
-            if (!(this.isStaffAdmin(user) || isTeacher || isCompany)) return false;
-        }
+        if (link && link.id === 'visitCardMenu' && !this.isStaffAdmin(user)) return false;
+        if (path.endsWith('visit-card.html') && !(this.isStaffAdmin(user) || isCompany)) return false;
 
         if (!isCompany && link && (link.id === 'companyJobCreateMenu' || link.id === 'companyProfileMenu')) {
             return false;

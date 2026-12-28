@@ -125,7 +125,7 @@ P2가 닫혀 있어도 **인앱 알림**(`notifications`)과 발송 추상 인�
 | REQ-JOB-005 | P0 | 이력서 PDF 첨부 연계 | `resume_url`만 |
 | REQ-JOB-006 | P0 | 학생별 지원 현황, 취업률·지원 통계 대시보드 | 일부 stats/applications |
 | REQ-JOB-007 | P1 | 기업 공개 가입 후 **학교 승인 전**에는 로그인·프로필 수정만 가능, 채용 공고 등록 불가. 승인은 `company_approval` 메뉴 권한(기본 school_admin/system_admin; 시스템 관리자가 역할별 설정). 타교 승인 금지. **기업 공고는 `school_id` null(전역)로 등록**하며 로그인한 모든 학교 졸업생·학생이 열람. 비로그인·학교 지정 공고(교사 등)는 기존 학교 범위 유지 | 없음 |
-| REQ-JOB-008 | P0 | **기업체방문조사카드**(form1): 기업/교사 웹 작성·제출 → 관리자 승인(`company_approval`, null school은 system_admin) → 승인 후 PDF. 공고 게시는 카드 승인에 묶지 않음 | done |
+| REQ-JOB-008 | P0 | **기업체방문조사카드**(form1): 기업 웹 작성·제출(교사 화면은 2026-12-28 요청으로 제외, 사이드바 메뉴는 관리자만) → 관리자 승인(`company_approval`, null school은 system_admin) → 승인 후 PDF. 공고 게시는 카드 승인에 묶지 않음 | done |
 
 ### 1.8 취업 추천
 
