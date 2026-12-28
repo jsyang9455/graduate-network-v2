@@ -222,7 +222,7 @@
                 document.getElementById('postBody').textContent = post.content || '';
                 const files = Array.isArray(post.file_ids) ? post.file_ids : [];
                 document.getElementById('postFiles').innerHTML = files.length
-                    ? files.map((fid) => `<a href="#" onclick="downloadAttachment(${fid});return false;">첨부 #${fid}</a>`).join(' · ')
+                    ? files.map((fid) => `<a href="#" onclick="downloadAttachment(${Number(fid)});return false;">첨부 #${Number(fid)}</a>`).join(' · ')
                     : '';
                 document.getElementById('scrapBtn').textContent = currentScraped ? '스크랩 해제' : '스크랩';
                 document.getElementById('postModal').style.display = 'flex';

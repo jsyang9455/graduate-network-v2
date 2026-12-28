@@ -587,8 +587,8 @@
                         ${announcements.map((item, index) => `
                             <tr>
                                 <td>${index + 1}</td>
-                                <td>${item.title}</td>
-                                <td>${item.organizer || '-'}</td>
+                                <td>${escapeHtml(item.title)}</td>
+                                <td>${escapeHtml(item.organizer) || '-'}</td>
                                 <td>${item.event_date ? new Date(item.event_date).toLocaleDateString('ko-KR') : '-'}</td>
                                 <td>${item.current_applicants || 0}/${item.capacity || '-'}</td>
                                 <td>${new Date(item.created_at).toLocaleDateString('ko-KR')}</td>
@@ -847,13 +847,13 @@
                         ${apps.map((app, idx) => `
                         <tr style="border-bottom:1px solid #f1f5f9; ${idx % 2 === 0 ? '' : 'background:#fafafa;'}">
                             <td style="padding:0.875rem 1rem; color:#64748b;">${idx + 1}</td>
-                            <td style="padding:0.875rem 1rem;"><span style="background:#e0e7ff; color:#3730a3; padding:0.2rem 0.6rem; border-radius:20px; font-size:0.8rem;">${typeName[app.announcement_type] || app.announcement_type}</span></td>
-                            <td style="padding:0.875rem 1rem; font-weight:500; max-width:200px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${app.announcement_title}">${app.announcement_title}</td>
-                            <td style="padding:0.875rem 1rem; font-weight:600;">${app.applicant_name}</td>
-                            <td style="padding:0.875rem 1rem;">${app.applicant_phone}</td>
-                            <td style="padding:0.875rem 1rem; color:#64748b; font-size:0.9rem;">${app.applicant_email || '-'}</td>
+                            <td style="padding:0.875rem 1rem;"><span style="background:#e0e7ff; color:#3730a3; padding:0.2rem 0.6rem; border-radius:20px; font-size:0.8rem;">${typeName[app.announcement_type] || escapeHtml(app.announcement_type)}</span></td>
+                            <td style="padding:0.875rem 1rem; font-weight:500; max-width:200px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${escapeHtml(app.announcement_title)}">${escapeHtml(app.announcement_title)}</td>
+                            <td style="padding:0.875rem 1rem; font-weight:600;">${escapeHtml(app.applicant_name)}</td>
+                            <td style="padding:0.875rem 1rem;">${escapeHtml(app.applicant_phone)}</td>
+                            <td style="padding:0.875rem 1rem; color:#64748b; font-size:0.9rem;">${escapeHtml(app.applicant_email) || '-'}</td>
                             <td style="padding:0.875rem 1rem; color:#64748b; font-size:0.9rem;">${new Date(app.created_at).toLocaleDateString('ko-KR')}</td>
-                            <td style="padding:0.875rem 1rem;"><span style="color:${statusColor[app.status]}; font-weight:600;">${statusLabel[app.status] || app.status}</span></td>
+                            <td style="padding:0.875rem 1rem;"><span style="color:${statusColor[app.status]}; font-weight:600;">${statusLabel[app.status] || escapeHtml(app.status)}</span></td>
                             <td style="padding:0.875rem 1rem;">
                                 <select onchange="updateAppStatus(${app.id}, this.value)" style="padding:0.3rem 0.5rem; border:1px solid #d1d5db; border-radius:6px; font-size:0.85rem; cursor:pointer;">
                                     <option value="pending" ${app.status === 'pending' ? 'selected' : ''}>접수중</option>

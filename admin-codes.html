@@ -266,7 +266,7 @@
                         : `${(api.baseURL || '').replace(/\/api\/?$/, '')}${school.logo_url}`)
                     : null;
                 const logo = logoSrc
-                    ? `<img src="${logoSrc}" alt="" style="height:32px;max-width:72px;object-fit:contain;">`
+                    ? `<img src="${escapeHtml(logoSrc)}" alt="" style="height:32px;max-width:72px;object-fit:contain;">`
                     : '<span style="color:#9ca3af;">—</span>';
                 const adminLabel = school.primary_admin_user_id
                     ? `#${school.primary_admin_user_id}`
@@ -428,7 +428,7 @@
             tbody.innerHTML = allMajors.map((major, index) => `
                 <tr style="border-bottom: 1px solid #e5e7eb;">
                     <td style="padding: 1rem;">${index + 1}</td>
-                    <td style="padding: 1rem;">${major.name}</td>
+                    <td style="padding: 1rem;">${escapeHtml(major.name)}</td>
                     <td style="padding: 1rem;">${new Date(major.created_at).toLocaleDateString('ko-KR')}</td>
                     <td style="padding: 1rem; text-align: center;">
                         <button onclick="editMajor(${major.id})" class="btn btn-sm btn-primary" style="margin-right: 0.5rem;">수정</button>
@@ -527,11 +527,11 @@
                     <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1.5rem; padding-bottom: 1.5rem; border-bottom: 1px solid #e5e7eb;">
                         <div class="form-group" style="margin-bottom:0;">
                             <label style="font-weight:600; margin-bottom:0.4rem; display:block;">항목명 (${key})</label>
-                            <input type="text" id="stat_label_${key}" value="${item.label}" class="form-control" placeholder="예: 등록 학생">
+                            <input type="text" id="stat_label_${key}" value="${escapeHtml(item.label)}" class="form-control" placeholder="예: 등록 학생">
                         </div>
                         <div class="form-group" style="margin-bottom:0;">
                             <label style="font-weight:600; margin-bottom:0.4rem; display:block;">표시 값</label>
-                            <input type="text" id="stat_value_${key}" value="${item.value}" class="form-control" placeholder="예: 1,234 또는 94.2%">
+                            <input type="text" id="stat_value_${key}" value="${escapeHtml(item.value)}" class="form-control" placeholder="예: 1,234 또는 94.2%">
                         </div>
                     </div>
                 `;

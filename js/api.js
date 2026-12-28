@@ -16,6 +16,28 @@ const API_BASE_URL = (() => {
   return '/api';
 })();
 
+// HTML 출력용 공용 이스케이프 (REQ-NFR-002). 회원이 입력한 값은 innerHTML 에 넣기 전에 반드시 거친다.
+function escapeHtml(value) {
+  return String(value ?? '').replace(/[&<>"']/g, (c) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+  }[c]));
+}
+
+// onclick="fn(${jsArg(name)})" 처럼 속성 안의 JS 인자로 넣을 때 사용 (따옴표 포함해서 반환)
+function jsArg(value) {
+  return escapeHtml(JSON.stringify(String(value ?? '')));
+}
+
+// href/src 용: http(s) 가 아닌 주소(javascript: 등)는 '#' 로 바꾼다
+function safeUrl(value) {
+  try {
+    const url = new URL(String(value ?? ''), window.location.href);
+    return ['http:', 'https:'].includes(url.protocol) ? String(value) : '#';
+  } catch (_) {
+    return '#';
+  }
+}
+
 // DATE columns come back as UTC midnight of the KST date (e.g. '2026-12-30T15:00:00Z'
 // for 2026-12-31), so slicing the ISO string shows the previous day. Format in KST.
 function formatLocalDate(value) {

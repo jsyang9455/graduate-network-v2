@@ -819,9 +819,9 @@ async function refreshHeaderNotifications() {
             return;
         }
         list.innerHTML = items.slice(0, 12).map((n) => {
-            const link = n.link ? String(n.link).replace(/"/g, '') : '';
-            const title = String(n.title || '알림').replace(/</g, '&lt;');
-            const msg = String(n.message || '').replace(/</g, '&lt;');
+            const link = n.link ? escapeHtml(safeUrl(n.link)) : '';
+            const title = escapeHtml(n.title || '알림');
+            const msg = escapeHtml(n.message);
             return `<button type="button" class="header-notify-item${n.is_read ? '' : ' is-unread'}" data-id="${n.id}" data-link="${link}">
                 <strong>${title}</strong>
                 <span>${msg}</span>

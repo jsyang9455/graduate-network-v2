@@ -212,16 +212,16 @@ async function loadTeachers() {
         } else {
             teachersList.innerHTML = teachers.map(teacher => `
                 <div class="teacher-card">
-                    <div class="teacher-avatar"><span>${teacher.name ? teacher.name.charAt(0) : 'T'}</span></div>
+                    <div class="teacher-avatar"><span>${teacher.name ? escapeHtml(teacher.name.charAt(0)) : 'T'}</span></div>
                     <div class="teacher-info">
-                        <h3>${teacher.name} 선생님</h3>
-                        <p>🏫 ${teacher.school_name || '전북지역 졸업생 네트워크'}</p>
-                        <p>📧 ${teacher.email}</p>
+                        <h3>${escapeHtml(teacher.name)} 선생님</h3>
+                        <p>🏫 ${escapeHtml(teacher.school_name) || '전북지역 졸업생 네트워크'}</p>
+                        <p>📧 ${escapeHtml(teacher.email)}</p>
                         <p>📚 전문 분야: 종합 상담</p>
                     </div>
                     <div class="teacher-actions">
-                        <button class="btn btn-primary" onclick="requestCounselingWithTeacher('${teacher.id}', '${teacher.name}')">상담 신청</button>
-                        <button class="btn btn-secondary" onclick="sendMessageToTeacher('${teacher.id}', '${teacher.name}')">메시지 보내기</button>
+                        <button class="btn btn-primary" onclick="requestCounselingWithTeacher(${jsArg(teacher.id)}, ${jsArg(teacher.name)})">상담 신청</button>
+                        <button class="btn btn-secondary" onclick="sendMessageToTeacher(${jsArg(teacher.id)}, ${jsArg(teacher.name)})">메시지 보내기</button>
                     </div>
                 </div>
             `).join('');
@@ -402,28 +402,28 @@ async function loadTeacherCounselingRequests() {
                 <div class="request-card" data-request-id="${s.id}">
                     <div class="request-header">
                         <div>
-                            <h3>${studentName} 학생</h3>
-                            <span class="request-type">${s.session_type || ''}</span>
-                            <span class="request-status ${statusClass}">${statusText}</span>
+                            <h3>${escapeHtml(studentName)} 학생</h3>
+                            <span class="request-type">${escapeHtml(s.session_type) || ''}</span>
+                            <span class="request-status ${statusClass}">${escapeHtml(statusText)}</span>
                         </div>
                         <div class="request-date">${new Date(s.created_at || s.session_date).toLocaleDateString('ko-KR')}</div>
                     </div>
                     <div class="request-body">
-                        <h4>${titlePart || ''}</h4>
-                        <p>${rest.join('\n') || ''}</p>
+                        <h4>${escapeHtml(titlePart) || ''}</h4>
+                        <p>${escapeHtml(rest.join('\n')) || ''}</p>
                         <div class="request-info"><span>📅 희망 일시: ${sessionDate}</span></div>
                     </div>
                     ${s.status === 'pending' ? `
                         <div class="request-actions">
-                            <button class="btn btn-primary" onclick="approveCounselingRequest(${s.id}, '${studentName}')">✓ 승인</button>
-                            <button class="btn btn-danger" onclick="rejectCounselingRequest(${s.id}, '${studentName}')">✗ 거절</button>
+                            <button class="btn btn-primary" onclick="approveCounselingRequest(${Number(s.id)}, ${jsArg(studentName)})">✓ 승인</button>
+                            <button class="btn btn-danger" onclick="rejectCounselingRequest(${Number(s.id)}, ${jsArg(studentName)})">✗ 거절</button>
                         </div>
-                    ` : s.notes ? `<div class="request-response"><strong>응답 메시지:</strong> ${s.notes}</div>` : ''}
+                    ` : s.notes ? `<div class="request-response"><strong>응답 메시지:</strong> ${escapeHtml(s.notes)}</div>` : ''}
                 </div>
             `;
         }).join('');
     } catch (err) {
-        container.innerHTML = '<p style="text-align: center; color: #e74c3c;">목록을 불러오지 못했습니다: ' + err.message + '</p>';
+        container.innerHTML = '<p style="text-align: center; color: #e74c3c;">목록을 불러오지 못했습니다: ' + escapeHtml(err.message) + '</p>';
     }
 }
 
@@ -488,27 +488,27 @@ async function loadMyCounselingRequests() {
                 <div class="request-card">
                     <div class="request-header">
                         <div>
-                            <h3>${teacherName} 선생님</h3>
-                            <span class="request-type">${s.session_type || ''}</span>
-                            <span class="request-status ${statusClass}">${statusText}</span>
+                            <h3>${escapeHtml(teacherName)} 선생님</h3>
+                            <span class="request-type">${escapeHtml(s.session_type) || ''}</span>
+                            <span class="request-status ${statusClass}">${escapeHtml(statusText)}</span>
                         </div>
                         <div class="request-date">${new Date(s.created_at || s.session_date).toLocaleDateString('ko-KR')}</div>
                     </div>
                     <div class="request-body">
-                        <h4>${titlePart || ''}</h4>
-                        <p>${rest.join('\n') || ''}</p>
+                        <h4>${escapeHtml(titlePart) || ''}</h4>
+                        <p>${escapeHtml(rest.join('\n')) || ''}</p>
                         <div class="request-info"><span>📅 희망 일시: ${sessionDate}</span></div>
                     </div>
                     ${s.notes ? `
                         <div class="request-response ${s.status === 'approved' ? 'response-approved' : 'response-rejected'}">
                             <strong>${s.status === 'approved' ? '✓ 승인 메시지:' : '✗ 거절 사유:'}</strong>
-                            <p>${s.notes}</p>
+                            <p>${escapeHtml(s.notes)}</p>
                         </div>
                     ` : ''}
                 </div>
             `;
         }).join('');
     } catch (err) {
-        container.innerHTML = '<p style="text-align: center; color: #e74c3c;">목록을 불러오지 못했습니다: ' + err.message + '</p>';
+        container.innerHTML = '<p style="text-align: center; color: #e74c3c;">목록을 불러오지 못했습니다: ' + escapeHtml(err.message) + '</p>';
     }
 }

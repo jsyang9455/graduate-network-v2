@@ -47,9 +47,9 @@ function displayPosts(postList) {
         const pinBadge = post.is_pinned ? '<span class="badge badge-important">중요</span> ' : '';
         return `<tr ${post.is_pinned ? 'class="important-row"' : ''}>
                 <td>${sorted.length - index}</td>
-                <td><span class="badge badge-category">${post.category || '-'}</span></td>
-                <td style="text-align:left;">${pinBadge}${post.title}</td>
-                <td>${post.author_name || '-'}</td>
+                <td><span class="badge badge-category">${escapeHtml(post.category) || '-'}</span></td>
+                <td style="text-align:left;">${pinBadge}${escapeHtml(post.title)}</td>
+                <td>${escapeHtml(post.author_name) || '-'}</td>
                 <td>${post.views_count || 0}</td>
                 <td>${date}</td>
                 <td>

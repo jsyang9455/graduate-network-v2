@@ -1,7 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const bcrypt = require('bcrypt');
-const { query } = require('../config/database');
+const { query, getClient } = require('../config/database');
 const { body, validationResult } = require('express-validator');
 const { auth } = require('../middleware/auth');
 const { signUserToken, publicUser } = require('../lib/jwt');
@@ -12,6 +12,8 @@ const rbac = require('../modules/rbac');
 const { normalizeBizNo, isValidBizNo } = require('../lib/bizNo');
 const { CONSENT_VERSION, validateGraduateConsent } = require('../lib/privacyConsent');
 const { encryptEmail, encryptPhone, emailLookup, decrypt } = require('../lib/pii');
+const { releasedEmail } = require('../lib/withdrawnEmail');
+const { hasMarkupChars, NAME_RULE_MESSAGE } = require('../lib/nameRule');
 
 async function usersHaveLookup() {
   const r = await query(
@@ -100,7 +102,7 @@ async function upsertCompanyProfile(userId, body = {}) {
     return created.rows[0];
   }
 
-  // Re-registration / reactivation: keep profile fields; reset to pending for re-review
+  // 이미 프로필이 있으면 값을 갱신하고 다시 승인 대기로 둔다
   const updated = await query(
     `UPDATE company_profiles
      SET company_name = COALESCE($1, company_name),
@@ -175,6 +177,10 @@ router.post('/register', [
       return sendError(res, 403, 'FORBIDDEN', '해당 역할로 공개 가입할 수 없습니다');
     }
 
+    if (hasMarkupChars(name, company_name)) {
+      return sendError(res, 400, 'VALIDATION', NAME_RULE_MESSAGE);
+    }
+
     // 기업: 별도 비밀번호 없이 사업자등록번호(숫자 10자리)를 비밀번호로 사용
     let password = req.body.password;
     if (user_type === 'company') {
@@ -228,81 +234,9 @@ router.post('/register', [
       [email]
     );
 
-    if (existingUser.rows.length > 0) {
-      const found = existingUser.rows[0];
-      if (found.is_active) {
-        return sendError(res, 409, 'CONFLICT', 'Email already registered');
-      }
-      const password_hash = await bcrypt.hash(password, 10);
-
-      const reColCheck = await query(
-        `SELECT column_name FROM information_schema.columns 
-         WHERE table_name = 'users' AND column_name IN 
-           ('phone','school_name','school_id','major','desired_job','graduation_year','department_name','withdraw_reason','withdrawn_at')`
-      );
-      const reExistingCols = reColCheck.rows.map(r => r.column_name);
-
-      const reOptional = {
-        phone,
-        school_name: user_type === 'company' ? null : (school?.name || school_name),
-        school_id: school?.id || null,
-        major: user_type === 'company' ? null : (major || null),
-        desired_job: user_type === 'company' ? null : (desired_job || null),
-        graduation_year: user_type === 'company' ? null : (graduation_year || null),
-        department_name: user_type === 'company' ? null : (department_name || null)
-      };
-      let setClauses = ['password_hash = $1', 'name = $2', 'user_type = $3', 'is_active = true', 'updated_at = CURRENT_TIMESTAMP'];
-      let updateVals = [password_hash, name, user_type];
-      let pIdx = 3;
-
-      for (const [col, val] of Object.entries(reOptional)) {
-        if (reExistingCols.includes(col)) {
-          pIdx++;
-          setClauses.push(`${col} = $${pIdx}`);
-          updateVals.push(col === 'phone' && val ? encryptPhone(val) : val);
-        }
-      }
-      if (await usersHaveLookup()) {
-        pIdx++;
-        setClauses.push(`email = $${pIdx}`);
-        updateVals.push(encryptEmail(email));
-        pIdx++;
-        setClauses.push(`email_lookup = $${pIdx}`);
-        updateVals.push(emailLookup(email));
-      }
-      if (reExistingCols.includes('withdraw_reason')) setClauses.push('withdraw_reason = NULL');
-      if (reExistingCols.includes('withdrawn_at')) setClauses.push('withdrawn_at = NULL');
-
-      pIdx++;
-      updateVals.push(found.id);
-
-      const reResult = await query(
-        `UPDATE users SET ${setClauses.join(', ')} WHERE id = $${pIdx} RETURNING *`,
-        updateVals
-      );
-      const user = reResult.rows[0];
-      await attachPrimaryRole(user.id, user.user_type, user.school_id);
-      let companyProfile = null;
-      if (user.user_type === 'company') {
-        try {
-          companyProfile = await upsertCompanyProfile(user.id, {
-            company_name: company_name || name,
-            industry, company_size, website, address, description, founded_year, name, biz_no,
-          });
-        } catch (err) {
-          console.warn('company profile upsert skipped:', err.message);
-        }
-      }
-      await savePrivacyConsent(user.id, {
-        privacy_consent, privacy_consent_items, privacy_consent_name, name,
-      });
-      const token = signUserToken(tokenUser(user));
-      return res.status(201).json({
-        message: 'User registered successfully',
-        user: publicUser(user),
-        token,
-        ...(companyProfile ? { company_profile: companyProfile } : {}),
-      });
+    const withdrawn = existingUser.rows[0] || null;
+    if (withdrawn && withdrawn.is_active) {
+      return sendError(res, 409, 'CONFLICT', 'Email already registered');
     }
 
     const password_hash = await bcrypt.hash(password, 10);
@@ -332,18 +266,40 @@ router.post('/register', [
         insertVals.push(col === 'phone' && val ? encryptPhone(val) : val);
       }
     }
-    if (await usersHaveLookup()) {
+    const hasLookup = await usersHaveLookup();
+    if (hasLookup) {
       insertCols.push('email_lookup');
       insertVals.push(emailLookup(email));
     }
 
     const placeholders = insertVals.map((_, i) => `$${i + 1}`).join(', ');
-    const result = await query(
-      `INSERT INTO users (${insertCols.join(', ')}) VALUES (${placeholders}) RETURNING *`,
-      insertVals
-    );
+    const insertSql = `INSERT INTO users (${insertCols.join(', ')}) VALUES (${placeholders}) RETURNING *`;
+    let user;
+    if (!withdrawn) {
+      user = (await query(insertSql, insertVals)).rows[0];
+    } else {
+      // 탈퇴한 이메일로 재가입: 옛 계정을 되살리지 않고 새 계정을 만든다. 옛 자료는 옛 계정에 남는다.
+      const oldEmail = releasedEmail(withdrawn.id, email);
+      const client = await getClient();
+      try {
+        await client.query('BEGIN');
+        await client.query(
+          `UPDATE users SET email = $1${hasLookup ? ', email_lookup = $3' : ''}, updated_at = CURRENT_TIMESTAMP
+           WHERE id = $2 AND is_active = false`,
+          hasLookup
+            ? [encryptEmail(oldEmail), withdrawn.id, emailLookup(oldEmail)]
+            : [encryptEmail(oldEmail), withdrawn.id]
+        );
+        user = (await client.query(insertSql, insertVals)).rows[0];
+        await client.query('COMMIT');
+      } catch (err) {
+        await client.query('ROLLBACK').catch(() => {});
+        throw err;
+      } finally {
+        client.release();
+      }
+    }
 
-    const user = result.rows[0];
     await attachPrimaryRole(user.id, user.user_type, user.school_id);
     let companyProfile = null;
     if (user.user_type === 'company') {

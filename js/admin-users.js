@@ -145,25 +145,29 @@ function displayUsers(userList) {
         const counselorBadge = (counselorTypes.includes(user.user_type) && user.is_counselor)
             ? ' <span style="background:#dcfce7;color:#166534;font-size:0.72rem;padding:1px 6px;border-radius:10px;font-weight:600;">상담교사</span>'
             : '';
-        const displayTypeLabel = `<span class="badge badge-${badgeKey}">${userTypeLabel}</span>${counselorBadge}`;
+        const displayTypeLabel = `<span class="badge badge-${badgeKey}">${escapeHtml(userTypeLabel)}</span>${counselorBadge}`;
 
         if (currentView === 'withdrawn') {
+            // 같은 이메일로 새로 가입하면 옛 계정 이메일 앞에 'withdrawn-<id>__' 표식이 붙는다
+            const releasedPrefix = `withdrawn-${user.id}__`;
+            const rejoined = String(user.email || '').startsWith(releasedPrefix);
+            const shownEmail = rejoined ? user.email.slice(releasedPrefix.length) : user.email;
             return `
                 <tr style="background:#fff5f5;">
                     <td>${user.id}</td>
-                    <td>${user.name || '-'}</td>
-                    <td>${user.email || '-'}</td>
+                    <td>${escapeHtml(user.name) || '-'}</td>
+                    <td>${escapeHtml(shownEmail) || '-'}${rejoined ? ' <span title="같은 이메일로 새로 가입한 계정이 있습니다" style="background:#e5e7eb;color:#374151;font-size:0.72rem;padding:1px 6px;border-radius:10px;">재가입</span>' : ''}</td>
                     <td>${displayTypeLabel}</td>
-                    <td>${phone}</td>
-                    <td>${schoolName}</td>
-                    <td>${user.department_name || '-'}</td>
-                    <td>${major}</td>
+                    <td>${escapeHtml(phone)}</td>
+                    <td>${escapeHtml(schoolName)}</td>
+                    <td>${escapeHtml(user.department_name) || '-'}</td>
+                    <td>${escapeHtml(major)}</td>
                     <td style="color:#b91c1c;font-weight:600;">${withdrawnDate}</td>
                     <td style="max-width:200px;">
-                        <span title="${withdrawReason}" style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#374151;">${withdrawReason}</span>
+                        <span title="${escapeHtml(withdrawReason)}" style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#374151;">${escapeHtml(withdrawReason)}</span>
                     </td>
                     <td>
-                        <button class="btn-small" style="background:#16a34a;color:#fff;border:none;padding:3px 10px;border-radius:4px;cursor:pointer;font-size:0.78rem;" onclick="restoreUser('${user.id}')">복구</button>
+                        ${rejoined ? '' : `<button class="btn-small" style="background:#16a34a;color:#fff;border:none;padding:3px 10px;border-radius:4px;cursor:pointer;font-size:0.78rem;" onclick="restoreUser('${user.id}')">복구</button>`}
                         <button class="btn-small btn-primary" onclick="editUser('${user.id}')">수정</button>
                     </td>
                 </tr>
@@ -173,13 +177,13 @@ function displayUsers(userList) {
         return `
             <tr>
                 <td>${user.id}</td>
-                <td>${user.name || '-'}</td>
-                <td>${user.email || '-'}</td>
+                <td>${escapeHtml(user.name) || '-'}</td>
+                <td>${escapeHtml(user.email) || '-'}</td>
                 <td>${displayTypeLabel}</td>
-                <td>${phone}</td>
-                <td>${schoolName}</td>
-                <td>${user.department_name || '-'}</td>
-                <td>${major}</td>
+                <td>${escapeHtml(phone)}</td>
+                <td>${escapeHtml(schoolName)}</td>
+                <td>${escapeHtml(user.department_name) || '-'}</td>
+                <td>${escapeHtml(major)}</td>
                 <td>${joinDate}</td>
                 <td>
                     <button class="btn-small btn-primary" onclick="editUser('${user.id}')">수정</button>

@@ -11,7 +11,10 @@ const { sendError } = require('../lib/httpErrors');
 const { writeAudit, requestIp } = require('../modules/audit');
 const { APPROVAL_STATUSES, isCompanyActor, loadCompanyApproval } = require('../lib/companyApproval');
 const notify = require('../modules/notify');
-const { encryptPhone, decrypt } = require('../lib/pii');
+const { body, validationResult } = require('express-validator');
+const { encryptEmail, encryptPhone, emailLookup, decrypt } = require('../lib/pii');
+const { isReleasedEmail } = require('../lib/withdrawnEmail');
+const { hasMarkupChars, NAME_RULE_MESSAGE } = require('../lib/nameRule');
 
 /** REQ-JOB-007 / REQ-NFR-003: unapproved companies cannot browse member directory. */
 async function assertCompanyApprovedForDirectory(res, user) {
@@ -296,6 +299,9 @@ router.put('/profile', auth, async (req, res) => {
   try {
     const { name, phone, profile_image, school_name, major, desired_job, graduation_year, department_name } = req.body;
     const userId = req.user.id;
+    if (hasMarkupChars(name)) {
+      return sendError(res, 400, 'VALIDATION', NAME_RULE_MESSAGE);
+    }
 
     // 실제 존재하는 컬럼만 SET절에 포함
     const colCheck = await query(
@@ -464,6 +470,9 @@ router.put('/company-profile', auth, checkRole('company', 'admin'), async (req, 
 
     if (!company_name) {
       return res.status(400).json({ error: 'company_name is required' });
+    }
+    if (hasMarkupChars(company_name)) {
+      return sendError(res, 400, 'VALIDATION', NAME_RULE_MESSAGE);
     }
 
     const existing = await query(
@@ -922,10 +931,17 @@ router.post('/:id/transfer', auth, authorize('users', 'write'), schoolScope, asy
 });
 
 // Update user (admin / school_admin of same school)
-router.put('/:id', auth, authorize('users', 'write'), schoolScope, async (req, res) => {
+router.put('/:id', auth, authorize('users', 'write'), schoolScope, body('email').optional({ checkFalsy: true }).isEmail().normalizeEmail(), async (req, res) => {
   try {
     const { id } = req.params;
-    const { name, email, user_type, phone, school_name, major, desired_job, graduation_year, department_name, is_counselor } = req.body;
+    const { name, user_type, phone, school_name, major, desired_job, graduation_year, department_name, is_counselor } = req.body;
+    const email = req.body.email || null;
+    if (!validationResult(req).isEmpty()) {
+      return sendError(res, 400, 'VALIDATION', '이메일 형식이 올바르지 않습니다');
+    }
+    if (hasMarkupChars(name)) {
+      return sendError(res, 400, 'VALIDATION', NAME_RULE_MESSAGE);
+    }
 
     const existingUser = await query('SELECT * FROM users WHERE id = $1', [id]);
     if (existingUser.rows.length === 0) {
@@ -939,12 +955,12 @@ router.put('/:id', auth, authorize('users', 'write'), schoolScope, async (req, r
     const colCheck = await query(
       `SELECT column_name FROM information_schema.columns 
        WHERE table_name = 'users' AND column_name IN 
-         ('phone','school_name','school_id','major','desired_job','graduation_year','department_name','is_counselor')`
+         ('phone','school_name','school_id','major','desired_job','graduation_year','department_name','is_counselor','email_lookup')`
     );
     const existingCols = colCheck.rows.map(r => r.column_name);
 
-    const alwaysFields = { name, email, user_type };
-    const optionalFields = { phone, school_name, major, desired_job, graduation_year: graduation_year || null, department_name };
+    const alwaysFields = { name, email: encryptEmail(email), user_type };
+    const optionalFields = { email_lookup: emailLookup(email), phone: encryptPhone(phone), school_name, major, desired_job, graduation_year: graduation_year || null, department_name };
 
     const setClauses = ['updated_at = CURRENT_TIMESTAMP'];
     const params = [];
@@ -992,6 +1008,9 @@ router.put('/:id', auth, authorize('users', 'write'), schoolScope, async (req, r
     });
     res.json({ message: 'User updated successfully', user: userData });
   } catch (error) {
+    if (error.code === '23505' && /email/.test(error.constraint || '')) {
+      return sendError(res, 409, 'CONFLICT', '이미 사용 중인 이메일입니다');
+    }
     console.error('Update user error:', error.message);
     res.status(500).json({ error: 'Failed to update user', detail: error.message });
   }
@@ -1065,6 +1084,11 @@ router.patch('/:id/restore', auth, authorize('users', 'write'), schoolScope, asy
     }
     if (!canManageTarget(req, existingUser.rows[0])) {
       return forbidCrossSchool(res);
+    }
+
+    if (isReleasedEmail(id, existingUser.rows[0].email)) {
+      return sendError(res, 409, 'CONFLICT',
+        '같은 이메일로 새로 가입한 계정이 있어 복구할 수 없습니다. 새 계정을 이용하도록 안내해 주세요.');
     }
 
     let result;

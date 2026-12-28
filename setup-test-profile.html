@@ -112,7 +112,7 @@
                     return true;
                 }
             } catch (e) {
-                showResult(false, `<h3>로그인 실패</h3><p>${e.message}</p><p>시드 계정이 없으면 먼저 company 계정으로 로그인하세요.</p>`);
+                showResult(false, `<h3>로그인 실패</h3><p>${escapeHtml(e.message)}</p><p>시드 계정이 없으면 먼저 company 계정으로 로그인하세요.</p>`);
                 return false;
             }
             return false;
@@ -124,9 +124,9 @@
                 const data = await api.put('/users/company-profile', testProfile);
                 // purge any leftover LS keys (B-LS)
                 clearLegacyLocalStorage(true);
-                showResult(true, `<h3>API에 저장됨</h3><pre>${JSON.stringify(data.profile, null, 2)}</pre>`);
+                showResult(true, `<h3>API에 저장됨</h3><pre>${escapeHtml(JSON.stringify(data.profile, null, 2))}</pre>`);
             } catch (e) {
-                showResult(false, `<h3>저장 실패</h3><p>${e.message}</p>`);
+                showResult(false, `<h3>저장 실패</h3><p>${escapeHtml(e.message)}</p>`);
             }
         }
 
@@ -134,9 +134,9 @@
             if (!(await ensureLogin())) return;
             try {
                 const data = await api.get('/users/company-profile');
-                showResult(true, `<h3>DB 프로필</h3><pre>${JSON.stringify(data.profile, null, 2)}</pre>`);
+                showResult(true, `<h3>DB 프로필</h3><pre>${escapeHtml(JSON.stringify(data.profile, null, 2))}</pre>`);
             } catch (e) {
-                showResult(false, `<h3>조회 실패</h3><p>${e.message}</p>`);
+                showResult(false, `<h3>조회 실패</h3><p>${escapeHtml(e.message)}</p>`);
             }
         }
 
@@ -150,7 +150,7 @@
                 }
             }
             if (!silent) {
-                showResult(true, `<h3>레거시 키 삭제</h3><p>${removed.length ? removed.join(', ') : '삭제할 레거시 키 없음 (company_profile_*, graduateNetwork_user)'}</p>`);
+                showResult(true, `<h3>레거시 키 삭제</h3><p>${removed.length ? escapeHtml(removed.join(', ')) : '삭제할 레거시 키 없음 (company_profile_*, graduateNetwork_user)'}</p>`);
             }
         }
 

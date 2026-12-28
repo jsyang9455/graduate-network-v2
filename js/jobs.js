@@ -536,7 +536,7 @@ async function gateCompanyJobCreate(user) {
         gate.innerHTML = rejected
             ? `<div class="status-banner status-banner--rejected" role="status">
                 기업 승인이 반려되어 공고를 등록할 수 없습니다.
-                ${reason ? `<br>사유: ${String(reason).replace(/</g, '&lt;')}` : ''}
+                ${reason ? `<br>사유: ${escapeHtml(reason)}` : ''}
                 <br><a href="company-profile.html">기업 프로필</a>에서 내용을 보완한 뒤 관리자에게 문의하세요.
               </div>`
             : `<div class="status-banner status-banner--pending" role="status">

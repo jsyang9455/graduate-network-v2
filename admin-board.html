@@ -280,7 +280,7 @@
                 return `
                 <tr style="border-bottom: 1px solid #e5e7eb;${blinded ? ' opacity:0.65;' : ''}">
                     <td style="padding: 1rem;">${news.id}</td>
-                    <td style="padding: 1rem;">${title}</td>
+                    <td style="padding: 1rem;">${escapeHtml(title)}</td>
                     <td style="padding: 1rem;">${new Date(news.created_at || news.createdAt).toLocaleDateString('ko-KR')}</td>
                     <td style="padding: 1rem; text-align: center;">
                         <button onclick="editNews(${news.id})" class="btn btn-sm btn-primary" style="margin-right: 0.5rem;">수정</button>
@@ -398,9 +398,9 @@
             tbody.innerHTML = allEducation.map(edu => `
                 <tr style="border-bottom: 1px solid #e5e7eb;">
                     <td style="padding: 1rem;">${edu.id}</td>
-                    <td style="padding: 1rem;">${edu.title}</td>
-                    <td style="padding: 1rem;">${edu.duration || '-'}</td>
-                    <td style="padding: 1rem;">${edu.cost || '-'}</td>
+                    <td style="padding: 1rem;">${escapeHtml(edu.title)}</td>
+                    <td style="padding: 1rem;">${escapeHtml(edu.duration) || '-'}</td>
+                    <td style="padding: 1rem;">${escapeHtml(edu.cost) || '-'}</td>
                     <td style="padding: 1rem; text-align: center;">
                         <button onclick="editEducation(${edu.id})" class="btn btn-sm btn-primary" style="margin-right: 0.5rem;">수정</button>
                         <button onclick="deleteEducation(${edu.id})" class="btn btn-sm btn-danger">삭제</button>

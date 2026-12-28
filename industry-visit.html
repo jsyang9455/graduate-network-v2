@@ -304,22 +304,22 @@
 
             return `
                 <div class="announcement-card">
-                    ${item.image_url ? `<img src="${item.image_url}" alt="${item.title}" class="announcement-image">` : '<div class="announcement-image"></div>'}
+                    ${item.image_url ? `<img src="${escapeHtml(item.image_url)}" alt="${escapeHtml(item.title)}" class="announcement-image">` : '<div class="announcement-image"></div>'}
                     <div class="announcement-content">
                         <div class="announcement-header">
-                            <h3 class="announcement-title">${item.title}</h3>
-                            ${item.organizer ? `<p class="announcement-organizer">${item.organizer}</p>` : ''}
+                            <h3 class="announcement-title">${escapeHtml(item.title)}</h3>
+                            ${item.organizer ? `<p class="announcement-organizer">${escapeHtml(item.organizer)}</p>` : ''}
                         </div>
 
                         ${item.rating ? `
                         <div class="announcement-rating">
                             <span class="stars">${'★'.repeat(Math.round(item.rating))}${'☆'.repeat(5 - Math.round(item.rating))}</span>
-                            <span class="review-count">${item.rating} (${item.review_count || 0}개)</span>
+                            <span class="review-count">${escapeHtml(item.rating)} (${item.review_count || 0}개)</span>
                         </div>
                         ` : ''}
 
                         ${item.description ? `
-                        <p style="color: #64748b; font-size: 0.95rem; line-height: 1.5; margin: 1rem 0;">${item.description.substring(0, 100)}${item.description.length > 100 ? '...' : ''}</p>
+                        <p style="color: #64748b; font-size: 0.95rem; line-height: 1.5; margin: 1rem 0;">${escapeHtml(item.description.substring(0, 100))}${item.description.length > 100 ? '...' : ''}</p>
                         ` : ''}
 
                         <div class="announcement-meta">
@@ -330,40 +330,40 @@
                             ${item.event_time ? `
                             <div class="meta-item">
                                 <span class="meta-icon">🕐</span>
-                                <span>${item.event_time}</span>
+                                <span>${escapeHtml(item.event_time)}</span>
                             </div>
                             ` : ''}
                             ${item.location ? `
                             <div class="meta-item">
                                 <span class="meta-icon">📍</span>
-                                <span>${item.location}</span>
+                                <span>${escapeHtml(item.location)}</span>
                             </div>
                             ` : ''}
                             ${item.fee ? `
                             <div class="meta-item">
                                 <span class="meta-icon">💰</span>
-                                <span>${item.fee}</span>
+                                <span>${escapeHtml(item.fee)}</span>
                             </div>
                             ` : ''}
                         </div>
 
                         ${tags.length > 0 ? `
                         <div class="announcement-tags">
-                            ${tags.map(tag => `<span class="tag">#${tag}</span>`).join('')}
+                            ${tags.map(tag => `<span class="tag">#${escapeHtml(tag)}</span>`).join('')}
                         </div>
                         ` : ''}
 
                         ${benefits.length > 0 ? `
                         <div style="background: #ecfdf5; padding: 1rem; border-radius: 8px; margin: 1rem 0;">
                             <strong style="color: #047857; display: block; margin-bottom: 0.5rem;">참가 혜택</strong>
-                            ${benefits.slice(0, 3).map(benefit => `<div style="font-size: 0.9rem; color: #065f46; margin-bottom: 0.25rem;">✓ ${benefit}</div>`).join('')}
+                            ${benefits.slice(0, 3).map(benefit => `<div style="font-size: 0.9rem; color: #065f46; margin-bottom: 0.25rem;">✓ ${escapeHtml(benefit)}</div>`).join('')}
                         </div>
                         ` : ''}
 
                         ${requirements.length > 0 ? `
                         <div style="background: #fef3c7; padding: 1rem; border-radius: 8px; margin: 1rem 0;">
                             <strong style="color: #92400e; display: block; margin-bottom: 0.5rem;">준비사항</strong>
-                            ${requirements.slice(0, 3).map(req => `<div style="font-size: 0.9rem; color: #78350f; margin-bottom: 0.25rem;">• ${req}</div>`).join('')}
+                            ${requirements.slice(0, 3).map(req => `<div style="font-size: 0.9rem; color: #78350f; margin-bottom: 0.25rem;">• ${escapeHtml(req)}</div>`).join('')}
                         </div>
                         ` : ''}
 
@@ -496,11 +496,11 @@
             document.getElementById('detailTitle').textContent = item.title;
             document.getElementById('detailOrganizer').textContent = item.organizer || '';
             document.getElementById('detailContent').innerHTML = `
-                ${item.description ? `<p style="color:#374151; font-size:0.95rem; line-height:1.7; margin:0 0 1.5rem; padding:1rem; background:#f8fafc; border-radius:8px; border-left:3px solid #3b82f6;">${item.description}</p>` : ''}
+                ${item.description ? `<p style="color:#374151; font-size:0.95rem; line-height:1.7; margin:0 0 1.5rem; padding:1rem; background:#f8fafc; border-radius:8px; border-left:3px solid #3b82f6;">${escapeHtml(item.description)}</p>` : ''}
                 <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem; margin-bottom:1.5rem;">
                     <div style="background:#f0f4ff; padding:0.9rem; border-radius:8px;">
                         <div style="font-size:0.75rem; color:#6b7280; margin-bottom:0.25rem;">📅 견학 날짜</div>
-                        <div style="font-weight:600; color:#1e3a8a;">${eventDate}${item.event_time ? ' ' + item.event_time : ''}</div>
+                        <div style="font-weight:600; color:#1e3a8a;">${eventDate}${item.event_time ? ' ' + escapeHtml(item.event_time) : ''}</div>
                     </div>
                     <div style="background:#f0f4ff; padding:0.9rem; border-radius:8px;">
                         <div style="font-size:0.75rem; color:#6b7280; margin-bottom:0.25rem;">⏰ 신청 마감</div>
@@ -508,32 +508,32 @@
                     </div>
                     ${item.location ? `<div style="background:#f0fdf4; padding:0.9rem; border-radius:8px;">
                         <div style="font-size:0.75rem; color:#6b7280; margin-bottom:0.25rem;">📍 장소</div>
-                        <div style="font-weight:600; color:#166534;">${item.location}</div>
+                        <div style="font-weight:600; color:#166534;">${escapeHtml(item.location)}</div>
                     </div>` : ''}
                     ${item.fee ? `<div style="background:#fefce8; padding:0.9rem; border-radius:8px;">
                         <div style="font-size:0.75rem; color:#6b7280; margin-bottom:0.25rem;">💰 참가비</div>
-                        <div style="font-weight:600; color:#854d0e;">${item.fee}</div>
+                        <div style="font-weight:600; color:#854d0e;">${escapeHtml(item.fee)}</div>
                     </div>` : ''}
                 </div>
                 ${item.rating ? `<div style="display:flex; align-items:center; gap:0.5rem; margin-bottom:1.5rem;">
                     <span style="color:#f59e0b; font-size:1.1rem;">${'★'.repeat(Math.round(Number(item.rating)))}${'☆'.repeat(5-Math.round(Number(item.rating)))}</span>
-                    <span style="color:#64748b; font-size:0.9rem;">${item.rating} (${item.review_count || 0}개 리뷰)</span>
+                    <span style="color:#64748b; font-size:0.9rem;">${escapeHtml(item.rating)} (${item.review_count || 0}개 리뷰)</span>
                 </div>` : ''}
                 ${benefits.length > 0 ? `<div style="margin-bottom:1.25rem;">
                     <strong style="color:#1e40af; display:block; margin-bottom:0.6rem; font-size:0.95rem;">✅ 주요 혜택</strong>
-                    ${benefits.map(b => `<div style="font-size:0.9rem; color:#374151; padding:0.3rem 0; border-bottom:1px solid #f1f5f9;">• ${b}</div>`).join('')}
+                    ${benefits.map(b => `<div style="font-size:0.9rem; color:#374151; padding:0.3rem 0; border-bottom:1px solid #f1f5f9;">• ${escapeHtml(b)}</div>`).join('')}
                 </div>` : ''}
                 ${requirements.length > 0 ? `<div style="margin-bottom:1.25rem;">
                     <strong style="color:#1e40af; display:block; margin-bottom:0.6rem; font-size:0.95rem;">📋 준비 사항</strong>
-                    ${requirements.map(r => `<div style="font-size:0.9rem; color:#374151; padding:0.3rem 0; border-bottom:1px solid #f1f5f9;">• ${r}</div>`).join('')}
+                    ${requirements.map(r => `<div style="font-size:0.9rem; color:#374151; padding:0.3rem 0; border-bottom:1px solid #f1f5f9;">• ${escapeHtml(r)}</div>`).join('')}
                 </div>` : ''}
                 ${(item.contact_phone || item.contact_email) ? `<div style="background:#f8fafc; padding:1rem; border-radius:8px; margin-bottom:1rem;">
                     <strong style="color:#374151; display:block; margin-bottom:0.5rem; font-size:0.9rem;">📞 문의</strong>
-                    ${item.contact_phone ? `<div style="font-size:0.9rem; color:#475569; margin-bottom:0.25rem;">☏ ${item.contact_phone}</div>` : ''}
-                    ${item.contact_email ? `<div style="font-size:0.9rem; color:#475569;">✉ ${item.contact_email}</div>` : ''}
+                    ${item.contact_phone ? `<div style="font-size:0.9rem; color:#475569; margin-bottom:0.25rem;">☏ ${escapeHtml(item.contact_phone)}</div>` : ''}
+                    ${item.contact_email ? `<div style="font-size:0.9rem; color:#475569;">✉ ${escapeHtml(item.contact_email)}</div>` : ''}
                 </div>` : ''}
                 ${tags.length > 0 ? `<div style="display:flex; flex-wrap:wrap; gap:0.4rem; margin-top:0.5rem;">
-                    ${tags.map(t => `<span style="background:#dbeafe; color:#1e40af; padding:0.25rem 0.6rem; border-radius:999px; font-size:0.8rem;">#${t}</span>`).join('')}
+                    ${tags.map(t => `<span style="background:#dbeafe; color:#1e40af; padding:0.25rem 0.6rem; border-radius:999px; font-size:0.8rem;">#${escapeHtml(t)}</span>`).join('')}
                 </div>` : ''}
             `;
             document.getElementById('detailModal').style.display = 'flex';

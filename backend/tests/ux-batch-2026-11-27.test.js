@@ -207,7 +207,7 @@ describe('UX batch 2026-11-27', { timeout: 120000 }, () => {
   test('register graduate with full consent → 201 and consent stored', async () => {
     const { status, data } = await jsonRequest('POST', '/api/auth/register', {
       body: gradBody('gA', {
-        name: '<b>졸업A</b>',
+        name: '졸업A',
         privacy_consent: true,
         privacy_consent_items: FULL_CONSENT,
         privacy_consent_name: '<b>졸업A</b>',

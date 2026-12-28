@@ -104,7 +104,7 @@ v1은 다페이지 HTML이다. 라우터 프레임워크 없이 **페이지 파�
 
 | 화면 | 파일 | v2 |
 |------|------|----|
-| 회원 | `admin-users.html` | school_admin은 소속만, 전입/전출, 역할 지정. **기업 승인 탭**: pending 목록 → 승인/반려 (`PATCH .../company-approval`). 수정 창 「비밀번호 재설정」 → 임시 비밀번호 1회 표시. v1 `admin` 표시명 → **시스템 관리자** |
+| 회원 | `admin-users.html` | school_admin은 소속만, 전입/전출, 역할 지정. **기업 승인 탭**: pending 목록 → 승인/반려 (`PATCH .../company-approval`). 수정 창 「비밀번호 재설정」 → 임시 비밀번호 1회 표시. 탈퇴 탭: 같은 이메일로 재가입한 회원은 「재가입」 표시, 복구 버튼 없음. v1 `admin` 표시명 → **시스템 관리자** |
 | 공고 | `admin-jobs.html` | **Sprint 1:** LocalStorage `jobPostings` 폴백 삭제. `/api/jobs`만 |
 | 게시판 | `admin-board.html` | API만. Sprint 5: 블라인드 버튼(`include_blinded`) |
 | 공지/행사 | `admin-announcements.html` | 견학 모듈과 정렬 |

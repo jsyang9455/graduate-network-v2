@@ -67,7 +67,7 @@ async function loadEmploymentStats() {
         }
         const s = stats.by_status || {};
         body.innerHTML = `
-            <div class="stat-card"><div class="stat-info"><h3>${stats.employment_rate || '0%'}</h3><p>취업률</p></div></div>
+            <div class="stat-card"><div class="stat-info"><h3>${escapeHtml(stats.employment_rate) || '0%'}</h3><p>취업률</p></div></div>
             <div class="stat-card"><div class="stat-info"><h3>${stats.employed_seekers || stats.employed_graduates || 0}/${stats.seekers || stats.graduates || 0}</h3><p>합격 학생·졸업생</p></div></div>
             <div class="stat-card"><div class="stat-info"><h3>${stats.applications_total || 0}</h3><p>지원 건수</p></div></div>
             <div class="stat-card"><div class="stat-info"><h3>${s.accepted || 0}</h3><p>합격</p></div></div>`;
@@ -426,12 +426,12 @@ async function loadTeacherMyPrograms() {
         container.innerHTML = myPrograms.map(program => `
             <div class="job-posting-item">
                 <div class="job-posting-info">
-                    <div class="job-posting-title">${program.title}</div>
+                    <div class="job-posting-title">${escapeHtml(program.title)}</div>
                     <div class="job-posting-meta">
-                        <span class="job-status active">${program.category || '-'}</span>
-                        <span>${normalizeEduTypeLabel(program.type)}</span>
-                        <span>기간: ${program.duration || '-'}</span>
-                        <span>수강료: ${program.cost || '무료'}</span>
+                        <span class="job-status active">${escapeHtml(program.category) || '-'}</span>
+                        <span>${escapeHtml(normalizeEduTypeLabel(program.type))}</span>
+                        <span>기간: ${escapeHtml(program.duration) || '-'}</span>
+                        <span>수강료: ${escapeHtml(program.cost) || '무료'}</span>
                     </div>
                 </div>
                 <div class="job-posting-actions">
@@ -492,7 +492,7 @@ async function loadTeacherCounseledStudents() {
                     <div class="applicant-info">
                         <h4>${escapeHtmlDash(s.user_name || s.student_name || '학생')}</h4>
                         <p>${escapeHtmlDash(counselingTopicTitle(s.topic) || s.title || '')}</p>
-                        <span class="applicant-status ${statusClass}">${statusText}</span>
+                        <span class="applicant-status ${statusClass}">${escapeHtml(statusText)}</span>
                         <p style="margin-top:0.5rem;font-size:0.85rem;">${escapeHtmlDash(s.session_type || '')} · 처리일: ${date}</p>
                     </div>
                     <div class="applicant-actions">
@@ -597,9 +597,9 @@ async function loadInAppNotifications() {
             return;
         }
         el.innerHTML = items.slice(0, 8).map((n) => `
-            <div class="news-item" ${n.link ? `style="cursor:pointer;" onclick="location.href='${n.link}'"` : ''}>
-                <h4>${n.title || '알림'}</h4>
-                <p>${n.message || ''}</p>
+            <div class="news-item" ${n.link ? `style="cursor:pointer;" onclick="location.href=${jsArg(safeUrl(n.link))}"` : ''}>
+                <h4>${escapeHtml(n.title) || '알림'}</h4>
+                <p>${escapeHtml(n.message) || ''}</p>
                 <span style="font-size:0.8rem;color:#6b7280;">${formatLocalDateTime(n.created_at)}${n.is_read ? '' : ' · 새 알림'}</span>
             </div>
         `).join('');
@@ -653,18 +653,18 @@ async function loadRecommendedJobs() {
             return `
             <div class="job-card">
                 <div class="job-card-header">
-                    <h3>${job.company_name || '-'}</h3>
+                    <h3>${escapeHtml(job.company_name) || '-'}</h3>
                     <span class="job-badge">${job.score != null ? '추천 ' + Number(job.score).toFixed(2) : '모집중'}</span>
                 </div>
                 <div class="job-card-body">
-                    <h4>${job.title || '-'}</h4>
+                    <h4>${escapeHtml(job.title) || '-'}</h4>
                     <div class="job-meta">
-                        <span>📍 ${job.location || '위치 미정'}</span>
-                        <span>💰 ${salary}</span>
+                        <span>📍 ${escapeHtml(job.location) || '위치 미정'}</span>
+                        <span>💰 ${escapeHtml(salary)}</span>
                         <span>📅 ${deadline}</span>
                     </div>
-                    <p class="job-description">${shortDesc}</p>
-                    ${reasonText ? `<p class="job-description" style="color:#1d4ed8;font-size:0.85rem;">사유: ${reasonText}</p>` : ''}
+                    <p class="job-description">${escapeHtml(shortDesc)}</p>
+                    ${reasonText ? `<p class="job-description" style="color:#1d4ed8;font-size:0.85rem;">사유: ${escapeHtml(reasonText)}</p>` : ''}
                 </div>
                 <div class="job-card-footer">
                     <button class="btn btn-primary btn-sm" onclick="location.href='jobs.html'">지원하기</button>
@@ -714,9 +714,9 @@ async function loadInAppNotificationsForCompany() {
             return;
         }
         el.innerHTML = items.slice(0, 8).map((n) => `
-            <div class="news-item" ${n.link ? `style="cursor:pointer;" onclick="location.href='${n.link}'"` : ''}>
-                <h4>${n.title || '알림'}</h4>
-                <p>${n.message || ''}</p>
+            <div class="news-item" ${n.link ? `style="cursor:pointer;" onclick="location.href=${jsArg(safeUrl(n.link))}"` : ''}>
+                <h4>${escapeHtml(n.title) || '알림'}</h4>
+                <p>${escapeHtml(n.message) || ''}</p>
                 <span style="font-size:0.8rem;color:#6b7280;">${formatLocalDateTime(n.created_at)}${n.is_read ? '' : ' · 새 알림'}</span>
             </div>
         `).join('');
@@ -803,9 +803,9 @@ async function loadJobPostings() {
             return `
             <div class="job-posting-item">
                 <div class="job-posting-info">
-                    <div class="job-posting-title">${title}</div>
+                    <div class="job-posting-title">${escapeHtml(title)}</div>
                     <div class="job-posting-meta">
-                        <span class="job-status ${job.status}">${statusLabel}</span>
+                        <span class="job-status ${escapeHtml(job.status)}">${statusLabel}</span>
                         <span>지원자: ${job.applications_count || 0}명</span>
                         <span>조회: ${job.views_count || 0}회</span>
                         <span>마감: ${deadline}</span>
@@ -896,13 +896,13 @@ async function loadRecentApplicants() {
         applicantsList.innerHTML = slice.map((applicant) => `
             <div class="applicant-item">
                 <div class="applicant-info">
-                    <h4>${applicant.name || '-'}</h4>
-                    <p>${applicant.position || ''}</p>
-                    <span class="applicant-status ${statusClass[applicant.status] || ''}">${statusLabel[applicant.status] || applicant.status || '-'}</span>
-                    <p style="margin-top: 0.5rem; font-size: 0.85rem;">신청일: ${applicant.appliedDate || '-'}</p>
+                    <h4>${escapeHtml(applicant.name) || '-'}</h4>
+                    <p>${escapeHtml(applicant.position) || ''}</p>
+                    <span class="applicant-status ${statusClass[applicant.status] || ''}">${statusLabel[applicant.status] || escapeHtml(applicant.status) || '-'}</span>
+                    <p style="margin-top: 0.5rem; font-size: 0.85rem;">신청일: ${escapeHtml(applicant.appliedDate) || '-'}</p>
                 </div>
                 <div class="applicant-actions">
-                    ${applicant.resumeUrl ? `<a class="btn btn-secondary" href="${applicant.resumeUrl}" target="_blank" rel="noopener">이력서</a>` : ''}
+                    ${applicant.resumeUrl ? `<a class="btn btn-secondary" href="${escapeHtml(safeUrl(applicant.resumeUrl))}" target="_blank" rel="noopener">이력서</a>` : ''}
                     <button class="btn btn-primary" onclick="manageApplicant('${applicant.id}')">상태 변경</button>
                 </div>
             </div>
@@ -992,7 +992,7 @@ async function loadTeacherCounselingRequests() {
                         <div class="request-meta">
                             <span class="request-type-badge">${escapeHtmlDash(s.session_type || '')}</span>
                             <span class="request-date">${date}</span>
-                            <span class="request-status ${statusClass}">${statusText}</span>
+                            <span class="request-status ${statusClass}">${escapeHtml(statusText)}</span>
                         </div>
                     </div>
                     <a href="counseling.html" class="btn btn-sm btn-secondary">상세보기</a>
@@ -1037,8 +1037,8 @@ async function loadRecentNews() {
             <div class="news-item" onclick="showNewsDetail(${post.id})" style="cursor: pointer;">
                 <div class="news-date">${new Date(post.created_at).toLocaleDateString('ko-KR')}</div>
                 <div class="news-content">
-                    <h4>${post.title}</h4>
-                    <p>${(post.content || '').substring(0, 80)}${post.content && post.content.length > 80 ? '...' : ''}</p>
+                    <h4>${escapeHtml(post.title)}</h4>
+                    <p>${escapeHtml((post.content || '').substring(0, 80))}${post.content && post.content.length > 80 ? '...' : ''}</p>
                 </div>
             </div>
         `).join('');
@@ -1066,7 +1066,7 @@ async function showNewsDetail(newsId) {
         if (tagsEl) {
             const tags = Array.isArray(post.tags) ? post.tags : [];
             tagsEl.innerHTML = tags.map((t) =>
-                `<span style="background:#eff6ff;color:#1d4ed8;padding:0.2rem 0.5rem;border-radius:6px;font-size:0.8rem;margin-right:0.35rem;">#${String(t).replace(/</g,'')}</span>`
+                `<span style="background:#eff6ff;color:#1d4ed8;padding:0.2rem 0.5rem;border-radius:6px;font-size:0.8rem;margin-right:0.35rem;">#${escapeHtml(t)}</span>`
             ).join('');
         }
         const scrapBtn = document.getElementById('newsScrapBtn');
@@ -1115,10 +1115,10 @@ async function loadEducationPrograms() {
 
         eduContainer.innerHTML = programs.map(program => `
             <div class="news-item" onclick="showEducationDetail(${program.id})" style="cursor: pointer;">
-                <div class="news-date">${normalizeEduTypeLabel(program.type)} | ${program.duration || '-'}</div>
+                <div class="news-date">${escapeHtml(normalizeEduTypeLabel(program.type))} | ${escapeHtml(program.duration) || '-'}</div>
                 <div class="news-content">
-                    <h4>${program.title}</h4>
-                    <p>강사: ${program.instructor || '-'} | 수강료: ${program.cost || '-'}</p>
+                    <h4>${escapeHtml(program.title)}</h4>
+                    <p>강사: ${escapeHtml(program.instructor) || '-'} | 수강료: ${escapeHtml(program.cost) || '-'}</p>
                 </div>
             </div>
         `).join('');
@@ -1167,8 +1167,8 @@ async function loadRecentNewsForCompany() {
             <div class="news-item" onclick="showNewsDetail(${post.id})" style="cursor: pointer;">
                 <div class="news-date">${new Date(post.created_at).toLocaleDateString('ko-KR')}</div>
                 <div class="news-content">
-                    <h4>${post.title}</h4>
-                    <p>${(post.content || '').substring(0, 80)}${post.content && post.content.length > 80 ? '...' : ''}</p>
+                    <h4>${escapeHtml(post.title)}</h4>
+                    <p>${escapeHtml((post.content || '').substring(0, 80))}${post.content && post.content.length > 80 ? '...' : ''}</p>
                 </div>
             </div>
         `).join('');
@@ -1193,10 +1193,10 @@ async function loadEducationProgramsForCompany() {
 
         eduContainer.innerHTML = programs.map(program => `
             <div class="news-item" onclick="showEducationDetail(${program.id})" style="cursor: pointer;">
-                <div class="news-date">${normalizeEduTypeLabel(program.type)} | ${program.duration || '-'}</div>
+                <div class="news-date">${escapeHtml(normalizeEduTypeLabel(program.type))} | ${escapeHtml(program.duration) || '-'}</div>
                 <div class="news-content">
-                    <h4>${program.title}</h4>
-                    <p>강사: ${program.instructor || '-'} | 수강료: ${program.cost || '-'}</p>
+                    <h4>${escapeHtml(program.title)}</h4>
+                    <p>강사: ${escapeHtml(program.instructor) || '-'} | 수강료: ${escapeHtml(program.cost) || '-'}</p>
                 </div>
             </div>
         `).join('');

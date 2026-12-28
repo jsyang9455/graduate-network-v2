@@ -97,7 +97,7 @@
 | GET/PUT | `/api/roles/:code/permissions` | system 관리 (`schools` manage) | IAM-008 — 기업 승인(`company_approval`) 등 역할별 부여/회수 |
 | GET | `/api/roles` | system 관리 | IAM-008 — 역할+권한 요약 |
 | GET | `/api/users/:id/privacy-consent` | `users:read` + 같은 학교 관리자 / system | IAM-006, NFR-006 — 고졸자 후속관리(+선택 올케어) 동의 내역. `privacy_consent_items.allcare`. `consent-print.html` 2장 증빙 출력 |
-| POST | `/api/auth/register` | 공개 | IAM-006 — graduate: 후속관리 필수(`personal`/`unique_id`/`disadvantage`/`followup_confirmed`) + 선택 `allcare{opt_in,...}`. 버전 `kosaf-2026-v2`. 기업은 `biz_no` 비밀번호·학교 없음·승인 pending |
+| POST | `/api/auth/register` | 공개 | IAM-006 — graduate: 후속관리 필수(`personal`/`unique_id`/`disadvantage`/`followup_confirmed`) + 선택 `allcare{opt_in,...}`. 버전 `kosaf-2026-v2`. 기업은 `biz_no` 비밀번호·학교 없음·승인 pending. 이름에 `<` `>` 불가(400). 탈퇴한 이메일이면 옛 계정과 무관한 새 계정 생성(옛 계정 `PATCH /api/users/:id/restore`는 409) |
 | POST | `/api/users/:id/roles` | 회원 관리 | IAM-007 |
 | POST | `/api/users/:id/transfer` | 회원 관리 | IAM-005 |
 | GET | `/api/audit-logs` | system/school 관리 | IAM-010 |

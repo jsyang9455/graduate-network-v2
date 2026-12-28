@@ -142,19 +142,19 @@ function displayAlumni(users) {
         return `
             <div class="alumni-card" data-user-id="${user.id}">
                 <div class="alumni-header">
-                    <div class="alumni-avatar">${avatar}</div>
+                    <div class="alumni-avatar">${escapeHtml(avatar)}</div>
                     <button class="btn-connect ${isConnected ? 'connected' : ''}" 
                             onclick="toggleConnection('${user.id}')">
                         ${isConnected ? '연결됨' : '연결하기'}
                     </button>
                 </div>
                 <div class="alumni-info">
-                    <h3>${displayName}</h3>
-                    <p class="alumni-company">${company}</p>
-                    <p class="alumni-position">${position}</p>
+                    <h3>${escapeHtml(displayName)}</h3>
+                    <p class="alumni-company">${escapeHtml(company)}</p>
+                    <p class="alumni-position">${escapeHtml(position)}</p>
                     <div class="alumni-details">
-                        <span class="detail-tag">📅 ${graduationYear ? graduationYear + '년 졸업' : '졸업년도 정보 미입력'}</span>
-                        <span class="detail-tag">🎓 ${major}</span>
+                        <span class="detail-tag">📅 ${graduationYear ? escapeHtml(graduationYear) + '년 졸업' : '졸업년도 정보 미입력'}</span>
+                        <span class="detail-tag">🎓 ${escapeHtml(major)}</span>
                     </div>
                 </div>
                 <div class="alumni-actions">
@@ -421,10 +421,10 @@ function displayMessageList(messageList, type) {
         return `
             <div class="message-item ${readClass}" onclick="showMessageDetail(${msg.id}, '${type}')">
                 <div class="message-item-header">
-                    <span class="message-user">${type === 'received' ? '보낸 사람' : '받는 사람'}: <strong>${otherUser}</strong></span>
+                    <span class="message-user">${type === 'received' ? '보낸 사람' : '받는 사람'}: <strong>${escapeHtml(otherUser)}</strong></span>
                     <span class="message-date">${formattedDate}</span>
                 </div>
-                <div class="message-preview">${preview}</div>
+                <div class="message-preview">${escapeHtml(preview)}</div>
                 ${type === 'received' && !msg.is_read ? '<span class="new-badge">NEW</span>' : ''}
             </div>
         `;
@@ -459,11 +459,11 @@ async function showMessageDetail(messageId, type) {
             <div class="message-detail-header">
                 <div class="message-detail-row">
                     <span class="message-label">보낸 사람:</span>
-                    <span class="message-value">${message.from_user_name || '-'}</span>
+                    <span class="message-value">${escapeHtml(message.from_user_name) || '-'}</span>
                 </div>
                 <div class="message-detail-row">
                     <span class="message-label">받는 사람:</span>
-                    <span class="message-value">${message.to_user_name || '-'}</span>
+                    <span class="message-value">${escapeHtml(message.to_user_name) || '-'}</span>
                 </div>
                 <div class="message-detail-row">
                     <span class="message-label">보낸 시간:</span>
@@ -471,11 +471,11 @@ async function showMessageDetail(messageId, type) {
                 </div>
             </div>
             <div class="message-detail-body">
-                <p>${(message.message || '').replace(/\n/g, '<br>')}</p>
+                <p>${escapeHtml(message.message).replace(/\n/g, '<br>')}</p>
             </div>
             ${type === 'received' ? `
                 <div class="message-detail-actions">
-                    <button class="btn btn-primary" onclick="replyToMessage('${message.from_user_id}', '${message.from_user_name}')">답장하기</button>
+                    <button class="btn btn-primary" onclick="replyToMessage(${jsArg(message.from_user_id)}, ${jsArg(message.from_user_name)})">답장하기</button>
                 </div>
             ` : ''}
         </div>

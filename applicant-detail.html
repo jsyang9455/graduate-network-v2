@@ -78,20 +78,20 @@
                     `<option value="${value}"${value === a.status ? ' selected' : ''}>${STATUS_LABELS[value]}</option>`
                 ).join('');
                 const resumeLink = a.resume_url
-                    ? `<p><a href="${a.resume_url}" target="_blank" rel="noopener">첨부 이력서</a></p>`
+                    ? `<p><a href="${escapeHtml(safeUrl(a.resume_url))}" target="_blank" rel="noopener">첨부 이력서</a></p>`
                     : '';
                 el.innerHTML = `
-                    <p><strong>${a.applicant_name || '-'}</strong> · ${a.applicant_email || ''}</p>
-                    <p>공고: ${a.job_title || '-'} · 연락처 ${a.applicant_phone || '-'}</p>
-                    <p>현재 상태: <strong>${STATUS_LABELS[a.status] || a.status}</strong></p>
+                    <p><strong>${escapeHtml(a.applicant_name) || '-'}</strong> · ${escapeHtml(a.applicant_email) || ''}</p>
+                    <p>공고: ${escapeHtml(a.job_title) || '-'} · 연락처 ${escapeHtml(a.applicant_phone) || '-'}</p>
+                    <p>현재 상태: <strong>${STATUS_LABELS[a.status] || escapeHtml(a.status)}</strong></p>
                     ${resumeLink}
-                    ${a.cover_letter ? `<p style="white-space:pre-wrap; background:#f9fafb; padding:0.75rem; border-radius:8px;">${a.cover_letter}</p>` : ''}
+                    ${a.cover_letter ? `<p style="white-space:pre-wrap; background:#f9fafb; padding:0.75rem; border-radius:8px;">${escapeHtml(a.cover_letter)}</p>` : ''}
                     <label for="appStatus" style="display:block; margin:1rem 0 0.4rem; font-weight:600;">상태 변경</label>
                     <select id="appStatus" style="padding:0.5rem 0.75rem; border-radius:8px; border:1px solid #d1d5db;">${options}</select>
                     <button class="btn btn-primary" style="margin-left:0.5rem;" onclick="saveStatus(${a.id})">저장</button>
                 `;
             } catch (err) {
-                el.innerHTML = `<p style="color:#dc2626;">불러오지 못했습니다. ${err.message || ''}</p>`;
+                el.innerHTML = `<p style="color:#dc2626;">불러오지 못했습니다. ${escapeHtml(err.message) || ''}</p>`;
             }
         }
 
