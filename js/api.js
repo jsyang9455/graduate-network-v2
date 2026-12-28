@@ -225,6 +225,11 @@ const api = {
       } catch { /* ignore */ }
       throw new Error(msg);
     }
+    // 문서 대신 JSON 이 오면 열리지 않는 .pdf 로 저장하지 않고 오류로 알린다
+    const type = response.headers.get('content-type') || '';
+    if (/\.(pdf|docx)$/i.test(filename || '') && type.includes('application/json')) {
+      throw new Error('파일 대신 다른 응답을 받았습니다. 새로고침 후 다시 시도해 주세요.');
+    }
     const blob = await response.blob();
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -525,7 +530,8 @@ const api = {
       return api.post('/counseling-ledger/generate', body);
     },
     async pdf(params = {}) {
-      return api.download('/counseling-ledger/pdf', {
+      // download=1 이 없으면 서버는 PDF 대신 { file } JSON 을 돌려준다
+      return api.download('/counseling-ledger/pdf?download=1', {
         method: 'POST',
         body: params,
         filename: '상담대장.pdf',
@@ -560,7 +566,7 @@ const api = {
       });
     },
     async pdf(id) {
-      return api.download(`/visit-cards/${id}/pdf`, {
+      return api.download(`/visit-cards/${id}/pdf?download=1`, {
         method: 'POST',
         body: {},
         filename: '기업체방문조사카드.pdf',

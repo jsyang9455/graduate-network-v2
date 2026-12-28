@@ -5,6 +5,13 @@
 전체 P0 구현: **약 94%** (교사 양식 P0 7건 구현·QA Q-1~14 Pass. **워크넷·알림톡 실연동 0%** — 게이트 `unknown`)  
 **2026-12-22 수정:** 자체검증 Fail 1·2·3과 RSM-002 / PLT-006 / NFR-005 / JOB-006 반영. 자동 **185/185**·타교 스모크 Pass. 남은 P0는 HTTPS·견학 운영 UI·커뮤니티 상호작용·IAM 일부·파기·워크넷 화면.
 
+## 2026-12-28 — 상담대장·기업체방문조사카드 PDF가 열리지 않는 문제 수정 (REQ-CNS-010, REQ-JOB-008)
+
+- 증상: 상담대장 「PDF 다운로드」 파일이 PC에서 열리지 않음. 실제 내용은 PDF가 아니라 `{ file, rows }` JSON
+- 원인: `js/api.js`의 `ledger.pdf`·`visitCards.pdf`가 `download=1` 없이 요청. 서버 계약(`docs/04-api-design.md`)은 정상, 변경 없음
+- 조치: 두 요청에 `download=1` 추가. 문서 대신 JSON이 오면 저장하지 않고 오류 표시
+- 검증: `backend/tests/client-document-download.test.js` 추가. Chrome에서 상담대장 버튼 클릭 → 정상 PDF, 방문조사카드 → 정상 PDF
+
 ## 2026-12-28 — 메인 푸터 학교 홈페이지 링크 변경
 
 - `index.html` 빠른 링크 「학교 홈페이지」: `https://www.jjth.hs.kr/` → `https://school.jbedu.kr/jt/index.do` (응답 200, 제목 「전주공업고등학교」 확인)
