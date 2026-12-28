@@ -1,22 +1,11 @@
 'use strict';
 
-const fs = require('fs');
-const path = require('path');
 const { packDocx, p, h1, h2, kvTable } = require('./docx');
 const {
   H, T, C, P, TOKENS, checkItems, drawTable, drawTitle, createSheetPdf, normalizePhotos, contentBox,
 } = require('./form-sheet');
 
-const PDF_LOGO_DIR = path.join(__dirname, '../../assets/pdf-logos');
-const LOGO_LEFT = path.join(PDF_LOGO_DIR, 'pureun-deungdae.jpg');   // 푸른등대 한국장학재단
-const LOGO_RIGHT = path.join(PDF_LOGO_DIR, 'jeonju-technical.jpg'); // 전주공업고등학교
-
-function resolvePdfLogo(filePath) {
-  try {
-    if (filePath && fs.existsSync(filePath)) return filePath;
-  } catch (_) { /* ignore */ }
-  return null;
-}
+const { headerLogos } = require('./pdf-logos');
 
 function mark(on) {
   return on ? '☑' : '☐';
@@ -296,8 +285,7 @@ async function renderEmploymentCardPdf(journal, student, cardIn, opts = {}) {
   const c = buildCardView(journal, student, cardIn);
   const tpl = interpretTemplate(opts.template, c.custom);
   const trace = opts.trace || null;
-  const leftLogo = opts.leftLogo || resolvePdfLogo(LOGO_LEFT);
-  const rightLogo = opts.rightLogo || resolvePdfLogo(LOGO_RIGHT);
+  const { leftLogo, rightLogo } = headerLogos(opts);
 
   // 1쪽 고정: 여백·로고·행·사진 압축
   return createSheetPdf((doc, fonts) => {

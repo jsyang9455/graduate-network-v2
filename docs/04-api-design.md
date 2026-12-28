@@ -221,7 +221,7 @@
 | GET | `/api/users/companies` | JOB-007 — `?approval_status=pending\|approved\|rejected`. `authorize(company_approval,read)` + school scope |
 | PATCH | `/api/users/:id/company-approval` | JOB-007 — body `{ status: approved\|rejected\|pending, rejection_reason? }`. `authorize(company_approval,write)` + 동일교만(타교 403). 감사 로그. 기본 부여: school_admin/system_admin; 시스템 관리자가 역할별 설정 |
 | POST | `/api/auth/register` (`user_type=company`) | IAM-006 / JOB-007 — 기업 가입·프로필(`pending`)·학교 바인딩 |
-| POST | `/api/files` (multipart `file`) | COM-002/003 첨부 |
+| POST | `/api/files` (multipart `file`) | COM-002/003 첨부. 최대 8MB, 초과 **413 `FILE_TOO_LARGE`** |
 | GET | `/api/jobs/scraps/me` | REC-002 |
 | POST/DELETE | `/api/jobs/:id/scrap` | REC-002 |
 

@@ -5,6 +5,13 @@
 전체 P0 구현: **약 94%** (교사 양식 P0 7건 구현·QA Q-1~14 Pass. **워크넷·알림톡 실연동 0%** — 게이트 `unknown`)  
 **2026-12-22 수정:** 자체검증 Fail 1·2·3과 RSM-002 / PLT-006 / NFR-005 / JOB-006 반영. 자동 **185/185**·타교 스모크 Pass. 남은 P0는 HTTPS·견학 운영 UI·커뮤니티 상호작용·IAM 일부·파기·워크넷 화면.
 
+## 2026-12-28 — 방문조사카드 PDF 로고·첨부 8MB·HTTPS (REQ-JOB-008, REQ-DOC-001, REQ-NFR-001)
+
+- 방문조사카드 PDF 머리글에 취업상담카드와 같은 로고 2개(좌 푸른등대 한국장학재단, 우 전주공고) 추가. 공용 모듈 `backend/modules/documents/pdf-logos.js`
+- 첨부 업로드: nginx 기본 1MB 제한 → `client_max_body_size 10m`(앱 한도 8MB). 초과 시 **413 `FILE_TOO_LARGE`** 와 안내 문구
+- HTTPS: `jjobb.kr`·`www` Let's Encrypt 적용, http → https 301, 자동 갱신 점검 성공. **`:8090` HTTP가 아직 외부에 열려 있어 NFR-001은 Partial** — 보안 그룹에서 8090 삭제 시 완료
+- 검증: `npm test` 195/195. 빈 양식·긴 내용·미승인 PDF 모두 1쪽·로고 2개. 임시 API에서 0.5/1.5/7.9MB 업로드 201, 9MB 413. nginx를 거친 업로드는 서버 반영 후 확인 필요
+
 ## 2026-12-28 — 기업방문카드 메뉴 관리자 전용 (REQ-JOB-008)
 
 - 사이드바 「기업방문카드」: 관리자(학교·시스템)만 표시. 교사·기업 숨김
@@ -64,7 +71,7 @@
 | REQ-IAM-002 | **Partial** | 반 테이블 없음. 가입 전공은 전역 majors |
 | REQ-IAM-005 | **Partial** | 전입/전출 API만, 화면 없음 |
 | REQ-WN-010 | **Fail** | `admin-worknet.html` 404. status는 `NOT_CONFIGURED` |
-| REQ-NFR-001 | **Fail** | HTTPS 미적용 (`:8090` HTTP) — 이번 요청 범위 밖 |
+| REQ-NFR-001 | **Partial** | 2026-12-28 `https://jjobb.kr` 적용·http 리다이렉트. 외부 `:8090` HTTP 차단 남음 |
 | REQ-NFR-006 | **Partial** | 14세 미만 법정대리인 동의 UI/API 없음 |
 | REQ-NFR-007 | **Fail** | 장기 미접속 파기 배치 없음 |
 | REQ-CNS-009 | **Partial** | 카드 고정 HTML 섹션 미동기(기존 W-D) |

@@ -252,6 +252,7 @@ describe('Teacher forms 2026-12-11', { timeout: 240000 }, () => {
       const v = await renderVisitCardPdf({ payload: { company_name: '시험기업', ins_health: true }, visit_date: '2026-12-11' }, { watermark: '미승인' });
       assert.equal(v.slice(0, 4).toString(), '%PDF');
       assert.equal(countPages(v), 1, 'form1 은 1쪽 양식');
+      assert.equal(countImages(v), 2, '머리글 로고 2(푸른등대·전주공고)');
       assert.ok(hasHeadFill(v));
       const l = await renderLedgerPdf({ schoolName: '시험학교', periodLabel: '2026년', entries: [] });
       assert.equal(l.slice(0, 4).toString(), '%PDF');

@@ -264,6 +264,9 @@ http://<EC2공인IP>:8090/login.html
 - 배포·프론트 갱신 후 **강력 새로고침**(캐시된 구 `api.js`가 `:5000`을 치면 실패할 수 있음)
 - 로컬 오버라이드만: `localStorage.jjobb_api_base` (예: AirPlay로 5050 쓸 때)
 
+**운영 도메인 `https://jjobb.kr` (2026-12-28):** 호스트 nginx(:80/:443, certbot) → `127.0.0.1:8090`. 보안 그룹은 22·80·443만 열고 8090은 닫는다(`FRONTEND_PORT=8090`은 유지).
+첨부 8MB를 위해 호스트 nginx에도 `/etc/nginx/conf.d/upload-size.conf`에 `client_max_body_size 10m;`가 필요하다(컨테이너 `nginx.conf`와 양쪽 모두).
+
 도메인·Let's Encrypt는 선택. 기본 호스트 포트 **8090**이라 호스트 nginx(:80)와 공존 가능. `:80`에 올리려면 호스트 nginx를 끄고 `FRONTEND_PORT=80` → §11.2b.
 
 ---

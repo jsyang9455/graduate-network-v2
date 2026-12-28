@@ -109,6 +109,9 @@ app.get('/', (req, res) => {
 });
 
 app.use((err, req, res, next) => {
+  if (err.code === 'LIMIT_FILE_SIZE') {
+    return res.status(413).json({ error: '파일 용량이 너무 큽니다.', code: 'FILE_TOO_LARGE', status: 413 });
+  }
   console.error(err.stack);
   res.status(err.status || 500).json({
     error: err.message || 'Internal Server Error',

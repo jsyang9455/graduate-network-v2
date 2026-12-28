@@ -19,6 +19,7 @@ const {
   H, T, C, TOKENS, drawTable, drawTitle, createSheetPdf, contentBox,
 } = require('./form-sheet');
 const { normalizeVisitPayload } = require('./visit-payload');
+const { headerLogos } = require('./pdf-logos');
 
 function s(v) {
   if (v == null) return '';
@@ -44,6 +45,7 @@ async function renderVisitCardPdf(card, opts = {}) {
     (card && card.payload && typeof card.payload === 'object') ? card.payload : {}
   );
   const trace = opts.trace || null;
+  const { leftLogo, rightLogo } = headerLogos(opts);
 
   return createSheetPdf((doc, fonts) => {
     const box = contentBox(doc);
@@ -52,7 +54,15 @@ async function renderVisitCardPdf(card, opts = {}) {
     const vw = (box.width - sideW - lw * 2) / 2;
     const colWidths = [sideW, lw, vw, lw, vw];
 
-    drawTitle(doc, fonts, '기업 방문 조사 카드', { topText: opts.schoolName || '' });
+    // 취업상담카드와 같은 머리글: 좌 푸른등대 · 우 전주공고 로고 + 중앙 제목
+    drawTitle(doc, fonts, '기업 방문 조사 카드', {
+      leftLogo,
+      rightLogo,
+      logoHeight: 26,
+      logoMaxW: 112,
+      afterGap: 5,
+      topText: opts.schoolName || '',
+    });
 
     const rows = [];
     // 섹션: 첫 행에 세로 병합 헤더(rowSpan) 부착

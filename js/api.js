@@ -148,6 +148,9 @@ const api = {
       headers,
       body: form,
     });
+    if (response.status === 413) {
+      throw new Error('파일이 너무 큽니다. 8MB 이하 파일만 올릴 수 있습니다.');
+    }
     const data = await response.json().catch(() => ({}));
     if (!response.ok) {
       const msg = (typeof data.error === 'string' ? data.error : data.error?.message) || 'Upload failed';
