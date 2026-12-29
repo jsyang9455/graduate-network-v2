@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <title>API 문서</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <section class="cover">
+    <div class="brand">JJOBB</div>
+    <h1>API 문서</h1>
+    <p class="sub">웹 플랫폼 API 명세</p>
+    <p class="meta">전북지역 졸업생 취업지원플랫폼<br>
+    사이트: https://jjobb.kr<br>
+    작성일: 2026년 12월 29일<br>
+    근거: 고도화 과업지시서 9.2 결과물 제출, Ⅵ. 납품 및 인수인계</p>
+  </section>
+  <h2>1. 공통</h2>
+  <table>
+    <tr><th>항목</th><th>내용</th></tr>
+    <tr><td>기본 주소</td><td>운영: https://jjobb.kr/api · 로컬 개발: http://localhost:5000/api</td></tr>
+    <tr><td>인증</td><td>로그인 후 받은 토큰을 Authorization: Bearer 헤더로 보냅니다.</td></tr>
+    <tr><td>권한</td><td>로그인, 메뉴 권한, 소속 학교를 확인합니다. 다른 학교 자료는 403입니다.</td></tr>
+    <tr><td>오류</td><td>401 로그인 필요, 403 권한 없음, 404 없음, 400 입력 오류, 409 중복, 503 연동 미설정</td></tr>
+    <tr><td>파일</td><td>업로드는 최대 8MB입니다.</td></tr>
+  </table>
+  <div class="note">자세한 요청·응답 규칙은 저장소 docs/04-api-design.md 에 있습니다. 기계가 읽는 초안은 같은 폴더의 openapi.yaml 입니다. OpenAPI 초안은 초기 스프린트 기준이라, 이후 추가된 상담대장·방문조사카드·양식 관리 API는 아래 목록과 04 문서가 기준입니다.</div>
+  <h2>2. 이용 시 주의</h2>
+  <ul>
+    <li>업무 API는 학교 범위와 메뉴 권한을 적용합니다.</li>
+    <li>비로그인으로 채용 목록을 볼 수 없습니다.</li>
+    <li>공고 지원은 학생·졸업생만 할 수 있습니다.</li>
+    <li>워크넷 동기화와 알림톡 실발송은 키가 없으면 503 또는 건너뜀으로 처리합니다.</li>
+    <li>회원 연락처는 권한에 따라 가려서 내려줍니다.</li>
+  </ul>
+  <h2>3. 엔드포인트 목록</h2>
+  <p>현재 서버 코드에 등록된 경로입니다. 모두 182개입니다.</p>
+  <table>
+    <tr><th>방식</th><th>경로</th><th>파일</th></tr>
+    <tr><td>GET</td><td><code>/api/health</code></td><td>서버 상태</td></tr>
+<tr><td>POST</td><td><code>/api/auth/register</code></td><td>auth.js</td></tr>
+<tr><td>POST</td><td><code>/api/auth/login</code></td><td>auth.js</td></tr>
+<tr><td>GET</td><td><code>/api/auth/me</code></td><td>auth.js</td></tr>
+<tr><td>POST</td><td><code>/api/auth/change-password</code></td><td>auth.js</td></tr>
+<tr><td>GET</td><td><code>/api/users/stats</code></td><td>users.js</td></tr>
+<tr><td>POST</td><td><code>/api/users/withdraw</code></td><td>users.js</td></tr>
+<tr><td>GET</td><td><code>/api/users/profile</code></td><td>users.js</td></tr>
+<tr><td>GET</td><td><code>/api/users/company-profile</code></td><td>users.js</td></tr>
+<tr><td>GET</td><td><code>/api/users/companies</code></td><td>users.js</td></tr>
+<tr><td>GET</td><td><code>/api/users/:id/privacy-consent</code></td><td>users.js</td></tr>
+<tr><td>GET</td><td><code>/api/users/:id</code></td><td>users.js</td></tr>
+<tr><td>PUT</td><td><code>/api/users/profile</code></td><td>users.js</td></tr>
+<tr><td>GET</td><td><code>/api/users/graduate-profile/:userId</code></td><td>users.js</td></tr>
+<tr><td>PUT</td><td><code>/api/users/graduate-profile</code></td><td>users.js</td></tr>
+<tr><td>PUT</td><td><code>/api/users/company-profile</code></td><td>users.js</td></tr>
+<tr><td>GET</td><td><code>/api/users</code></td><td>users.js</td></tr>
+<tr><td>PATCH</td><td><code>/api/users/:id/company-approval</code></td><td>users.js</td></tr>
+<tr><td>POST</td><td><code>/api/users/:id/roles</code></td><td>users.js</td></tr>
+<tr><td>POST</td><td><code>/api/users/:id/transfer</code></td><td>users.js</td></tr>
+<tr><td>PUT</td><td><code>/api/users/:id</code></td><td>users.js</td></tr>
+<tr><td>POST</td><td><code>/api/users/:id/reset-password</code></td><td>users.js</td></tr>
+<tr><td>PATCH</td><td><code>/api/users/:id/restore</code></td><td>users.js</td></tr>
+<tr><td>DELETE</td><td><code>/api/users/:id</code></td><td>users.js</td></tr>
+<tr><td>GET</td><td><code>/api/roles</code></td><td>roles.js</td></tr>
+<tr><td>GET</td><td><code>/api/roles/:code/permissions</code></td><td>roles.js</td></tr>
+<tr><td>PUT</td><td><code>/api/roles/:code/permissions</code></td><td>roles.js</td></tr>
+<tr><td>GET</td><td><code>/api/jobs</code></td><td>jobs.js</td></tr>
+<tr><td>POST</td><td><code>/api/jobs/admin/sync-counts</code></td><td>jobs.js</td></tr>
+<tr><td>DELETE</td><td><code>/api/jobs/admin/clear-sample-jobs</code></td><td>jobs.js</td></tr>
+<tr><td>GET</td><td><code>/api/jobs/my/applications</code></td><td>jobs.js</td></tr>
+<tr><td>GET</td><td><code>/api/jobs/scraps/me</code></td><td>jobs.js</td></tr>
+<tr><td>PATCH</td><td><code>/api/jobs/applications/:id/status</code></td><td>jobs.js</td></tr>
+<tr><td>DELETE</td><td><code>/api/jobs/applications/:id</code></td><td>jobs.js</td></tr>
+<tr><td>GET</td><td><code>/api/jobs/applications/:id</code></td><td>jobs.js</td></tr>
+<tr><td>GET</td><td><code>/api/jobs/:id</code></td><td>jobs.js</td></tr>
+<tr><td>POST</td><td><code>/api/jobs</code></td><td>jobs.js</td></tr>
+<tr><td>PUT</td><td><code>/api/jobs/:id</code></td><td>jobs.js</td></tr>
+<tr><td>DELETE</td><td><code>/api/jobs/:id</code></td><td>jobs.js</td></tr>
+<tr><td>POST</td><td><code>/api/jobs/:id/scrap</code></td><td>jobs.js</td></tr>
+<tr><td>DELETE</td><td><code>/api/jobs/:id/scrap</code></td><td>jobs.js</td></tr>
+<tr><td>POST</td><td><code>/api/jobs/:id/apply</code></td><td>jobs.js</td></tr>
+<tr><td>GET</td><td><code>/api/jobs/:id/applicants</code></td><td>jobs.js</td></tr>
+<tr><td>GET</td><td><code>/api/networking/connections</code></td><td>networking.js</td></tr>
+<tr><td>GET</td><td><code>/api/networking/requests</code></td><td>networking.js</td></tr>
+<tr><td>POST</td><td><code>/api/networking/connect/:userId</code></td><td>networking.js</td></tr>
+<tr><td>PUT</td><td><code>/api/networking/requests/:id</code></td><td>networking.js</td></tr>
+<tr><td>DELETE</td><td><code>/api/networking/connect/:userId</code></td><td>networking.js</td></tr>
+<tr><td>GET</td><td><code>/api/networking/mentors</code></td><td>networking.js</td></tr>
+<tr><td>POST</td><td><code>/api/networking/mentorship/:mentorId</code></td><td>networking.js</td></tr>
+<tr><td>GET</td><td><code>/api/networking/my-mentorships</code></td><td>networking.js</td></tr>
+<tr><td>GET</td><td><code>/api/counseling/teachers</code></td><td>counseling.js</td></tr>
+<tr><td>GET</td><td><code>/api/counseling/available-slots</code></td><td>counseling.js</td></tr>
+<tr><td>GET</td><td><code>/api/counseling</code></td><td>counseling.js</td></tr>
+<tr><td>POST</td><td><code>/api/counseling</code></td><td>counseling.js</td></tr>
+<tr><td>PUT</td><td><code>/api/counseling/:id</code></td><td>counseling.js</td></tr>
+<tr><td>DELETE</td><td><code>/api/counseling/:id</code></td><td>counseling.js</td></tr>
+<tr><td>GET</td><td><code>/api/certificates</code></td><td>certificates.js</td></tr>
+<tr><td>POST</td><td><code>/api/certificates</code></td><td>certificates.js</td></tr>
+<tr><td>GET</td><td><code>/api/certificates/:id</code></td><td>certificates.js</td></tr>
+<tr><td>GET</td><td><code>/api/posts/categories</code></td><td>posts.js</td></tr>
+<tr><td>GET</td><td><code>/api/posts/scraps/me</code></td><td>posts.js</td></tr>
+<tr><td>GET</td><td><code>/api/posts/reports</code></td><td>posts.js</td></tr>
+<tr><td>GET</td><td><code>/api/posts</code></td><td>posts.js</td></tr>
+<tr><td>GET</td><td><code>/api/posts/:id</code></td><td>posts.js</td></tr>
+<tr><td>POST</td><td><code>/api/posts</code></td><td>posts.js</td></tr>
+<tr><td>PUT</td><td><code>/api/posts/:id</code></td><td>posts.js</td></tr>
+<tr><td>DELETE</td><td><code>/api/posts/:id</code></td><td>posts.js</td></tr>
+<tr><td>GET</td><td><code>/api/posts/:id/comments</code></td><td>posts.js</td></tr>
+<tr><td>POST</td><td><code>/api/posts/:id/comments</code></td><td>posts.js</td></tr>
+<tr><td>POST</td><td><code>/api/posts/:id/like</code></td><td>posts.js</td></tr>
+<tr><td>POST</td><td><code>/api/posts/:id/scrap</code></td><td>posts.js</td></tr>
+<tr><td>DELETE</td><td><code>/api/posts/:id/scrap</code></td><td>posts.js</td></tr>
+<tr><td>POST</td><td><code>/api/posts/:id/report</code></td><td>posts.js</td></tr>
+<tr><td>POST</td><td><code>/api/posts/:id/blind</code></td><td>posts.js</td></tr>
+<tr><td>DELETE</td><td><code>/api/posts/:id/blind</code></td><td>posts.js</td></tr>
+<tr><td>GET</td><td><code>/api/majors</code></td><td>majors.js</td></tr>
+<tr><td>POST</td><td><code>/api/majors</code></td><td>majors.js</td></tr>
+<tr><td>PUT</td><td><code>/api/majors/:id</code></td><td>majors.js</td></tr>
+<tr><td>DELETE</td><td><code>/api/majors/:id</code></td><td>majors.js</td></tr>
+<tr><td>GET</td><td><code>/api/stats</code></td><td>stats.js</td></tr>
+<tr><td>GET</td><td><code>/api/stats/employment</code></td><td>stats.js</td></tr>
+<tr><td>PUT</td><td><code>/api/stats</code></td><td>stats.js</td></tr>
+<tr><td>POST</td><td><code>/api/announcements/apply</code></td><td>announcements.js</td></tr>
+<tr><td>GET</td><td><code>/api/announcements/my-applications</code></td><td>announcements.js</td></tr>
+<tr><td>GET</td><td><code>/api/announcements/applications/all</code></td><td>announcements.js</td></tr>
+<tr><td>PUT</td><td><code>/api/announcements/applications/:id/status</code></td><td>announcements.js</td></tr>
+<tr><td>GET</td><td><code>/api/announcements/:type</code></td><td>announcements.js</td></tr>
+<tr><td>GET</td><td><code>/api/announcements/detail/:id</code></td><td>announcements.js</td></tr>
+<tr><td>POST</td><td><code>/api/announcements</code></td><td>announcements.js</td></tr>
+<tr><td>PUT</td><td><code>/api/announcements/:id</code></td><td>announcements.js</td></tr>
+<tr><td>DELETE</td><td><code>/api/announcements/:id</code></td><td>announcements.js</td></tr>
+<tr><td>GET</td><td><code>/api/counseling-journals</code></td><td>counseling-journals.js</td></tr>
+<tr><td>GET</td><td><code>/api/counseling-journals/stats</code></td><td>counseling-journals.js</td></tr>
+<tr><td>GET</td><td><code>/api/counseling-journals/timeline/:studentId</code></td><td>counseling-journals.js</td></tr>
+<tr><td>POST</td><td><code>/api/counseling-journals/:id/pdf</code></td><td>counseling-journals.js</td></tr>
+<tr><td>POST</td><td><code>/api/counseling-journals/:id/docx</code></td><td>counseling-journals.js</td></tr>
+<tr><td>GET</td><td><code>/api/counseling-journals/:id/card-prefill</code></td><td>counseling-journals.js</td></tr>
+<tr><td>GET</td><td><code>/api/counseling-journals/:id</code></td><td>counseling-journals.js</td></tr>
+<tr><td>POST</td><td><code>/api/counseling-journals</code></td><td>counseling-journals.js</td></tr>
+<tr><td>PUT</td><td><code>/api/counseling-journals/:id</code></td><td>counseling-journals.js</td></tr>
+<tr><td>PUT</td><td><code>/api/counseling-journals/:id/photos</code></td><td>counseling-journals.js</td></tr>
+<tr><td>DELETE</td><td><code>/api/counseling-journals/:id</code></td><td>counseling-journals.js</td></tr>
+<tr><td>GET</td><td><code>/api/counseling-ledger</code></td><td>counseling-ledger.js</td></tr>
+<tr><td>POST</td><td><code>/api/counseling-ledger/generate</code></td><td>counseling-ledger.js</td></tr>
+<tr><td>GET</td><td><code>/api/counseling-ledger/pdf</code></td><td>counseling-ledger.js</td></tr>
+<tr><td>POST</td><td><code>/api/counseling-ledger/pdf</code></td><td>counseling-ledger.js</td></tr>
+<tr><td>POST</td><td><code>/api/counseling-ledger</code></td><td>counseling-ledger.js</td></tr>
+<tr><td>PUT</td><td><code>/api/counseling-ledger/:id</code></td><td>counseling-ledger.js</td></tr>
+<tr><td>DELETE</td><td><code>/api/counseling-ledger/:id</code></td><td>counseling-ledger.js</td></tr>
+<tr><td>GET</td><td><code>/api/counseling-forms/templates</code></td><td>counseling-forms.js</td></tr>
+<tr><td>POST</td><td><code>/api/counseling-forms/sections</code></td><td>counseling-forms.js</td></tr>
+<tr><td>PATCH</td><td><code>/api/counseling-forms/sections/:id</code></td><td>counseling-forms.js</td></tr>
+<tr><td>DELETE</td><td><code>/api/counseling-forms/sections/:id</code></td><td>counseling-forms.js</td></tr>
+<tr><td>POST</td><td><code>/api/counseling-forms/items</code></td><td>counseling-forms.js</td></tr>
+<tr><td>PATCH</td><td><code>/api/counseling-forms/items/:id</code></td><td>counseling-forms.js</td></tr>
+<tr><td>DELETE</td><td><code>/api/counseling-forms/items/:id</code></td><td>counseling-forms.js</td></tr>
+<tr><td>GET</td><td><code>/api/visit-cards</code></td><td>visit-cards.js</td></tr>
+<tr><td>POST</td><td><code>/api/visit-cards</code></td><td>visit-cards.js</td></tr>
+<tr><td>GET</td><td><code>/api/visit-cards/:id</code></td><td>visit-cards.js</td></tr>
+<tr><td>PUT</td><td><code>/api/visit-cards/:id</code></td><td>visit-cards.js</td></tr>
+<tr><td>DELETE</td><td><code>/api/visit-cards/:id</code></td><td>visit-cards.js</td></tr>
+<tr><td>POST</td><td><code>/api/visit-cards/:id/submit</code></td><td>visit-cards.js</td></tr>
+<tr><td>PATCH</td><td><code>/api/visit-cards/:id/review</code></td><td>visit-cards.js</td></tr>
+<tr><td>POST</td><td><code>/api/visit-cards/:id/pdf</code></td><td>visit-cards.js</td></tr>
+<tr><td>GET</td><td><code>/api/education-programs</code></td><td>education-programs.js</td></tr>
+<tr><td>GET</td><td><code>/api/education-programs/my-applications</code></td><td>education-programs.js</td></tr>
+<tr><td>GET</td><td><code>/api/education-programs/:id/applications</code></td><td>education-programs.js</td></tr>
+<tr><td>POST</td><td><code>/api/education-programs/:id/apply</code></td><td>education-programs.js</td></tr>
+<tr><td>PATCH</td><td><code>/api/education-programs/applications/:appId</code></td><td>education-programs.js</td></tr>
+<tr><td>GET</td><td><code>/api/education-programs/:id</code></td><td>education-programs.js</td></tr>
+<tr><td>POST</td><td><code>/api/education-programs</code></td><td>education-programs.js</td></tr>
+<tr><td>PUT</td><td><code>/api/education-programs/:id</code></td><td>education-programs.js</td></tr>
+<tr><td>DELETE</td><td><code>/api/education-programs/:id</code></td><td>education-programs.js</td></tr>
+<tr><td>POST</td><td><code>/api/messages</code></td><td>messages.js</td></tr>
+<tr><td>GET</td><td><code>/api/messages/inbox</code></td><td>messages.js</td></tr>
+<tr><td>GET</td><td><code>/api/messages/sent</code></td><td>messages.js</td></tr>
+<tr><td>PUT</td><td><code>/api/messages/:id/read</code></td><td>messages.js</td></tr>
+<tr><td>DELETE</td><td><code>/api/messages/:id</code></td><td>messages.js</td></tr>
+<tr><td>GET</td><td><code>/api/schools</code></td><td>schools.js</td></tr>
+<tr><td>POST</td><td><code>/api/schools</code></td><td>schools.js</td></tr>
+<tr><td>GET</td><td><code>/api/schools/:id/departments</code></td><td>schools.js</td></tr>
+<tr><td>POST</td><td><code>/api/schools/:id/departments</code></td><td>schools.js</td></tr>
+<tr><td>GET</td><td><code>/api/schools/:id/logo</code></td><td>schools.js</td></tr>
+<tr><td>POST</td><td><code>/api/schools/:id/logo</code></td><td>schools.js</td></tr>
+<tr><td>GET</td><td><code>/api/schools/:id</code></td><td>schools.js</td></tr>
+<tr><td>PATCH</td><td><code>/api/schools/:id</code></td><td>schools.js</td></tr>
+<tr><td>GET</td><td><code>/api/me/permissions</code></td><td>me.js</td></tr>
+<tr><td>GET</td><td><code>/api/audit-logs</code></td><td>audit-logs.js</td></tr>
+<tr><td>GET</td><td><code>/api/resumes</code></td><td>resumes.js</td></tr>
+<tr><td>POST</td><td><code>/api/resumes</code></td><td>resumes.js</td></tr>
+<tr><td>GET</td><td><code>/api/resumes/:id/versions</code></td><td>resumes.js</td></tr>
+<tr><td>POST</td><td><code>/api/resumes/:id/versions/:versionId/restore</code></td><td>resumes.js</td></tr>
+<tr><td>GET</td><td><code>/api/resumes/:id/preview</code></td><td>resumes.js</td></tr>
+<tr><td>POST</td><td><code>/api/resumes/:id/primary</code></td><td>resumes.js</td></tr>
+<tr><td>POST</td><td><code>/api/resumes/:id/pdf</code></td><td>resumes.js</td></tr>
+<tr><td>GET</td><td><code>/api/resumes/:id</code></td><td>resumes.js</td></tr>
+<tr><td>PUT</td><td><code>/api/resumes/:id</code></td><td>resumes.js</td></tr>
+<tr><td>DELETE</td><td><code>/api/resumes/:id</code></td><td>resumes.js</td></tr>
+<tr><td>POST</td><td><code>/api/files</code></td><td>files.js</td></tr>
+<tr><td>GET</td><td><code>/api/files/:id</code></td><td>files.js</td></tr>
+<tr><td>GET</td><td><code>/api/notifications</code></td><td>notifications.js</td></tr>
+<tr><td>PATCH</td><td><code>/api/notifications/:id/read</code></td><td>notifications.js</td></tr>
+<tr><td>POST</td><td><code>/api/notifications/read-all</code></td><td>notifications.js</td></tr>
+<tr><td>GET</td><td><code>/api/notifications/providers</code></td><td>notifications.js</td></tr>
+<tr><td>GET</td><td><code>/api/recommendations/me</code></td><td>recommendations.js</td></tr>
+<tr><td>GET</td><td><code>/api/recommendations/associated</code></td><td>recommendations.js</td></tr>
+<tr><td>POST</td><td><code>/api/recommendations/recompute</code></td><td>recommendations.js</td></tr>
+<tr><td>POST</td><td><code>/api/recommendations/feedback</code></td><td>recommendations.js</td></tr>
+<tr><td>GET</td><td><code>/api/field-trips</code></td><td>field-trips.js</td></tr>
+<tr><td>POST</td><td><code>/api/field-trips</code></td><td>field-trips.js</td></tr>
+<tr><td>GET</td><td><code>/api/field-trips/:id</code></td><td>field-trips.js</td></tr>
+<tr><td>PUT</td><td><code>/api/field-trips/:id</code></td><td>field-trips.js</td></tr>
+<tr><td>POST</td><td><code>/api/field-trips/:id/apply</code></td><td>field-trips.js</td></tr>
+<tr><td>PATCH</td><td><code>/api/field-trips/applications/:id</code></td><td>field-trips.js</td></tr>
+<tr><td>GET</td><td><code>/api/field-trips/:id/roster</code></td><td>field-trips.js</td></tr>
+<tr><td>PATCH</td><td><code>/api/field-trips/:id/attendance</code></td><td>field-trips.js</td></tr>
+<tr><td>GET</td><td><code>/api/field-trips/:id/report</code></td><td>field-trips.js</td></tr>
+<tr><td>PUT</td><td><code>/api/field-trips/:id/report</code></td><td>field-trips.js</td></tr>
+<tr><td>GET</td><td><code>/api/worknet/status</code></td><td>worknet.js</td></tr>
+<tr><td>POST</td><td><code>/api/worknet/sync</code></td><td>worknet.js</td></tr>
+<tr><td>GET</td><td><code>/api/worknet/logs</code></td><td>worknet.js</td></tr>
+  </table>
+  <h2>4. 주요 업무</h2>
+  <table>
+    <tr><th>업무</th><th>대표 경로</th></tr>
+    <tr><td>로그인·가입</td><td>/api/auth/login, /api/auth/register, /api/auth/me</td></tr>
+    <tr><td>학교 목록</td><td>/api/schools</td></tr>
+    <tr><td>이력서·PDF</td><td>/api/resumes, /api/resumes/:id/pdf</td></tr>
+    <tr><td>채용·지원</td><td>/api/jobs, /api/jobs/:id/apply</td></tr>
+    <tr><td>상담</td><td>/api/counseling, /api/counseling-journals</td></tr>
+    <tr><td>상담대장</td><td>/api/counseling-ledger</td></tr>
+    <tr><td>방문조사카드</td><td>/api/visit-cards</td></tr>
+    <tr><td>추천</td><td>/api/recommendations/me</td></tr>
+    <tr><td>견학</td><td>/api/field-trips</td></tr>
+    <tr><td>알림</td><td>/api/notifications</td></tr>
+  </table>
+</body>
+</html>

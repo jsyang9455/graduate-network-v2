@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <title>기존 서버 대비 변경·추가 화면</title>
+  <link rel="stylesheet" href="manual.css">
+</head>
+<body>
+  <section class="cover">
+    <img class="logo" src="logo-jjobb.png" alt="JJOBB">
+    <h1>기존 서버 대비<br>변경·추가 화면</h1>
+    <p class="sub">디자인, 취업상담카드, 상담대장 등 달라진 화면</p>
+    <p class="meta">작성일: 2026년 12월 29일<br>
+    화면 그림은 2026년 12월 29일에 캡처했습니다.</p>
+  </section>
+
+  <h2>1. 비교 기준</h2>
+  <p>기존 공개 화면과 현재 공개 화면을 나란히 두었습니다. 취업상담카드와 상담대장은 기존 화면에서 열리지 않아, 현재 화면과 출력 양식을 추가 화면으로 넣었습니다.</p>
+  <table>
+    <tr><th>구분</th><th>기존 화면</th><th>현재 사이트</th></tr>
+    <tr><td>화면 제목</td><td>전북지역 졸업생 네트워크</td><td>같은 서비스 이름. 머리글은 JJOBB</td></tr>
+    <tr><td>디자인</td><td>보라색 바탕, 상자 안 로고</td><td>초록색 JJOBB 로고, 밝은 바탕</td></tr>
+    <tr><td>상담 양식 페이지</td><td>counseling-card.html, counseling-ledger.html 없음</td><td>두 화면 모두 있음</td></tr>
+  </table>
+  <div class="note">로그인 뒤 화면 예시는 개발 확인용 자료입니다. 실제 회원 명단이 아닙니다. 이력서 화면처럼 이메일·전화번호가 보이는 그림은 넣지 않았습니다.</div>
+
+  <h2>2. 메인 화면</h2>
+  <div class="pair">
+    <figure><img src="../10-변경화면/old/01-home.png" alt="기존 메인"><figcaption class="caption">기존. 보라색 메인</figcaption></figure>
+    <figure><img src="../10-변경화면/new/01-home.png" alt="현재 메인"><figcaption class="caption">현재. 초록색 JJOBB 메인</figcaption></figure>
+  </div>
+  <table>
+    <tr><th>항목</th><th>기존</th><th>현재</th></tr>
+    <tr><td>메뉴</td><td>홈, 채용 정보, JOB밴드, 진로 상담</td><td>홈, 채용 정보, JJOBB 밴드, 진로 상담, 도움말</td></tr>
+    <tr><td>현황</td><td>「관리자가 직접 관리하는 현황 데이터」</td><td>등록 학생, 취업률, 활동 회원. 실제 집계</td></tr>
+    <tr><td>버튼</td><td>졸업생 등록하기, 회사 정보 등록</td><td>졸업생 등록하기, 회사 정보 등록</td></tr>
+    <tr><td>주소</td><td>산정동 일대 표기</td><td>전주시 덕진구 여산로 101</td></tr>
+  </table>
+
+  <h2>3. 로그인 화면</h2>
+  <div class="pair">
+    <figure><img src="../10-변경화면/old/02-login.png" alt="기존 로그인"><figcaption class="caption">기존 로그인</figcaption></figure>
+    <figure><img src="../10-변경화면/new/02-login.png" alt="현재 로그인"><figcaption class="caption">현재 로그인</figcaption></figure>
+  </div>
+  <table>
+    <tr><th>항목</th><th>기존</th><th>현재</th></tr>
+    <tr><td>색</td><td>보라색 배경, 파란 로그인 버튼</td><td>밝은 배경, 초록 로그인 버튼</td></tr>
+    <tr><td>기업 안내</td><td>사업자등록번호 안내 없음</td><td>기업 회원은 사업자등록번호 10자리를 비밀번호로 입력하라는 안내</td></tr>
+    <tr><td>오른쪽 안내</td><td>학생·기업·교사 설명 카드</td><td>같은 세 역할 안내. 밴드 이름은 JJOBB 밴드</td></tr>
+    <tr><td>비밀번호 찾기</td><td>있음</td><td>있음. 임시 비밀번호는 학교 관리자에게 요청</td></tr>
+  </table>
+
+  <h2>4. 회원가입 화면</h2>
+  <div class="pair">
+    <figure><img src="../10-변경화면/old/03-register.png" alt="기존 가입"><figcaption class="caption">기존 가입. 학생·졸업생·선생님</figcaption></figure>
+    <figure><img src="../10-변경화면/new/03-register.png" alt="현재 가입"><figcaption class="caption">현재 가입. 졸업생·선생님·기업</figcaption></figure>
+  </div>
+  <table>
+    <tr><th>항목</th><th>기존</th><th>현재</th></tr>
+    <tr><td>회원 유형</td><td>학생, 졸업생, 선생님</td><td>졸업생, 선생님, 기업. 3학년 졸업예정자도 졸업생</td></tr>
+    <tr><td>학교</td><td>학교명을 직접 입력</td><td>소속 학교를 목록에서 선택</td></tr>
+    <tr><td>동의</td><td>이용약관 체크</td><td>고졸자 후속관리 동의서 확인 후 체크. 올케어 동의는 선택</td></tr>
+    <tr><td>기업 가입</td><td>이 화면의 유형에 없음</td><td>기업명, 사업자등록번호, 산업, 직원 수, 담당자 연락처. 비밀번호 칸 없음</td></tr>
+  </table>
+  <figure>
+    <img class="shot" src="../10-변경화면/new/10-register-company.png" alt="기업 가입">
+    <figcaption class="caption">현재 기업 회원가입. 사업자등록번호 10자리가 처음 로그인 비밀번호가 됩니다.</figcaption>
+  </figure>
+
+  <h2>5. 도움말 화면</h2>
+  <div class="pair">
+    <figure><img src="../10-변경화면/old/04-help.png" alt="기존 도움말"><figcaption class="caption">기존 도움말</figcaption></figure>
+    <figure><img src="../10-변경화면/new/04-help.png" alt="현재 도움말"><figcaption class="caption">현재 도움말. 운영 화면</figcaption></figure>
+  </div>
+  <table>
+    <tr><th>항목</th><th>기존</th><th>현재</th></tr>
+    <tr><td>탭</td><td>학생, 교사, 관리자</td><td>학생·졸업생, 교사, 기업, 관리자</td></tr>
+    <tr><td>머리글</td><td>도움말이 첫 화면 메뉴에 없음</td><td>도움말이 머리글에 있음</td></tr>
+    <tr><td>안내 내용</td><td>비밀번호 6자, 박람회 참가 신청 버튼, 교사 공고 등록 안내가 있음</td><td>비밀번호 8자, 박람회·견학은 문의처로 신청, 교사는 공고를 등록하지 않음</td></tr>
+    <tr><td>PDF</td><td>선생님 설명서 다운로드 없음</td><td>도움말에서 학교 선생님 사용설명서 PDF를 받을 수 있게 준비. 운영 반영은 배포 후</td></tr>
+  </table>
+  <figure>
+    <img class="shot" src="../10-변경화면/new/08-help-local.png" alt="도움말 PDF 다운로드">
+    <figcaption class="caption">준비된 도움말 화면. 사용설명서 PDF 다운로드 버튼이 있습니다. 운영 사이트에는 배포 후 나타납니다.</figcaption>
+  </figure>
+
+  <h2>6. 로그인 뒤 화면 디자인</h2>
+  <p>현재 화면은 왼쪽 메뉴와 초록색 강조를 씁니다. 졸업생에게는 내 상담 내역과 경력 관리가 보이고, 상담교사에게는 상담일지와 상담대장이 보입니다.</p>
+  <div class="pair">
+    <figure><img src="../10-변경화면/new/09-graduate-dashboard.png" alt="졸업생 대시보드"><figcaption class="caption">졸업생 대시보드</figcaption></figure>
+    <figure><img src="../10-변경화면/new/05-teacher-dashboard.png" alt="교사 대시보드"><figcaption class="caption">상담교사 대시보드. 상담일지·상담대장 메뉴</figcaption></figure>
+  </div>
+  <figure>
+    <img class="shot" src="../10-변경화면/new/07-counseling.png" alt="진로 상담">
+    <figcaption class="caption">진로 상담. 상담교사는 승인·거절로 처리합니다.</figcaption>
+  </figure>
+
+  <h2>7. 추가 화면: 상담일지</h2>
+  <p>기존 서버에도 상담일지 주소는 있었으나, 현재 화면은 취업상담카드와 상담대장으로 바로 이어집니다. 유형, 온라인/오프라인, 학생 타임라인, PDF·DOCX 저장이 있습니다.</p>
+  <figure>
+    <img class="shot" src="../10-변경화면/new/06-counseling-journal.png" alt="상담일지">
+    <figcaption class="caption">상담일지 목록. 취업상담카드, PDF, DOCX 버튼</figcaption>
+  </figure>
+
+  <h2>8. 추가 화면: 졸업생 취업상담카드</h2>
+  <p>기존 서버에서 <code>counseling-card.html</code> 은 열리지 않았습니다. 현재는 상담일지에서 취업상담카드를 열어 작성하고, 저장한 뒤 PDF 또는 DOCX로 받습니다. 사진은 최대 4장입니다.</p>
+  <figure>
+    <img class="shot" src="../10-변경화면/forms/01-employment-card.png" alt="취업상담카드 위쪽">
+    <figcaption class="caption">취업상담카드 작성 화면. 상담 기본 정보와 졸업생 기본 정보</figcaption>
+  </figure>
+  <figure>
+    <img class="shot" src="../10-변경화면/forms/02-employment-card-lower.png" alt="취업상담카드 아래쪽">
+    <figcaption class="caption">희망 취업 조건, 현재 상태, 상담 내용, 상담자 진단</figcaption>
+  </figure>
+  <figure>
+    <img class="shot" src="../10-변경화면/forms/03-employment-card-pdf.png" alt="취업상담카드 PDF">
+    <figcaption class="caption">취업상담카드 PDF 출력 예시. 학교 양식에 맞춰 인쇄합니다.</figcaption>
+  </figure>
+
+  <h2>9. 추가 화면: 상담대장</h2>
+  <p>기존 서버에서 <code>counseling-ledger.html</code> 은 열리지 않았습니다. 현재는 연도와 기간으로 조회하고, 상담기록에서 만들거나 행을 추가한 뒤 PDF로 받습니다. 인쇄하면 한 쪽에 10행입니다.</p>
+  <figure>
+    <img class="shot" src="../10-변경화면/forms/06-ledger-screen.png" alt="상담대장 화면">
+    <figcaption class="caption">상담대장 화면. 상담기록에서 생성, 행 추가, PDF 다운로드</figcaption>
+  </figure>
+  <figure>
+    <img class="shot" src="../10-변경화면/forms/04-ledger-pdf.png" alt="상담대장 PDF">
+    <figcaption class="caption">상담대장 PDF. 한 쪽 10행</figcaption>
+  </figure>
+
+  <h2>10. 추가 화면: 기업체 방문조사카드</h2>
+  <p>기업은 공고 등록 화면에서 방문조사카드를 작성해 제출하고, 관리자가 승인한 뒤 PDF로 출력합니다. 관리자 메뉴에 기업방문카드가 있습니다.</p>
+  <figure>
+    <img class="shot" src="../10-변경화면/forms/05-visit-card-pdf.png" alt="방문조사카드 PDF">
+    <figcaption class="caption">기업 방문 조사 카드 PDF 출력 예시</figcaption>
+  </figure>
+
+  <h2>11. 그 밖에 달라진 점</h2>
+  <table>
+    <tr><th>항목</th><th>기존</th><th>현재</th></tr>
+    <tr><td>학교 구분</td><td>학교명을 글자로 입력</td><td>학교 목록과 학교별 자료 구분</td></tr>
+    <tr><td>이력서</td><td>경력 관리 화면</td><td>여러 이력서, 대표 지정, 버전 이력, PDF</td></tr>
+    <tr><td>기업</td><td>가입 화면 유형에 기업이 없음</td><td>기업 가입, 관리자 승인, 공고 등록, 방문조사카드</td></tr>
+    <tr><td>상담교사</td><td>교사 메뉴로 상담</td><td>학교 관리자가 상담교사로 지정한 뒤 다시 로그인해야 상담 메뉴가 보임</td></tr>
+    <tr><td>자동 로그아웃</td><td>도움말에 별도 안내 없음</td><td>30분 동안 사용하지 않으면 로그아웃</td></tr>
+    <tr><td>첨부</td><td>—</td><td>파일 하나 8MB</td></tr>
+  </table>
+  <div class="warn">기존 도움말에 있던 박람회·견학 「참가 신청」 버튼은 현재 목록 화면에 없습니다. 참가는 상세보기의 문의처로 안내합니다.</div>
+</body>
+</html>

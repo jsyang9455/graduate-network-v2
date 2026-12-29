@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>코드 관리 - 관리자</title>
+    <link rel="icon" type="image/png" href="images/logo-symbol.png?v=20261228">
+    <link rel="stylesheet" href="css/style.css?v=20261228">
+    <link rel="stylesheet" href="css/dashboard.css?v=20261228">
+    <link rel="stylesheet" href="css/theme.css?v=20261228">
+</head>
+<body>
+    <div class="dashboard-container">
+        <aside class="sidebar">
+            <div class="sidebar-menu">
+                <a href="dashboard.html" class="menu-item">
+                    <span class="icon" data-icon="home" aria-hidden="true"></span>
+                    <span>대시보드</span>
+                </a>
+                <div style="border-top: 1px solid #e5e7eb; margin: 1rem 0; padding-top: 1rem;">
+                    <p style="padding: 0 1rem; color: #6b7280; font-size: 0.875rem; font-weight: 600;">관리자 메뉴</p>
+                </div>
+                <a href="admin-users.html" class="menu-item" data-menu="users" data-menu-min="write">
+                    <span class="icon" data-icon="users" aria-hidden="true"></span>
+                    <span>회원 관리</span>
+                </a>
+                <a href="admin-permissions.html" class="menu-item" data-menu="schools" data-menu-min="manage">
+                    <span class="icon" data-icon="lock" aria-hidden="true"></span>
+                    <span>권한 매트릭스</span>
+                </a>
+                <a href="admin-jobs.html" class="menu-item" data-menu="jobs" data-menu-min="manage">
+                    <span class="icon" data-icon="jobs" aria-hidden="true"></span>
+                    <span>채용공고 관리</span>
+                </a>
+                <a href="admin-board.html" class="menu-item" data-menu="community" data-menu-min="manage">
+                    <span class="icon" data-icon="board" aria-hidden="true"></span>
+                    <span>게시판 관리</span>
+                </a>
+                <a href="admin-codes.html" class="menu-item active" data-menu="schools" data-menu-min="write">
+                    <span class="icon" data-icon="settings" aria-hidden="true"></span>
+                    <span>코드 관리</span>
+                </a>
+                <a href="admin-announcements.html" class="menu-item" data-menu="field_trips" data-menu-min="write">
+                    <span class="icon" data-icon="announce" aria-hidden="true"></span>
+                    <span>공지사항 관리</span>
+                </a>
+            </div>
+            <div class="sidebar-footer">
+                <button onclick="auth.logout()" class="btn-logout">로그아웃</button>
+            </div>
+        </aside>
+
+        <main class="main-content">
+            <header class="content-header">
+                <h1>코드 관리</h1>
+                <div class="user-info">
+                    <span id="userName"></span>
+                </div>
+            </header>
+
+            <div class="admin-content">
+                <!-- 학교 관리 -->
+                <div id="schoolSection">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+                        <h2>학교 관리</h2>
+                        <button onclick="showSchoolModal()" class="btn btn-primary">학교 등록</button>
+                    </div>
+
+                    <div class="board-table" style="background: white; border-radius: 12px; overflow: hidden; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+                        <table style="width: 100%; border-collapse: collapse;">
+                            <thead style="background: #f9fafb;">
+                                <tr>
+                                    <th style="padding: 1rem; text-align: left; border-bottom: 2px solid #e5e7eb;">ID</th>
+                                    <th style="padding: 1rem; text-align: left; border-bottom: 2px solid #e5e7eb;">로고</th>
+                                    <th style="padding: 1rem; text-align: left; border-bottom: 2px solid #e5e7eb;">학교명</th>
+                                    <th style="padding: 1rem; text-align: left; border-bottom: 2px solid #e5e7eb;">주 담당자</th>
+                                    <th style="padding: 1rem; text-align: left; border-bottom: 2px solid #e5e7eb;">등록일</th>
+                                    <th style="padding: 1rem; text-align: center; border-bottom: 2px solid #e5e7eb;">관리</th>
+                                </tr>
+                            </thead>
+                            <tbody id="schoolTableBody">
+                                <!-- Schools will be loaded here -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- 전공 관리 -->
+                <div id="majorSection" style="margin-top: 3rem;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+                        <h2>전공 관리</h2>
+                        <button onclick="showMajorModal()" class="btn btn-primary">학과 등록</button>
+                    </div>
+
+                    <div class="board-table" style="background: white; border-radius: 12px; overflow: hidden; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+                        <table style="width: 100%; border-collapse: collapse;">
+                            <thead style="background: #f9fafb;">
+                                <tr>
+                                    <th style="padding: 1rem; text-align: left; border-bottom: 2px solid #e5e7eb;">ID</th>
+                                    <th style="padding: 1rem; text-align: left; border-bottom: 2px solid #e5e7eb;">학과명</th>
+                                    <th style="padding: 1rem; text-align: left; border-bottom: 2px solid #e5e7eb;">등록일</th>
+                                    <th style="padding: 1rem; text-align: center; border-bottom: 2px solid #e5e7eb;">관리</th>
+                                </tr>
+                            </thead>
+                            <tbody id="majorTableBody">
+                                <!-- Majors will be loaded here -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- 주요 현황 관리 -->
+                <div id="statsSection" style="margin-top: 3rem;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+                        <h2>주요 현황 관리</h2>
+                        <button onclick="saveStats()" class="btn btn-primary">저장</button>
+                    </div>
+                    <div style="background: white; border-radius: 12px; padding: 2rem; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+                        <p style="color: #6b7280; margin-bottom: 1.5rem; font-size: 0.9rem;">메인페이지에 표시될 주요 현황 수치와 항목명을 직접 입력하세요.</p>
+                        <div id="statsForm">
+                            <!-- JS로 동적 생성 -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- 학교 등록/수정 모달 -->
+    <div id="schoolModal" class="modal" style="display: none;">
+        <div class="modal-content" style="max-width: 560px;">
+            <div class="modal-header">
+                <h2 id="schoolModalTitle">학교 등록</h2>
+                <span class="close" onclick="closeSchoolModal()">&times;</span>
+            </div>
+            <div class="modal-body">
+                <form id="schoolForm">
+                    <input type="hidden" id="schoolId">
+                    <div class="form-group">
+                        <label for="schoolName">학교명 *</label>
+                        <input type="text" id="schoolName" required placeholder="예: 전주공업고등학교">
+                    </div>
+                    <div class="form-group">
+                        <label for="schoolRegion">지역</label>
+                        <input type="text" id="schoolRegion" placeholder="예: 전북">
+                    </div>
+                    <div class="form-group">
+                        <label for="schoolLogoFile">학교 로고</label>
+                        <input type="file" id="schoolLogoFile" accept="image/*">
+                        <p style="font-size:0.85rem;color:#6b7280;margin-top:0.35rem;">PNG/JPG 권장. 등록 후 헤더·대시보드에 표시됩니다.</p>
+                        <div id="schoolLogoPreviewWrap" style="margin-top:0.5rem;display:none;">
+                            <img id="schoolLogoPreview" alt="현재 로고" style="max-height:48px;max-width:160px;object-fit:contain;">
+                        </div>
+                    </div>
+                    <fieldset id="primaryAdminFields" style="border:1px solid #e5e7eb;border-radius:8px;padding:1rem;margin:1rem 0;">
+                        <legend style="padding:0 0.5rem;font-weight:600;">주 담당자 (학교 관리자, 선택)</legend>
+                        <p id="primaryAdminHint" style="font-size:0.85rem;color:#6b7280;margin-bottom:0.75rem;">선택 사항입니다. 입력하면 학교 관리자 계정을 함께 만듭니다.</p>
+                        <div class="form-group">
+                            <label for="primaryAdminName">이름</label>
+                            <input type="text" id="primaryAdminName" placeholder="예: 김담당">
+                        </div>
+                        <div class="form-group">
+                            <label for="primaryAdminEmail">이메일</label>
+                            <input type="email" id="primaryAdminEmail" placeholder="admin@school.example">
+                        </div>
+                        <div class="form-group">
+                            <label for="primaryAdminPassword">비밀번호 (최소 8자)</label>
+                            <input type="password" id="primaryAdminPassword" minlength="8" autocomplete="new-password">
+                        </div>
+                    </fieldset>
+                    <div class="form-actions">
+                        <button type="submit" class="btn btn-primary">저장</button>
+                        <button type="button" onclick="closeSchoolModal()" class="btn btn-secondary">취소</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- 학과 등록/수정 모달 -->
+    <div id="majorModal" class="modal" style="display: none;">
+        <div class="modal-content" style="max-width: 500px;">
+            <div class="modal-header">
+                <h2 id="majorModalTitle">학과 등록</h2>
+                <span class="close" onclick="closeMajorModal()">&times;</span>
+            </div>
+            <div class="modal-body">
+                <form id="majorForm">
+                    <input type="hidden" id="majorId">
+                    <div class="form-group">
+                        <label>학과명 *</label>
+                        <input type="text" id="majorName" required placeholder="예: 컴퓨터과">
+                    </div>
+                    <div class="form-actions">
+                        <button type="submit" class="btn btn-primary">저장</button>
+                        <button type="button" onclick="closeMajorModal()" class="btn btn-secondary">취소</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/api.js?v=20261222"></script>
+    <script src="js/auth.js?v=20261228"></script>
+    <script src="js/school-brand.js?v=20261228"></script>
+    <script src="js/nav.js?v=20261228"></script>
+    <script>
+        let allSchools = [];
+        let allMajors = [];
+
+        document.addEventListener('DOMContentLoaded', function() {
+            if (!auth.isLoggedIn()) {
+                window.location.href = 'login.html';
+                return;
+            }
+
+            const user = auth.getCurrentUser();
+            if (!auth.isStaffAdmin(user)) {
+                alert('관리자만 접근할 수 있습니다.');
+                window.location.href = 'dashboard.html';
+                return;
+            }
+
+            document.getElementById('userName').textContent = user.name;
+
+            loadSchools();
+            loadMajors();
+            loadStats();
+
+            document.getElementById('schoolForm').addEventListener('submit', function(e) {
+                e.preventDefault();
+                saveSchool();
+            });
+            
+            document.getElementById('majorForm').addEventListener('submit', function(e) {
+                e.preventDefault();
+                saveMajor();
+            });
+        });
+
+        async function loadSchools() {
+            try {
+                const response = await api.schools.list(true);
+                allSchools = response.schools || [];
+                displaySchools();
+            } catch (error) {
+                console.error('학교 로드 실패:', error);
+                alert('학교 목록을 불러올 수 없습니다.');
+            }
+        }
+
+        function displaySchools() {
+            const tbody = document.getElementById('schoolTableBody');
+            
+            if (allSchools.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" style="text-align: center; padding: 2rem;">등록된 학교가 없습니다.</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = allSchools.map(school => {
+                const logoSrc = school.logo_url
+                    ? (school.logo_url.startsWith('http')
+                        ? school.logo_url
+                        : `${(api.baseURL || '').replace(/\/api\/?$/, '')}${school.logo_url}`)
+                    : null;
+                const logo = logoSrc
+                    ? `<img src="${escapeHtml(logoSrc)}" alt="" style="height:32px;max-width:72px;object-fit:contain;">`
+                    : '<span style="color:#9ca3af;">—</span>';
+                const adminLabel = school.primary_admin_user_id
+                    ? `#${school.primary_admin_user_id}`
+                    : '<span style="color:#9ca3af;">미지정</span>';
+                return `
+                <tr style="border-bottom: 1px solid #e5e7eb;">
+                    <td style="padding: 1rem;">${school.id}</td>
+                    <td style="padding: 1rem;">${logo}</td>
+                    <td style="padding: 1rem;">${String(school.name ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))}${school.status === 'inactive' ? ' <span style="color:#9ca3af;">(비활성)</span>' : ''}</td>
+                    <td style="padding: 1rem;">${adminLabel}</td>
+                    <td style="padding: 1rem;">${new Date(school.created_at || school.createdAt).toLocaleDateString('ko-KR')}</td>
+                    <td style="padding: 1rem; text-align: center;">
+                        <button onclick="editSchool(${school.id})" class="btn btn-sm btn-primary" style="margin-right: 0.5rem;">수정</button>
+                        ${school.status !== 'inactive' ? `<button onclick="deactivateSchool(${school.id})" class="btn btn-sm btn-danger">비활성화</button>` : ''}
+                    </td>
+                </tr>`;
+            }).join('');
+        }
+
+        function showSchoolModal() {
+            document.getElementById('schoolModalTitle').textContent = '학교 등록';
+            document.getElementById('schoolForm').reset();
+            document.getElementById('schoolId').value = '';
+            document.getElementById('primaryAdminFields').style.display = '';
+            document.getElementById('primaryAdminHint').textContent = '선택 사항입니다. 입력하면 학교 관리자 계정을 함께 만듭니다.';
+            document.getElementById('primaryAdminName').required = false;
+            document.getElementById('primaryAdminEmail').required = false;
+            document.getElementById('primaryAdminPassword').required = false;
+            document.getElementById('schoolLogoPreviewWrap').style.display = 'none';
+            document.getElementById('schoolModal').style.display = 'flex';
+        }
+
+        async function editSchool(schoolId) {
+            const school = allSchools.find(s => s.id === schoolId);
+            if (!school) return;
+
+            document.getElementById('schoolModalTitle').textContent = '학교 수정';
+            document.getElementById('schoolId').value = school.id;
+            document.getElementById('schoolName').value = school.name;
+            document.getElementById('schoolRegion').value = school.region || '';
+            document.getElementById('primaryAdminFields').style.display = 'none';
+            document.getElementById('primaryAdminName').required = false;
+            document.getElementById('primaryAdminEmail').required = false;
+            document.getElementById('primaryAdminPassword').required = false;
+            document.getElementById('schoolLogoFile').value = '';
+
+            const previewWrap = document.getElementById('schoolLogoPreviewWrap');
+            const preview = document.getElementById('schoolLogoPreview');
+            if (school.logo_url) {
+                const origin = (api.baseURL || '').replace(/\/api\/?$/, '');
+                preview.src = school.logo_url.startsWith('http') ? school.logo_url : origin + school.logo_url;
+                previewWrap.style.display = 'block';
+            } else {
+                previewWrap.style.display = 'none';
+            }
+
+            try {
+                const detail = await api.schools.get(schoolId);
+                if (detail.primary_admin) {
+                    document.getElementById('primaryAdminHint').textContent =
+                        `현재 주 담당자: ${detail.primary_admin.name} (${detail.primary_admin.email})`;
+                }
+            } catch (_) { /* ignore */ }
+
+            document.getElementById('schoolModal').style.display = 'flex';
+        }
+
+        function closeSchoolModal() {
+            document.getElementById('schoolModal').style.display = 'none';
+            document.getElementById('schoolForm').reset();
+        }
+
+        async function saveSchool() {
+            const schoolId = document.getElementById('schoolId').value;
+            const name = document.getElementById('schoolName').value.trim();
+            const region = document.getElementById('schoolRegion').value.trim();
+            const logoFile = document.getElementById('schoolLogoFile').files[0];
+
+            if (!name) {
+                alert('학교명을 입력해주세요.');
+                return;
+            }
+
+            try {
+                if (schoolId) {
+                    await api.schools.update(schoolId, { name, region: region || undefined });
+                    if (logoFile) {
+                        await api.schools.uploadLogo(schoolId, logoFile);
+                    }
+                    alert('학교가 수정되었습니다.');
+                } else {
+                    const adminName = document.getElementById('primaryAdminName').value.trim();
+                    const adminEmail = document.getElementById('primaryAdminEmail').value.trim();
+                    const adminPassword = document.getElementById('primaryAdminPassword').value;
+                    const payload = { name, region: region || undefined };
+                    const anyAdmin = adminName || adminEmail || adminPassword;
+                    if (anyAdmin) {
+                        if (!adminName || !adminEmail || !adminPassword) {
+                            alert('주 담당자를 등록하려면 이름·이메일·비밀번호를 모두 입력해주세요.');
+                            return;
+                        }
+                        if (adminPassword.length < 8) {
+                            alert('주 담당자 비밀번호는 최소 8자입니다.');
+                            return;
+                        }
+                        payload.primary_admin = {
+                            name: adminName,
+                            email: adminEmail,
+                            password: adminPassword,
+                        };
+                    }
+                    const created = await api.schools.create(payload);
+                    const newId = created.school && created.school.id;
+                    if (newId && logoFile) {
+                        await api.schools.uploadLogo(newId, logoFile);
+                    }
+                    alert(payload.primary_admin
+                        ? '학교가 등록되었습니다. 주 담당자로 로그인할 수 있습니다.'
+                        : '학교가 등록되었습니다.');
+                }
+                closeSchoolModal();
+                loadSchools();
+            } catch (error) {
+                alert(error.message || '학교 저장에 실패했습니다.');
+            }
+        }
+
+        async function deactivateSchool(schoolId) {
+            if (!confirm('이 학교를 비활성화하시겠습니까? (삭제 대신 비활성 처리됩니다)')) return;
+            try {
+                await api.schools.update(schoolId, { status: 'inactive' });
+                alert('학교가 비활성화되었습니다.');
+                loadSchools();
+            } catch (error) {
+                alert(error.message || '비활성화에 실패했습니다.');
+            }
+        }
+        
+        // ===== 전공 관리 함수 =====
+        async function loadMajors() {
+            try {
+                const response = await api.get('/majors');
+                allMajors = response.majors || [];
+                displayMajors();
+            } catch (error) {
+                console.error('학과 로드 실패:', error);
+                alert('학과 목록을 불러올 수 없습니다.');
+            }
+        }
+
+        function displayMajors() {
+            const tbody = document.getElementById('majorTableBody');
+            
+            if (allMajors.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="4" style="text-align: center; padding: 2rem;">등록된 학과가 없습니다.</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = allMajors.map((major, index) => `
+                <tr style="border-bottom: 1px solid #e5e7eb;">
+                    <td style="padding: 1rem;">${index + 1}</td>
+                    <td style="padding: 1rem;">${escapeHtml(major.name)}</td>
+                    <td style="padding: 1rem;">${new Date(major.created_at).toLocaleDateString('ko-KR')}</td>
+                    <td style="padding: 1rem; text-align: center;">
+                        <button onclick="editMajor(${major.id})" class="btn btn-sm btn-primary" style="margin-right: 0.5rem;">수정</button>
+                        <button onclick="deleteMajor(${major.id})" class="btn btn-sm btn-danger">삭제</button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function showMajorModal() {
+            document.getElementById('majorModalTitle').textContent = '학과 등록';
+            document.getElementById('majorForm').reset();
+            document.getElementById('majorId').value = '';
+            document.getElementById('majorModal').style.display = 'flex';
+        }
+
+        function editMajor(majorId) {
+            const major = allMajors.find(m => m.id === majorId);
+            if (!major) return;
+
+            document.getElementById('majorModalTitle').textContent = '학과 수정';
+            document.getElementById('majorId').value = major.id;
+            document.getElementById('majorName').value = major.name;
+
+            document.getElementById('majorModal').style.display = 'flex';
+        }
+
+        function closeMajorModal() {
+            document.getElementById('majorModal').style.display = 'none';
+            document.getElementById('majorForm').reset();
+        }
+
+        async function saveMajor() {
+            const majorId = document.getElementById('majorId').value;
+            const majorData = {
+                name: document.getElementById('majorName').value.trim()
+            };
+
+            if (!majorData.name) {
+                alert('학과명을 입력해주세요.');
+                return;
+            }
+
+            try {
+                if (majorId) {
+                    // 수정
+                    await api.put(`/majors/${majorId}`, majorData);
+                    alert('학과가 수정되었습니다.');
+                } else {
+                    // 신규 등록
+                    await api.post('/majors', majorData);
+                    alert('학과가 등록되었습니다.');
+                }
+                
+                closeMajorModal();
+                loadMajors();
+            } catch (error) {
+                console.error('학과 저장 실패:', error);
+                alert(error.response?.data?.error || '학과 저장에 실패했습니다.');
+            }
+        }
+
+        async function deleteMajor(majorId) {
+            if (!confirm('정말 이 학과를 삭제하시겠습니까?')) return;
+
+            try {
+                await api.delete(`/majors/${majorId}`);
+                alert('학과가 삭제되었습니다.');
+                loadMajors();
+            } catch (error) {
+                console.error('학과 삭제 실패:', error);
+                alert('학과 삭제에 실패했습니다.');
+            }
+        }
+
+        // ===== 주요 현황 관리 함수 =====
+        let currentStats = {};
+
+        async function loadStats() {
+            try {
+                const stats = await api.get('/stats');
+                currentStats = stats;
+                renderStatsForm(stats);
+            } catch (error) {
+                console.error('주요 현황 로드 실패:', error);
+                document.getElementById('statsForm').innerHTML = '<p style="color:red;">주요 현황을 불러올 수 없습니다.</p>';
+            }
+        }
+
+        function renderStatsForm(stats) {
+            const order = ['total_students', 'employment_rate', 'active_members'];
+            const container = document.getElementById('statsForm');
+            container.innerHTML = order.map(key => {
+                const item = stats[key] || { value: '', label: '' };
+                return `
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1.5rem; padding-bottom: 1.5rem; border-bottom: 1px solid #e5e7eb;">
+                        <div class="form-group" style="margin-bottom:0;">
+                            <label style="font-weight:600; margin-bottom:0.4rem; display:block;">항목명 (${key})</label>
+                            <input type="text" id="stat_label_${key}" value="${escapeHtml(item.label)}" class="form-control" placeholder="예: 등록 학생">
+                        </div>
+                        <div class="form-group" style="margin-bottom:0;">
+                            <label style="font-weight:600; margin-bottom:0.4rem; display:block;">표시 값</label>
+                            <input type="text" id="stat_value_${key}" value="${escapeHtml(item.value)}" class="form-control" placeholder="예: 1,234 또는 94.2%">
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        async function saveStats() {
+            const keys = ['total_students', 'employment_rate', 'active_members'];
+            const body = {};
+            for (const key of keys) {
+                const value = document.getElementById(`stat_value_${key}`)?.value?.trim();
+                const label = document.getElementById(`stat_label_${key}`)?.value?.trim();
+                if (value === undefined) continue;
+                body[key] = { value, label };
+            }
+            try {
+                await api.put('/stats', body);
+                alert('주요 현황이 저장되었습니다.');
+                loadStats();
+            } catch (error) {
+                console.error('주요 현황 저장 실패:', error);
+                alert('저장에 실패했습니다. 관리자 권한이 필요합니다.');
+            }
+        }
+    </script>
+</body>
+</html>

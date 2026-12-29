@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>채용공고 관리 - 관리자</title>
+    <link rel="icon" type="image/png" href="images/logo-symbol.png?v=20261228">
+    <link rel="stylesheet" href="css/style.css?v=20261228">
+    <link rel="stylesheet" href="css/dashboard.css?v=20261228">
+    <link rel="stylesheet" href="css/jobs.css?v=20261215">
+    <link rel="stylesheet" href="css/theme.css?v=20261228">
+</head>
+<body>
+    <div class="dashboard-container">
+        <aside class="sidebar">
+            <div class="sidebar-menu">
+                <a href="dashboard.html" class="menu-item">
+                    <span class="icon" data-icon="home" aria-hidden="true"></span>
+                    <span>대시보드</span>
+                </a>
+                <div style="border-top: 1px solid #e5e7eb; margin: 1rem 0; padding-top: 1rem;">
+                    <p style="padding: 0 1rem; color: #6b7280; font-size: 0.875rem; font-weight: 600;">관리자 메뉴</p>
+                </div>
+                <a href="admin-users.html" class="menu-item" data-menu="users" data-menu-min="write">
+                    <span class="icon" data-icon="users" aria-hidden="true"></span>
+                    <span>회원 관리</span>
+                </a>
+                <a href="admin-permissions.html" class="menu-item" data-menu="schools" data-menu-min="manage">
+                    <span class="icon" data-icon="lock" aria-hidden="true"></span>
+                    <span>권한 매트릭스</span>
+                </a>
+                <a href="admin-jobs.html" class="menu-item active" data-menu="jobs" data-menu-min="manage">
+                    <span class="icon" data-icon="jobs" aria-hidden="true"></span>
+                    <span>채용공고 관리</span>
+                </a>
+                <a href="admin-board.html" class="menu-item" data-menu="community" data-menu-min="manage">
+                    <span class="icon" data-icon="board" aria-hidden="true"></span>
+                    <span>게시판 관리</span>
+                </a>
+                <a href="admin-codes.html" class="menu-item" data-menu="schools" data-menu-min="write">
+                    <span class="icon" data-icon="settings" aria-hidden="true"></span>
+                    <span>코드 관리</span>
+                </a>
+                <a href="admin-announcements.html" class="menu-item" data-menu="field_trips" data-menu-min="write">
+                    <span class="icon" data-icon="announce" aria-hidden="true"></span>
+                    <span>공지사항 관리</span>
+                </a>
+            </div>
+            <div class="sidebar-footer">
+                <button onclick="auth.logout()" class="btn-logout">로그아웃</button>
+            </div>
+        </aside>
+
+        <main class="main-content">
+            <header class="content-header">
+                <h1>채용공고 관리</h1>
+                <div class="user-info">
+                    <span id="userName"></span>
+                    <button onclick="showCreateJobModal()" class="btn btn-primary" style="margin-left: 1rem;">공고 등록</button>
+                    <button onclick="clearSampleJobs()" class="btn btn-secondary" style="margin-left: 0.5rem; background:#fee2e2; color:#b91c1c; border-color:#fca5a5;">샘플 데이터 삭제</button>
+                </div>
+            </header>
+
+            <div class="admin-content">
+                <div class="filter-section" style="display: flex; gap: 1rem; margin-bottom: 2rem;">
+                    <input type="text" id="searchJob" placeholder="채용 공고 검색..." style="flex: 1; padding: 0.8rem; border: 2px solid #e5e7eb; border-radius: 8px;">
+                    <select id="statusFilter" style="padding: 0.8rem; border: 2px solid #e5e7eb; border-radius: 8px; min-width: 150px;">
+                        <option value="">전체 상태</option>
+                        <option value="active">진행중</option>
+                        <option value="closed">마감</option>
+                        <option value="expired">만료</option>
+                    </select>
+                    <button onclick="filterJobs()" class="btn btn-primary">검색</button>
+                </div>
+
+                <div class="jobs-table" style="background: white; border-radius: 12px; overflow: hidden; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+                    <table style="width: 100%; border-collapse: collapse;">
+                        <thead style="background: #f9fafb;">
+                            <tr>
+                                <th style="padding: 1rem; text-align: left; border-bottom: 2px solid #e5e7eb;">ID</th>
+                                <th style="padding: 1rem; text-align: left; border-bottom: 2px solid #e5e7eb;">기업명</th>
+                                <th style="padding: 1rem; text-align: left; border-bottom: 2px solid #e5e7eb;">채용제목</th>
+                                <th style="padding: 1rem; text-align: left; border-bottom: 2px solid #e5e7eb;">마감일</th>
+                                <th style="padding: 1rem; text-align: left; border-bottom: 2px solid #e5e7eb;">지원자</th>
+                                <th style="padding: 1rem; text-align: left; border-bottom: 2px solid #e5e7eb;">상태</th>
+                                <th style="padding: 1rem; text-align: center; border-bottom: 2px solid #e5e7eb;">관리</th>
+                            </tr>
+                        </thead>
+                        <tbody id="jobsTableBody">
+                            <!-- Jobs will be loaded here -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- 공고 등록/수정 모달 -->
+    <div id="jobModal" class="modal" style="display: none;">
+        <div class="modal-content" style="max-width: 700px;">
+            <div class="modal-header">
+                <h2 id="jobModalTitle">채용공고 등록</h2>
+                <span class="close" onclick="closeJobModal()">&times;</span>
+            </div>
+            <div class="modal-body">
+                <form id="jobForm">
+                    <input type="hidden" id="jobId">
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;">
+                        <div class="form-group" style="grid-column:1/-1;">
+                            <label>채용 제목 (포지션) *</label>
+                            <input type="text" id="jobPosition" required placeholder="예: 전기차 배터리 엔지니어">
+                        </div>
+                        <div class="form-group">
+                            <label>기업명 *</label>
+                            <input type="text" id="jobCompany" required placeholder="예: 현대자동차">
+                        </div>
+                        <div class="form-group">
+                            <label>기업 유형</label>
+                            <select id="jobCompanyType">
+                                <option value="대기업">대기업</option>
+                                <option value="중견기업">중견기업</option>
+                                <option value="중소기업">중소기업</option>
+                                <option value="스타트업">스타트업</option>
+                                <option value="공공기관">공공기관</option>
+                            </select>
+                        </div>
+                        <div class="form-group" style="grid-column:1/-1;">
+                            <label>채용 내용 *</label>
+                            <textarea id="jobDescription" rows="5" required placeholder="업무 내용, 자격요건 등을 입력하세요"></textarea>
+                        </div>
+                        <div class="form-group">
+                            <label>경력</label>
+                            <select id="jobExperience">
+                                <option value="신입">신입</option>
+                                <option value="1-3년">1-3년</option>
+                                <option value="3-5년">3-5년</option>
+                                <option value="5년 이상">5년 이상</option>
+                                <option value="경력무관">경력무관</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>채용 유형</label>
+                            <select id="jobType">
+                                <option value="full-time">정규직</option>
+                                <option value="part-time">파트타임</option>
+                                <option value="contract">계약직</option>
+                                <option value="internship">인턴</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>근무 지역</label>
+                            <input type="text" id="jobLocation" placeholder="예: 서울, 전북">
+                        </div>
+                        <div class="form-group">
+                            <label>채용 인원</label>
+                            <input type="text" id="jobRecruitCount" placeholder="예: 3명">
+                        </div>
+                        <div class="form-group">
+                            <label>급여 정보</label>
+                            <input type="text" id="jobSalary" placeholder="예: 4,000만원 이상">
+                        </div>
+                        <div class="form-group">
+                            <label>마감일</label>
+                            <input type="date" id="jobDeadline">
+                        </div>
+                        <div class="form-group">
+                            <label>상태</label>
+                            <select id="jobStatus">
+                                <option value="active">진행중</option>
+                                <option value="closed">마감/만료</option>
+                                <option value="draft">임시저장</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-actions" style="margin-top:1rem;">
+                        <button type="submit" class="btn btn-primary">저장</button>
+                        <button type="button" onclick="closeJobModal()" class="btn btn-secondary">취소</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- 지원자 목록 모달 -->
+    <div id="applicantsModal" class="modal" style="display: none;">
+        <div class="modal-content" style="max-width: 760px;">
+            <div class="modal-header">
+                <h2 id="applicantsModalTitle">지원자 목록</h2>
+                <span class="close" onclick="closeApplicantsModal()">&times;</span>
+            </div>
+            <div class="modal-body">
+                <div id="applicantsLoading" style="text-align:center; padding:2rem; color:#6b7280;">불러오는 중...</div>
+                <div id="applicantsContent" style="display:none;">
+                    <p id="applicantsSummary" style="margin-bottom:1rem; color:#6b7280; font-size:0.9rem;"></p>
+                    <div style="overflow-x:auto;">
+                        <table style="width:100%; border-collapse:collapse; font-size:0.9rem;">
+                            <thead style="background:#f9fafb;">
+                                <tr>
+                                    <th style="padding:0.75rem 1rem; text-align:left; border-bottom:2px solid #e5e7eb;">#</th>
+                                    <th style="padding:0.75rem 1rem; text-align:left; border-bottom:2px solid #e5e7eb;">이름</th>
+                                    <th style="padding:0.75rem 1rem; text-align:left; border-bottom:2px solid #e5e7eb;">이메일</th>
+                                    <th style="padding:0.75rem 1rem; text-align:left; border-bottom:2px solid #e5e7eb;">연락처</th>
+                                    <th style="padding:0.75rem 1rem; text-align:left; border-bottom:2px solid #e5e7eb;">학교</th>
+                                    <th style="padding:0.75rem 1rem; text-align:left; border-bottom:2px solid #e5e7eb;">전공</th>
+                                    <th style="padding:0.75rem 1rem; text-align:left; border-bottom:2px solid #e5e7eb;">지원일</th>
+                                    <th style="padding:0.75rem 1rem; text-align:left; border-bottom:2px solid #e5e7eb;">상태</th>
+                                </tr>
+                            </thead>
+                            <tbody id="applicantsTableBody"></tbody>
+                        </table>
+                    </div>
+                    <div id="applicantsEmpty" style="display:none; text-align:center; padding:2rem; color:#6b7280;">지원자가 없습니다.</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/api.js?v=20261222"></script>
+    <script src="js/auth.js?v=20261228"></script>
+    <script src="js/nav.js?v=20261228"></script>
+    <script>
+        let allJobs = [];
+
+        document.addEventListener('DOMContentLoaded', function() {
+            if (!auth.isLoggedIn()) {
+                window.location.href = 'login.html';
+                return;
+            }
+
+            const user = auth.getCurrentUser();
+            if (!auth.isStaffAdmin(user)) {
+                alert('관리자만 접근할 수 있습니다.');
+                window.location.href = 'dashboard.html';
+                return;
+            }
+
+            document.getElementById('userName').textContent = user.name;
+            loadJobs();
+
+            document.getElementById('searchJob').addEventListener('input', filterJobs);
+            document.getElementById('statusFilter').addEventListener('change', filterJobs);
+
+            document.getElementById('jobForm').addEventListener('submit', function(e) {
+                e.preventDefault();
+                saveJob();
+            });
+
+            // 모달 바깥 클릭 시 닫기
+            document.getElementById('applicantsModal').addEventListener('click', function(e) {
+                if (e.target === this) closeApplicantsModal();
+            });
+            document.getElementById('jobModal').addEventListener('click', function(e) {
+                if (e.target === this) closeJobModal();
+            });
+        });
+
+        async function loadJobs() {
+            const tbody = document.getElementById('jobsTableBody');
+            tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding:2rem; color:#6b7280;">불러오는 중...</td></tr>';
+            try {
+                // status=all 먼저 시도 (신규 백엔드), 0건이면 상태별 분리 조회 (구 백엔드 호환)
+                let data = await api.get('/jobs?status=all&limit=200');
+                allJobs = data.jobs || [];
+
+                if (allJobs.length === 0) {
+                    // 구 백엔드: status=all 이 0건 → 상태별 분리 조회
+                    const [active, closed, expired] = await Promise.all([
+                        api.get('/jobs?status=active&limit=200').catch(() => ({ jobs: [] })),
+                        api.get('/jobs?status=closed&limit=200').catch(() => ({ jobs: [] })),
+                        api.get('/jobs?status=expired&limit=200').catch(() => ({ jobs: [] }))
+                    ]);
+                    allJobs = [
+                        ...(active.jobs || []),
+                        ...(closed.jobs || []),
+                        ...(expired.jobs || [])
+                    ];
+                }
+            } catch (err) {
+                console.error('채용공고 목록 로드 실패:', err);
+                allJobs = [];
+                tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding:2rem; color:#b91c1c;">채용공고를 불러오지 못했습니다. 로그인 상태와 API 서버를 확인하세요.</td></tr>';
+                return;
+            }
+            displayJobs(allJobs);
+        }
+
+        function displayJobs(jobs) {
+            const tbody = document.getElementById('jobsTableBody');
+            
+            if (jobs.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="7" style="text-align: center; padding: 2rem;">등록된 채용공고가 없습니다.</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = jobs.map((job) => {
+                const todayKst = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Seoul' });
+                const pastDeadline = job.deadline && String(job.deadline).slice(0, 10) < todayKst;
+                let statusKey = job.status;
+                if (job.status === 'active' && pastDeadline) statusKey = 'closed';
+                const statusText = { 'active': '진행중', 'closed': '마감', 'expired': '만료' };
+                const statusClass = { 'active': 'success', 'closed': 'warning', 'expired': 'danger' };
+                const applicantCount = job.applications_count || job.applicants || 0;
+                const deadline = job.deadline ? formatLocalDate(job.deadline) : '상시채용';
+                const company = job.company_name || job.company || job.companyName || '-';
+                const title = job.title || job.position || job.jobTitle || '-';
+
+                return `
+                    <tr style="border-bottom: 1px solid #e5e7eb;">
+                        <td style="padding: 1rem;">${job.id}</td>
+                        <td style="padding: 1rem;">${escapeHtml(company)}</td>
+                        <td style="padding: 1rem;">${escapeHtml(title)}</td>
+                        <td style="padding: 1rem;">${deadline}</td>
+                        <td style="padding: 1rem;">
+                            <span
+                                onclick="viewApplicants(${Number(job.id)}, ${jsArg(title)})"
+                                style="cursor:pointer; color:#2563eb; font-weight:600; text-decoration:underline;"
+                                title="클릭하면 지원자 목록을 볼 수 있습니다"
+                            >${applicantCount}명</span>
+                        </td>
+                        <td style="padding: 1rem;"><span class="badge badge-${statusClass[statusKey] || 'secondary'}">${statusText[statusKey] || escapeHtml(job.status)}</span></td>
+                        <td style="padding: 1rem; text-align: center;">
+                            <button onclick="editJob(${job.id})" class="btn btn-sm btn-primary" style="margin-right: 0.5rem;">수정</button>
+                            <button onclick="expireJob(${job.id})" class="btn btn-sm btn-warning" style="margin-right: 0.5rem;">만료</button>
+                            <button onclick="deleteJob(${job.id})" class="btn btn-sm btn-danger">삭제</button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function filterJobs() {
+            const searchTerm = document.getElementById('searchJob').value.toLowerCase();
+            const statusFilter = document.getElementById('statusFilter').value;
+
+            let filtered = allJobs;
+
+            if (searchTerm) {
+                filtered = filtered.filter(job => 
+                    (job.title || job.position || job.jobTitle || '').toLowerCase().includes(searchTerm) ||
+                    (job.company_name || job.company || job.companyName || '').toLowerCase().includes(searchTerm)
+                );
+            }
+
+            if (statusFilter) {
+                filtered = filtered.filter(job => job.status === statusFilter);
+            }
+
+            displayJobs(filtered);
+        }
+
+        // ─── 지원자 목록 팝업 ────────────────────────────────────────────────
+        async function viewApplicants(jobId, jobTitle) {
+            document.getElementById('applicantsModalTitle').textContent = `지원자 목록 - ${jobTitle}`;
+            document.getElementById('applicantsLoading').style.display = 'block';
+            document.getElementById('applicantsLoading').innerHTML = '불러오는 중...';
+            document.getElementById('applicantsContent').style.display = 'none';
+            document.getElementById('applicantsModal').style.display = 'flex';
+
+            try {
+                const data = await api.get(`/jobs/${jobId}/applicants`);
+                const applicants = data.applicants || [];
+
+                document.getElementById('applicantsSummary').textContent =
+                    `총 ${applicants.length}명이 지원하였습니다.`;
+
+                const tbodyEl = document.getElementById('applicantsTableBody');
+                const emptyEl = document.getElementById('applicantsEmpty');
+
+                if (applicants.length === 0) {
+                    tbodyEl.innerHTML = '';
+                    emptyEl.style.display = 'block';
+                } else {
+                    emptyEl.style.display = 'none';
+                    const statusLabel = { pending: '접수', reviewed: '서류검토', interviewed: '면접', accepted: '합격', rejected: '불합격' };
+                    const statusColor = { pending: '#6b7280', reviewed: '#2563eb', interviewed: '#d97706', accepted: '#16a34a', rejected: '#dc2626' };
+                    tbodyEl.innerHTML = applicants.map((a, i) => {
+                        const appliedDate = a.applied_at ? new Date(a.applied_at).toLocaleDateString('ko-KR') : '-';
+                        const current = a.application_status || 'pending';
+                        const options = [
+                            ['pending', '접수'],
+                            ['reviewed', '서류검토'],
+                            ['interviewed', '면접'],
+                            ['accepted', '합격'],
+                            ['rejected', '불합격'],
+                        ].map(([value, label]) =>
+                            `<option value="${value}"${value === current ? ' selected' : ''}>${label}</option>`
+                        ).join('');
+                        return `
+                            <tr style="border-bottom:1px solid #e5e7eb;">
+                                <td style="padding:0.75rem 1rem;">${i + 1}</td>
+                                <td style="padding:0.75rem 1rem; font-weight:600;">${escapeHtml(a.name) || '-'}</td>
+                                <td style="padding:0.75rem 1rem;">${escapeHtml(a.email) || '-'}</td>
+                                <td style="padding:0.75rem 1rem;">${escapeHtml(a.phone) || '-'}</td>
+                                <td style="padding:0.75rem 1rem;">${escapeHtml(a.school_name) || '-'}</td>
+                                <td style="padding:0.75rem 1rem;">${escapeHtml(a.major) || '-'}</td>
+                                <td style="padding:0.75rem 1rem;">${appliedDate}</td>
+                                <td style="padding:0.75rem 1rem;">
+                                    <select data-prev="${current}" onchange="changeApplicantStatus(${a.id}, this.value, this)" style="padding:0.35rem 0.5rem; border:1px solid #d1d5db; border-radius:6px;">
+                                        ${options}
+                                    </select>
+                                </td>
+                            </tr>`;
+                    }).join('');
+                }
+
+                document.getElementById('applicantsLoading').style.display = 'none';
+                document.getElementById('applicantsContent').style.display = 'block';
+            } catch (err) {
+                // 404 = 백엔드 미업데이트 (Docker 재빌드 필요), 403 = 권한 없음
+                const is404 = err.message && (err.message.includes('404') || err.message.includes('not found') || err.message.includes('Route'));
+                document.getElementById('applicantsLoading').innerHTML = is404
+                    ? `<p style="color:#d97706;">⚠️ 지원자 조회 기능을 사용하려면<br>서버 백엔드를 업데이트해야 합니다.</p>
+                       <p style="font-size:0.8rem; color:#6b7280; margin-top:0.5rem;">SSH 접속 후: <code>docker-compose build --no-cache backend &amp;&amp; docker-compose up -d backend</code></p>`
+                    : `<p style="color:#dc2626;">오류가 발생했습니다.<br><small>${escapeHtml(err.message) || ''}</small></p>`;
+            }
+        }
+
+        async function changeApplicantStatus(applicationId, status, selectEl) {
+            const previous = selectEl ? selectEl.getAttribute('data-prev') : null;
+            try {
+                await api.patch(`/jobs/applications/${applicationId}/status`, { status });
+                if (selectEl) selectEl.setAttribute('data-prev', status);
+                alert('지원 상태가 변경되었습니다. 지원자에게 인앱 알림이 전달됩니다.');
+            } catch (err) {
+                if (selectEl && previous) selectEl.value = previous;
+                alert('상태 변경 실패: ' + (err.message || ''));
+            }
+        }
+
+        function closeApplicantsModal() {
+            document.getElementById('applicantsModal').style.display = 'none';
+        }
+
+        // ─── 채용공고 등록/수정 모달 ──────────────────────────────────────────
+        function showCreateJobModal() {
+            document.getElementById('jobModalTitle').textContent = '채용공고 등록';
+            document.getElementById('jobForm').reset();
+            document.getElementById('jobId').value = '';
+            document.getElementById('jobModal').style.display = 'flex';
+        }
+
+        async function editJob(jobId) {
+            const job = allJobs.find(j => j.id === jobId);
+            if (!job) return;
+
+            document.getElementById('jobModalTitle').textContent = '채용공고 수정';
+            document.getElementById('jobId').value = job.id;
+            document.getElementById('jobPosition').value = job.title || job.position || job.jobTitle || '';
+            document.getElementById('jobCompany').value = job.company_name || job.company || job.companyName || '';
+            document.getElementById('jobCompanyType').value = job.company_type || job.companyType || '중소기업';
+            document.getElementById('jobDescription').value = job.description || '';
+            document.getElementById('jobExperience').value = job.experience_level || job.experience || '신입';
+            document.getElementById('jobType').value = job.job_type || job.type || '정규직';
+            document.getElementById('jobLocation').value = job.location || '';
+            document.getElementById('jobRecruitCount').value = job.headcount || job.recruitCount || '';
+            document.getElementById('jobSalary').value = job.salary_range || job.salary || '';
+            document.getElementById('jobDeadline').value = job.deadline ? formatLocalDate(job.deadline) : '';
+            document.getElementById('jobStatus').value = job.status || 'active';
+
+            document.getElementById('jobModal').style.display = 'flex';
+        }
+
+        function closeJobModal() {
+            document.getElementById('jobModal').style.display = 'none';
+            document.getElementById('jobForm').reset();
+        }
+
+        async function saveJob() {
+            const jobId = document.getElementById('jobId').value;
+
+            const jobData = {
+                title:           document.getElementById('jobPosition').value,
+                description:     document.getElementById('jobDescription').value,
+                experience_level: document.getElementById('jobExperience').value,
+                job_type:        document.getElementById('jobType').value,
+                location:        document.getElementById('jobLocation').value || '미정',
+                headcount:       parseInt(document.getElementById('jobRecruitCount').value) || 1,
+                salary_range:    document.getElementById('jobSalary').value || '협의',
+                deadline:        document.getElementById('jobDeadline').value || null,
+                status:          document.getElementById('jobStatus').value
+            };
+
+            try {
+                if (jobId) {
+                    await api.put(`/jobs/${jobId}`, jobData);
+                    alert('채용공고가 수정되었습니다.');
+                } else {
+                    await api.post('/jobs', jobData);
+                    alert('채용공고가 등록되었습니다.');
+                }
+                closeJobModal();
+                loadJobs();
+            } catch (err) {
+                alert('저장 실패: ' + (err.message || '오류가 발생했습니다.'));
+            }
+        }
+
+        async function expireJob(jobId) {
+            if (!confirm('이 공고를 만료 처리하시겠습니까?')) return;
+            try {
+                await api.put(`/jobs/${jobId}`, { status: 'expired' });
+                alert('공고가 만료되었습니다.');
+                loadJobs();
+            } catch (err) {
+                alert('처리 실패: ' + (err.message || '오류가 발생했습니다.'));
+            }
+        }
+
+        async function deleteJob(jobId) {
+            if (!confirm('정말 이 채용공고를 삭제하시겠습니까?')) return;
+            try {
+                await api.delete(`/jobs/${jobId}`);
+                alert('채용공고가 삭제되었습니다.');
+                loadJobs();
+            } catch (err) {
+                alert('삭제 실패: ' + (err.message || '오류가 발생했습니다.'));
+            }
+        }
+
+        async function clearSampleJobs() {
+            if (!confirm('삼성전자·현대자동차·포스코 등 시드 샘플 채용공고를 모두 삭제하시겠습니까?\n실제 서비스 데이터에는 영향이 없습니다.')) return;
+            try {
+                const result = await api.delete('/jobs/admin/clear-sample-jobs');
+                alert(result.message || '샘플 데이터 삭제 완료');
+                loadJobs();
+            } catch (err) {
+                alert('삭제 실패: ' + (err.message || '오류가 발생했습니다.'));
+            }
+        }
+    </script>
+</body>
+</html>

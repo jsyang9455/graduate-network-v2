@@ -1,0 +1,336 @@
+﻿<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>전북지역 졸업생 네트워크</title>
+    <link rel="icon" type="image/png" href="images/logo-symbol.png?v=20261228">
+    <link rel="stylesheet" href="css/style.css?v=20261228">
+    <link rel="stylesheet" href="css/theme.css?v=20261228">
+</head>
+<body>
+    <header id="mainHeader">
+        <nav>
+            <div class="logo">
+                <img src="images/logo-jjobb.png?v=20261228" alt="JJOBB" class="logo-img" width="150" height="32">
+                <span class="logo-tagline">전북 직업계고 졸업생 취업 네트워크</span>
+            </div>
+            <ul class="nav-links" id="navLinks">
+                <li><a href="index.html">홈</a></li>
+                <li><a href="#" onclick="navigateWithAuth(event, 'jobs.html')">채용 정보</a></li>
+                <li><a href="#" onclick="navigateWithAuth(event, 'networking.html')">JJOBB 밴드</a></li>
+                <li><a href="#" onclick="navigateWithAuth(event, 'counseling.html')">진로 상담</a></li>
+                <li><a href="help.html">도움말</a></li>
+            </ul>
+            <div class="auth-buttons" id="authButtons">
+                <a href="login.html" class="btn-login">로그인</a>
+                <a href="register.html" class="btn-register">회원가입</a>
+            </div>
+            <div class="user-menu" id="userMenu" style="display: none;">
+                <span class="user-name" id="userName"></span>
+                <button onclick="logout()" class="btn-logout">로그아웃</button>
+            </div>
+        </nav>
+    </header>
+
+    <section class="hero-carousel" id="heroCarousel" aria-label="메인 배너" aria-roledescription="carousel">
+        <div class="hero-track">
+            <article class="hero-slide is-active" aria-roledescription="slide" aria-label="1 / 3">
+                <img class="hero-slide-image" src="images/banner-career.jpg" alt="" width="1280" height="720">
+                <div class="hero-slide-copy">
+                    <p class="hero-brand">JJOBB · 전북 직업계고 졸업생 취업 네트워크</p>
+                    <h1>미래를 함께 만들어가는<br>졸업생 네트워크</h1>
+                    <p class="hero-lead">전북지역 졸업생의 성공적인 진로와 지속적인 성장을 지원합니다. 동문 네트워크를 통해 새로운 기회를 발견하세요.</p>
+                    <div class="hero-buttons">
+                        <a href="register.html" class="btn btn-primary">졸업생 등록하기</a>
+                        <a href="login.html?type=company&returnUrl=company-profile.html" class="btn btn-secondary">회사 정보 등록</a>
+                    </div>
+                </div>
+            </article>
+            <article class="hero-slide" aria-roledescription="slide" aria-label="2 / 3" aria-hidden="true">
+                <img class="hero-slide-image" src="images/banner-fair.jpg" alt="" width="1280" height="720" loading="lazy">
+                <div class="hero-slide-copy">
+                    <p class="hero-brand">취업 박람회</p>
+                    <h1>전북 기업을<br>직접 만나는 자리</h1>
+                    <p class="hero-lead">지역 우수 기업이 참여하는 취업박람회 일정과 참가 기업을 한눈에 확인하세요.</p>
+                    <div class="hero-buttons">
+                        <a href="#" onclick="navigateWithAuth(event, 'job-fair.html')" class="btn btn-primary">박람회 일정 보기</a>
+                        <a href="#" onclick="navigateWithAuth(event, 'jobs.html')" class="btn btn-secondary">채용 공고 보기</a>
+                    </div>
+                </div>
+            </article>
+            <article class="hero-slide" aria-roledescription="slide" aria-label="3 / 3" aria-hidden="true">
+                <img class="hero-slide-image" src="images/banner-mentoring.jpg" alt="" width="1280" height="720" loading="lazy">
+                <div class="hero-slide-copy">
+                    <p class="hero-brand">진로 상담</p>
+                    <h1>선생님과 1:1로<br>설계하는 나의 진로</h1>
+                    <p class="hero-lead">전문 상담교사와 함께 이력서, 면접, 진학까지 차근차근 준비하세요.</p>
+                    <div class="hero-buttons">
+                        <a href="#" onclick="navigateWithAuth(event, 'counseling.html')" class="btn btn-primary">상담 예약하기</a>
+                        <a href="#" onclick="navigateWithAuth(event, 'career.html')" class="btn btn-secondary">이력서 관리</a>
+                    </div>
+                </div>
+            </article>
+        </div>
+        <div class="hero-controls">
+            <button type="button" class="hero-arrow" data-hero-prev aria-label="이전 배너">‹</button>
+            <span class="hero-counter" aria-live="polite"><strong data-hero-current>1</strong> / <span data-hero-total>3</span></span>
+            <button type="button" class="hero-arrow" data-hero-next aria-label="다음 배너">›</button>
+        </div>
+    </section>
+
+    <section class="stats-section fade-in-up">
+        <div class="stats-header">
+            <h2>현재 주요 현황</h2>
+        </div>
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-number" id="totalStudents">0</div>
+                <div class="stat-label">등록 학생</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" id="employmentRate">0%</div>
+                <div class="stat-label">취업률</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" id="activeMembers">0</div>
+                <div class="stat-label">활동 회원</div>
+            </div>
+        </div>
+    </section>
+
+    <section class="services-section">
+        <div class="section-title">
+            <h2>주요 서비스</h2>
+            <p class="section-subtitle">졸업생들의 성공적인 진로를 위한 다양한 지원 서비스를 제공합니다</p>
+        </div>
+        <div class="services-grid">
+            <div class="service-card" onclick="navigateWithAuth(event, 'jobs.html')">
+                <div class="service-icon" data-icon="jobs" aria-hidden="true"></div>
+                <h3>취업 정보 서비스</h3>
+                <p>최신 채용 정보와 맞춤형 일자리 추천을 받아보세요</p>
+                <a href="#" onclick="navigateWithAuth(event, 'jobs.html')" class="service-link">자세히 보기 </a>
+            </div>
+            <div class="service-card" onclick="navigateWithAuth(event, 'networking.html')">
+                <div class="service-icon" data-icon="network" aria-hidden="true"></div>
+                <h3>JJOBB 밴드</h3>
+                <p>선후배 졸업생들과 연결되어 멘토링 기회를 만들어보세요.</p>
+                <a href="#" onclick="navigateWithAuth(event, 'networking.html')" class="service-link">자세히 보기 </a>
+            </div>
+            <div class="service-card" onclick="navigateWithAuth(event, 'counseling.html')">
+                <div class="service-icon" data-icon="counsel" aria-hidden="true"></div>
+                <h3>진로 상담 서비스</h3>
+                <p>전문 상담교사와 1:1 진로 상담을 지원합니다.</p>
+                <a href="#" onclick="navigateWithAuth(event, 'counseling.html')" class="service-link">자세히 보기 </a>
+            </div>
+            <div class="service-card" onclick="navigateToService('education-programs.html')">
+                <div class="service-icon" data-icon="education" aria-hidden="true"></div>
+                <h3>평생 교육 프로그램</h3>
+                <p>기술 트렌드와 실무 역량 향상 교육을 제공합니다</p>
+                <a href="education-programs.html" class="service-link">자세히 보기 </a>
+            </div>
+            <div class="service-card" onclick="navigateToService('career.html')">
+                <div class="service-icon" data-icon="career" aria-hidden="true"></div>
+                <h3>경력 관리</h3>
+                <p>개인 이력과 경력 현황을 체계적으로 관리합니다.</p>
+                <a href="career.html" class="service-link">자세히 보기 </a>
+            </div>
+            <div class="service-card" onclick="navigateWithAuth(event, 'job-fair.html')">
+                <div class="service-icon" data-icon="fair" aria-hidden="true"></div>
+                <h3>취업 박람회</h3>
+                <p>전북지역 기업이 참여하는 취업박람회 정보를 확인하세요.</p>
+                <a href="#" onclick="navigateWithAuth(event, 'job-fair.html')" class="service-link">자세히 보기 </a>
+            </div>
+            <div class="service-card" onclick="navigateWithAuth(event, 'industry-visit.html')">
+                <div class="service-icon" data-icon="visit" aria-hidden="true"></div>
+                <h3>산업체 견학</h3>
+                <p>현장 체험과 기업 탐방을 통해 진로를 탐색하세요.</p>
+                <a href="#" onclick="navigateWithAuth(event, 'industry-visit.html')" class="service-link">자세히 보기 </a>
+            </div>
+            <div class="service-card" onclick="navigateWithAuth(event, 'certification-support.html')">
+                <div class="service-icon" data-icon="cert" aria-hidden="true"></div>
+                <h3>청년취업지원</h3>
+                <p>청년 취업·자격·지원 제도 안내를 확인하세요.</p>
+                <a href="#" onclick="navigateWithAuth(event, 'certification-support.html')" class="service-link">자세히 보기 </a>
+            </div>
+        </div>
+    </section>
+
+    <section class="stories-section">
+        <div class="stories-content">
+            <div class="stories-header">
+                <div class="section-title">
+                    <h2>성공 스토리</h2>
+                    <p class="section-subtitle">졸업생들의 다양한 성공 사례를 만나보세요</p>
+                </div>
+            </div>
+            <div class="stories-grid">
+                <div class="story-card">
+                    <div class="story-profile">
+                        <div class="profile-img">강</div>
+                        <div class="profile-info">
+                            <h3>강0구 ('18년 졸업)</h3>
+                            <p class="role">현대자동차 취업</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="story-card">
+                    <div class="story-profile">
+                        <div class="profile-img">장</div>
+                        <div class="profile-info">
+                            <h3>장0진 ('21년 졸업)</h3>
+                            <p class="role">기아자동차 취업</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="story-card">
+                    <div class="story-profile">
+                        <div class="profile-img">이</div>
+                        <div class="profile-info">
+                            <h3>이0희 ('21년 졸업)</h3>
+                            <p class="role">기아자동차 취업</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="story-card">
+                    <div class="story-profile">
+                        <div class="profile-img">김</div>
+                        <div class="profile-info">
+                            <h3>김0준 ('21년 졸업)</h3>
+                            <p class="role">기아자동차 취업</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="story-card">
+                    <div class="story-profile">
+                        <div class="profile-img">서</div>
+                        <div class="profile-info">
+                            <h3>서0현 ('20년 졸업)</h3>
+                            <p class="role">기아자동차 취업</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="story-card">
+                    <div class="story-profile">
+                        <div class="profile-img">하</div>
+                        <div class="profile-info">
+                            <h3>하0우 ('22년 졸업)</h3>
+                            <p class="role">롯데건설 취업</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="story-card">
+                    <div class="story-profile">
+                        <div class="profile-img">최</div>
+                        <div class="profile-info">
+                            <h3>최0민 ('18년 졸업)</h3>
+                            <p class="role">SK하이닉스 취업</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="story-card">
+                    <div class="story-profile">
+                        <div class="profile-img">이</div>
+                        <div class="profile-info">
+                            <h3>이0재 ('25년 졸업)</h3>
+                            <p class="role">전북특별자치도청 합격</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="story-card">
+                    <div class="story-profile">
+                        <div class="profile-img">이</div>
+                        <div class="profile-info">
+                            <h3>이0연 ('25년 졸업)</h3>
+                            <p class="role">전북특별자치도청 합격</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="story-card">
+                    <div class="story-profile">
+                        <div class="profile-img">유</div>
+                        <div class="profile-info">
+                            <h3>유0 ('25년 졸업)</h3>
+                            <p class="role">전북특별자치도청 합격</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="story-card">
+                    <div class="story-profile">
+                        <div class="profile-img">김</div>
+                        <div class="profile-info">
+                            <h3>김0한 ('23년 졸업)</h3>
+                            <p class="role">㈜덕산에테르시티 취업</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="story-card">
+                    <div class="story-profile">
+                        <div class="profile-img">최</div>
+                        <div class="profile-info">
+                            <h3>최0 ('23년 졸업)</h3>
+                            <p class="role">코웨이 취업</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="story-card">
+                    <div class="story-profile">
+                        <div class="profile-img">하</div>
+                        <div class="profile-info">
+                            <h3>하0우 ('22년 졸업)</h3>
+                            <p class="role">교육행정직 합격</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="story-card">
+                    <div class="story-profile">
+                        <div class="profile-img">홍</div>
+                        <div class="profile-info">
+                            <h3>홍0욱 ('24년 졸업)</h3>
+                            <p class="role">한국철도공사 합격</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <footer>
+        <div class="footer-content">
+            <div class="footer-about">
+                <h3>전북지역</h3>
+                <p>전북지역 졸업생을 위한 취업·진로 네트워크 플랫폼</p>
+                <p>주소: 전북특별자치도 전주시 덕진구 여산로 101</p>
+                <p>전화: 063-210-9390</p>
+            </div>
+            <div class="footer-links">
+                <h4>빠른 링크</h4>
+                <ul>
+                    <li><a href="https://school.jbedu.kr/jt/index.do" target="_blank" rel="noopener noreferrer">학교 홈페이지</a></li>
+                    <li><a href="https://plus.gov.kr/" target="_blank" rel="noopener noreferrer">정부24</a></li>
+                    <li><a href="https://www.work24.go.kr/" target="_blank" rel="noopener noreferrer">고용24</a></li>
+                </ul>
+            </div>
+            <div class="footer-links">
+                <h4>지원 서비스</h4>
+                <ul>
+                    <li><a href="help.html">이용 가이드</a></li>
+                    <li><a href="manuals/jjobb-teacher-manual.pdf" download="JJOBB-학교선생님-사용설명서.pdf">선생님 사용설명서 PDF</a></li>
+                    <li><a href="help.html#faq">자주 묻는 질문</a></li>
+                    <li><a href="register.html#privacy">개인정보처리방침</a></li>
+                </ul>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <p> 2025 전북지역 졸업생 네트워크. All rights reserved.</p>
+        </div>
+    </footer>
+
+    <script src="js/api.js?v=20261222"></script>
+    <script src="js/auth.js?v=20261228"></script>
+    <script src="js/nav.js?v=20261228"></script>
+    <script src="js/main.js?v=20261222"></script>
+</body>
+</html>

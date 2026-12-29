@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <title>배포·운영 가이드</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <section class="cover">
+    <div class="brand">JJOBB</div>
+    <h1>배포·운영 가이드</h1>
+    <p class="sub">서버 운영과 일상 점검</p>
+    <p class="meta">전북지역 졸업생 취업지원플랫폼<br>
+    사이트: https://jjobb.kr<br>
+    작성일: 2026년 12월 29일<br>
+    근거: 고도화 과업지시서 9.2 결과물 제출, Ⅵ. 납품 및 인수인계</p>
+  </section>
+  
+<h2>1. 운영 주소</h2>
+<table>
+  <tr><th>항목</th><th>내용</th></tr>
+  <tr><td>사이트</td><td>https://jjobb.kr</td></tr>
+  <tr><td>도움말</td><td>https://jjobb.kr/help.html</td></tr>
+  <tr><td>상태 확인</td><td>https://jjobb.kr/api/health</td></tr>
+  <tr><td>구성</td><td>Nginx, 화면 파일, Express API, PostgreSQL, Docker Compose</td></tr>
+</table>
+<p>브라우저는 같은 주소의 /api 로 서버에 요청합니다. 데이터베이스 포트는 외부에 열지 않습니다.</p>
+
+<h2>2. 서버에서 확인할 것</h2>
+<ul>
+  <li>사이트가 열리는지</li>
+  <li>/api/health 가 정상인지</li>
+  <li>로그인이 되는지</li>
+  <li>디스크 여유와 백업 파일이 생기는지</li>
+</ul>
+<p>자세한 설치 명령은 저장소의 docs/deploy-aws.md 와 scripts/aws-up.sh 에 있습니다. 이 문서에는 비밀키를 적지 않습니다.</p>
+
+<h2>3. 비밀값</h2>
+<ul>
+  <li>데이터베이스 비밀번호, JWT 비밀키, 개인정보 암호화 키는 서버 .env 에만 둡니다.</li>
+  <li>.env 는 저장소에 올리지 않습니다.</li>
+  <li>키를 바꾸면 기존 로그인과 암호화된 연락처에 영향이 있으므로 운영 중에 임의로 바꾸지 않습니다.</li>
+</ul>
+
+<h2>4. 코드 반영</h2>
+<ol>
+  <li>저장소에서 최신 코드를 받습니다.</li>
+  <li>화면 파일만 바뀐 경우에도 브라우저에서 강력 새로고침을 합니다.</li>
+  <li>서버 코드나 데이터베이스 변경이 있으면 백엔드를 다시 시작합니다. 시작 시 아직 적용되지 않은 마이그레이션을 적용합니다.</li>
+  <li>반영 후 로그인, 도움말, 주요 메뉴를 확인합니다.</li>
+</ol>
+
+<h2>5. 백업</h2>
+<p>데이터베이스 백업은 서버의 backups 폴더에 쌓이도록 구성되어 있습니다. 백업 파일에는 개인정보가 있으므로 학교 밖으로 공개하지 않습니다. 복구는 백업 파일과 같은 암호화 키가 있어야 연락처를 읽을 수 있습니다.</p>
+
+<h2>6. 운영 규칙</h2>
+<table>
+  <tr><th>항목</th><th>기준</th></tr>
+  <tr><td>비밀번호</td><td>8자 이상</td></tr>
+  <tr><td>자동 로그아웃</td><td>30분 미사용</td></tr>
+  <tr><td>첨부</td><td>파일 하나 8MB까지</td></tr>
+  <tr><td>알림</td><td>화면 안 알림. 문자·알림톡 실발송은 계정 미등록</td></tr>
+  <tr><td>워크넷</td><td>인증키 미제공. 연동 상태는 미설정</td></tr>
+  <tr><td>공개되면 안 되는 경로</td><td>backend, database, docs, scripts, backups, .env</td></tr>
+</table>
+
+<h2>7. 장애 때</h2>
+<ul>
+  <li>화면은 보이는데 로그인이 안 되면 API 상태(/api/health)를 확인합니다.</li>
+  <li>다른 학교 자료가 보이면 즉시 사용을 중지하고 개발 담당에게 알립니다.</li>
+  <li>디스크가 부족하면 오래된 백업을 학교 보관 위치로 옮긴 뒤 정리합니다.</li>
+</ul>
+
+<h2>8. 학교가 직접 하는 일</h2>
+<ul>
+  <li>회원, 기업 승인, 공지, 교육 프로그램 등록</li>
+  <li>상담교사 지정</li>
+  <li>학교 로고와 학과 관리</li>
+</ul>
+<p>콘텐츠 등록은 관리자 화면에서 학교가 직접 합니다.</p>
+
+</body>
+</html>

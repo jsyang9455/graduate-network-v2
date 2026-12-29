@@ -37,7 +37,50 @@
 
         .search-box {
             max-width: 600px;
-            margin: 0 auto 3rem;
+            margin: 0 auto 1.25rem;
+        }
+
+        .manual-download {
+            max-width: 720px;
+            margin: 0 auto 2.5rem;
+            padding: 1.1rem 1.25rem;
+            background: #f0fdf4;
+            border: 1px solid #bbf7d0;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .manual-download p {
+            margin: 0;
+            color: #14532d;
+            line-height: 1.5;
+        }
+
+        .manual-download a {
+            display: inline-block;
+            background: #166534;
+            color: #fff;
+            text-decoration: none;
+            font-weight: 700;
+            padding: 0.7rem 1.1rem;
+            border-radius: 8px;
+            white-space: nowrap;
+        }
+
+        .manual-download a:hover,
+        .manual-download a:focus {
+            background: #14532d;
+        }
+
+        @media (max-width: 640px) {
+            .manual-download a {
+                width: 100%;
+                text-align: center;
+            }
         }
 
         .search-box input {
@@ -281,6 +324,11 @@
             <input type="text" id="searchInput" placeholder="🔍 궁금한 내용을 검색하세요 (예: 비밀번호, 이력서, 상담대장)" aria-label="도움말 검색">
         </div>
 
+        <div class="manual-download">
+            <p>학교 선생님 사용설명서를 PDF로 받을 수 있습니다.<br>가입, 상담 처리, 상담일지, 상담대장, 학교 관리 방법을 순서대로 적어 두었습니다.</p>
+            <a href="manuals/jjobb-teacher-manual.pdf" download="JJOBB-학교선생님-사용설명서.pdf">사용설명서 PDF 다운로드</a>
+        </div>
+
         <div class="account-tabs">
             <button type="button" class="account-tab active" data-tab="student" onclick="switchTab('student')">👨‍🎓 학생·졸업생</button>
             <button type="button" class="account-tab" data-tab="teacher" onclick="switchTab('teacher')">👨‍🏫 교사</button>
@@ -403,6 +451,7 @@
                 <p>교육 프로그램을 운영하고 채용 정보와 공지사항을 확인할 수 있습니다. 상담교사로 지정되면 상담 관련 메뉴를 함께 사용합니다.</p>
                 <div class="warning-box"><strong>진로 상담 · 상담일지 · 상담대장</strong> 메뉴는 상담교사에게만 보입니다. 메뉴가 없으면 학교 관리자에게 상담교사 지정을 요청하고, 지정된 뒤 다시 로그인하세요.</div>
                 <div class="info-box">교사 계정으로는 채용 공고를 등록하지 않습니다. 공고는 기업과 시스템 관리자가 등록합니다.</div>
+                <p><a href="manuals/jjobb-teacher-manual.pdf" download="JJOBB-학교선생님-사용설명서.pdf">학교 선생님 사용설명서 PDF 다운로드</a></p>
             </div>
 
             <div class="help-section">
@@ -540,6 +589,7 @@
                     <li><strong>학교 관리자</strong>: 소속 학교의 회원과 자료를 관리합니다. 메뉴는 회원 관리, 게시판 관리, 코드 관리, 공지사항 관리입니다.</li>
                     <li><strong>시스템 관리자</strong>: 모든 학교를 관리합니다. 채용공고 관리와 권한 매트릭스 메뉴가 추가되고, 새 학교 등록과 기업 승인을 담당합니다.</li>
                 </ul>
+                <p><a href="manuals/jjobb-teacher-manual.pdf" download="JJOBB-학교선생님-사용설명서.pdf">학교 선생님 사용설명서 PDF 다운로드</a></p>
             </div>
 
             <div class="help-section">
@@ -677,7 +727,7 @@
         </div>
 
         <div style="text-align: center; padding: 2rem; color: #6b7280;">
-            <p><strong>최종 업데이트:</strong> 2026년 12월 28일</p>
+            <p><strong>최종 업데이트:</strong> 2026년 12월 29일</p>
             <p>전북지역 졸업생 네트워크 운영팀</p>
         </div>
     </div>

@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>게시판 관리 - 관리자</title>
+    <link rel="icon" type="image/png" href="images/logo-symbol.png?v=20261228">
+    <link rel="stylesheet" href="css/style.css?v=20261228">
+    <link rel="stylesheet" href="css/dashboard.css?v=20261228">
+    <link rel="stylesheet" href="css/theme.css?v=20261228">
+</head>
+<body>
+    <div class="dashboard-container">
+        <aside class="sidebar">
+            <div class="sidebar-menu">
+                <a href="dashboard.html" class="menu-item">
+                    <span class="icon" data-icon="home" aria-hidden="true"></span>
+                    <span>대시보드</span>
+                </a>
+                <div style="border-top: 1px solid #e5e7eb; margin: 1rem 0; padding-top: 1rem;">
+                    <p style="padding: 0 1rem; color: #6b7280; font-size: 0.875rem; font-weight: 600;">관리자 메뉴</p>
+                </div>
+                <a href="admin-users.html" class="menu-item" data-menu="users" data-menu-min="write">
+                    <span class="icon" data-icon="users" aria-hidden="true"></span>
+                    <span>회원 관리</span>
+                </a>
+                <a href="admin-permissions.html" class="menu-item" data-menu="schools" data-menu-min="manage">
+                    <span class="icon" data-icon="lock" aria-hidden="true"></span>
+                    <span>권한 매트릭스</span>
+                </a>
+                <a href="admin-jobs.html" class="menu-item" data-menu="jobs" data-menu-min="manage">
+                    <span class="icon" data-icon="jobs" aria-hidden="true"></span>
+                    <span>채용공고 관리</span>
+                </a>
+                <a href="admin-board.html" class="menu-item active" data-menu="community" data-menu-min="manage">
+                    <span class="icon" data-icon="board" aria-hidden="true"></span>
+                    <span>게시판 관리</span>
+                </a>
+                <a href="admin-codes.html" class="menu-item" data-menu="schools" data-menu-min="write">
+                    <span class="icon" data-icon="settings" aria-hidden="true"></span>
+                    <span>코드 관리</span>
+                </a>
+                <a href="admin-announcements.html" class="menu-item" data-menu="field_trips" data-menu-min="write">
+                    <span class="icon" data-icon="announce" aria-hidden="true"></span>
+                    <span>공지사항 관리</span>
+                </a>
+            </div>
+            <div class="sidebar-footer">
+                <button onclick="auth.logout()" class="btn-logout">로그아웃</button>
+            </div>
+        </aside>
+
+        <main class="main-content">
+            <header class="content-header">
+                <h1>게시판 관리</h1>
+                <div class="user-info">
+                    <span id="userName"></span>
+                </div>
+            </header>
+
+            <div class="admin-content">
+                <!-- 탭 메뉴 -->
+                <div class="tab-menu" style="display: flex; gap: 1rem; margin-bottom: 2rem; border-bottom: 2px solid #e5e7eb;">
+                    <button onclick="switchTab('news')" id="newsTab" class="tab-btn active" style="padding: 1rem 2rem; border: none; background: none; cursor: pointer; border-bottom: 3px solid #3b82f6; font-weight: 600;">최근 소식</button>
+                    <button onclick="switchTab('education')" id="educationTab" class="tab-btn" style="padding: 1rem 2rem; border: none; background: none; cursor: pointer; border-bottom: 3px solid transparent; font-weight: 600;">평생교육프로그램</button>
+                </div>
+
+                <!-- 최근 소식 관리 -->
+                <div id="newsSection" class="tab-content">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+                        <h2>최근 소식 관리</h2>
+                        <button onclick="showNewsModal()" class="btn btn-primary">소식 등록</button>
+                    </div>
+
+                    <div class="board-table" style="background: white; border-radius: 12px; overflow: hidden; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+                        <table style="width: 100%; border-collapse: collapse;">
+                            <thead style="background: #f9fafb;">
+                                <tr>
+                                    <th style="padding: 1rem; text-align: left; border-bottom: 2px solid #e5e7eb;">ID</th>
+                                    <th style="padding: 1rem; text-align: left; border-bottom: 2px solid #e5e7eb;">제목</th>
+                                    <th style="padding: 1rem; text-align: left; border-bottom: 2px solid #e5e7eb;">작성일</th>
+                                    <th style="padding: 1rem; text-align: center; border-bottom: 2px solid #e5e7eb;">관리</th>
+                                </tr>
+                            </thead>
+                            <tbody id="newsTableBody">
+                                <!-- News will be loaded here -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- 평생교육프로그램 관리 -->
+                <div id="educationSection" class="tab-content" style="display: none;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+                        <h2>평생교육프로그램 관리</h2>
+                        <button onclick="showEducationModal()" class="btn btn-primary">프로그램 등록</button>
+                    </div>
+
+                    <div class="board-table" style="background: white; border-radius: 12px; overflow: hidden; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+                        <table style="width: 100%; border-collapse: collapse;">
+                            <thead style="background: #f9fafb;">
+                                <tr>
+                                    <th style="padding: 1rem; text-align: left; border-bottom: 2px solid #e5e7eb;">ID</th>
+                                    <th style="padding: 1rem; text-align: left; border-bottom: 2px solid #e5e7eb;">프로그램명</th>
+                                    <th style="padding: 1rem; text-align: left; border-bottom: 2px solid #e5e7eb;">기간</th>
+                                    <th style="padding: 1rem; text-align: left; border-bottom: 2px solid #e5e7eb;">신청 마감일</th>
+                                    <th style="padding: 1rem; text-align: center; border-bottom: 2px solid #e5e7eb;">관리</th>
+                                </tr>
+                            </thead>
+                            <tbody id="educationTableBody">
+                                <!-- Education programs will be loaded here -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- 최근 소식 모달 -->
+    <div id="newsModal" class="modal" style="display: none;">
+        <div class="modal-content" style="max-width: 700px;">
+            <div class="modal-header">
+                <h2 id="newsModalTitle">소식 등록</h2>
+                <span class="close" onclick="closeNewsModal()">&times;</span>
+            </div>
+            <div class="modal-body">
+                <form id="newsForm">
+                    <input type="hidden" id="newsId">
+                    <div class="form-group">
+                        <label>제목 *</label>
+                        <input type="text" id="newsTitle" required>
+                    </div>
+                    <div class="form-group">
+                        <label>내용 *</label>
+                        <textarea id="newsContent" rows="8" required></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label>태그 (직무·기업, 쉼표 구분)</label>
+                        <input type="text" id="newsTags" placeholder="예: 용접, 현대중공업">
+                    </div>
+                    <div class="form-actions">
+                        <button type="submit" class="btn btn-primary">저장</button>
+                        <button type="button" onclick="closeNewsModal()" class="btn btn-secondary">취소</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- 평생교육프로그램 모달 -->
+    <div id="educationModal" class="modal" style="display: none;">
+        <div class="modal-content" style="max-width: 700px;">
+            <div class="modal-header">
+                <h2 id="educationModalTitle">프로그램 등록</h2>
+                <span class="close" onclick="closeEducationModal()">&times;</span>
+            </div>
+            <div class="modal-body">
+                <form id="educationForm">
+                    <input type="hidden" id="educationId">
+                    <div class="form-group">
+                        <label>프로그램명 *</label>
+                        <input type="text" id="educationTitle" required>
+                    </div>
+                    <div class="form-group">
+                        <label>설명 *</label>
+                        <textarea id="educationDescription" rows="5" required></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label>시작일 *</label>
+                        <input type="date" id="educationStartDate" required>
+                    </div>
+                    <div class="form-group">
+                        <label>종료일 *</label>
+                        <input type="date" id="educationEndDate" required>
+                    </div>
+                    <div class="form-group">
+                        <label>신청 마감일 *</label>
+                        <input type="date" id="educationDeadline" required>
+                    </div>
+                    <div class="form-group">
+                        <label>수강료</label>
+                        <input type="text" id="educationFee" placeholder="예: 무료, 50,000원">
+                    </div>
+                    <div class="form-actions">
+                        <button type="submit" class="btn btn-primary">저장</button>
+                        <button type="button" onclick="closeEducationModal()" class="btn btn-secondary">취소</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/api.js?v=20261222"></script>
+    <script src="js/auth.js?v=20261228"></script>
+    <script src="js/nav.js?v=20261228"></script>
+    <script>
+        let allNews = [];
+        let allEducation = [];
+
+        document.addEventListener('DOMContentLoaded', function() {
+            if (!auth.isLoggedIn()) {
+                window.location.href = 'login.html';
+                return;
+            }
+
+            const user = auth.getCurrentUser();
+            if (!auth.isStaffAdmin(user)) {
+                alert('관리자만 접근할 수 있습니다.');
+                window.location.href = 'dashboard.html';
+                return;
+            }
+
+            document.getElementById('userName').textContent = user.name;
+            loadNews();
+            loadEducation();
+
+            document.getElementById('newsForm').addEventListener('submit', function(e) {
+                e.preventDefault();
+                saveNews();
+            });
+
+            document.getElementById('educationForm').addEventListener('submit', function(e) {
+                e.preventDefault();
+                saveEducation();
+            });
+        });
+
+        function switchTab(tab) {
+            const newsTab = document.getElementById('newsTab');
+            const educationTab = document.getElementById('educationTab');
+            const newsSection = document.getElementById('newsSection');
+            const educationSection = document.getElementById('educationSection');
+
+            if (tab === 'news') {
+                newsTab.classList.add('active');
+                educationTab.classList.remove('active');
+                newsTab.style.borderBottom = '3px solid #3b82f6';
+                educationTab.style.borderBottom = '3px solid transparent';
+                newsSection.style.display = 'block';
+                educationSection.style.display = 'none';
+            } else {
+                educationTab.classList.add('active');
+                newsTab.classList.remove('active');
+                educationTab.style.borderBottom = '3px solid #3b82f6';
+                newsTab.style.borderBottom = '3px solid transparent';
+                educationSection.style.display = 'block';
+                newsSection.style.display = 'none';
+            }
+        }
+
+        // 최근 소식 관리 (REQ-PLT-001 — /api/posts; REQ-COM-005 blind)
+        async function loadNews() {
+            try {
+                const data = await api.get('/posts?limit=200&include_blinded=true');
+                allNews = data.posts || [];
+            } catch (e) {
+                console.error(e);
+                allNews = [];
+            }
+            displayNews();
+        }
+
+        function displayNews() {
+            const tbody = document.getElementById('newsTableBody');
+            
+            if (allNews.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="4" style="text-align: center; padding: 2rem;">등록된 소식이 없습니다.</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = allNews.map(news => {
+                const blinded = !!news.blinded_at;
+                const title = blinded ? `[블라인드] ${news.title}` : news.title;
+                const blindBtn = blinded
+                    ? `<button onclick="unblindNews(${news.id})" class="btn btn-sm btn-secondary" style="margin-right: 0.5rem;">블라인드 해제</button>`
+                    : `<button onclick="blindNews(${news.id})" class="btn btn-sm btn-warning" style="margin-right: 0.5rem;">블라인드</button>`;
+                return `
+                <tr style="border-bottom: 1px solid #e5e7eb;${blinded ? ' opacity:0.65;' : ''}">
+                    <td style="padding: 1rem;">${news.id}</td>
+                    <td style="padding: 1rem;">${escapeHtml(title)}</td>
+                    <td style="padding: 1rem;">${new Date(news.created_at || news.createdAt).toLocaleDateString('ko-KR')}</td>
+                    <td style="padding: 1rem; text-align: center;">
+                        <button onclick="editNews(${news.id})" class="btn btn-sm btn-primary" style="margin-right: 0.5rem;">수정</button>
+                        ${blindBtn}
+                        <button onclick="deleteNews(${news.id})" class="btn btn-sm btn-danger">삭제</button>
+                    </td>
+                </tr>`;
+            }).join('');
+        }
+
+        function showNewsModal() {
+            document.getElementById('newsModalTitle').textContent = '소식 등록';
+            document.getElementById('newsForm').reset();
+            document.getElementById('newsId').value = '';
+            document.getElementById('newsModal').style.display = 'flex';
+        }
+
+        function editNews(newsId) {
+            const news = allNews.find(n => n.id === newsId);
+            if (!news) return;
+
+            document.getElementById('newsModalTitle').textContent = '소식 수정';
+            document.getElementById('newsId').value = news.id;
+            document.getElementById('newsTitle').value = news.title;
+            document.getElementById('newsContent').value = news.content;
+            document.getElementById('newsTags').value = Array.isArray(news.tags) ? news.tags.join(', ') : '';
+
+            document.getElementById('newsModal').style.display = 'flex';
+        }
+
+        function closeNewsModal() {
+            document.getElementById('newsModal').style.display = 'none';
+            document.getElementById('newsForm').reset();
+        }
+
+        async function saveNews() {
+            const newsId = document.getElementById('newsId').value;
+            const tags = document.getElementById('newsTags').value
+                .split(/[,#]/).map((t) => t.trim()).filter(Boolean);
+            const newsData = {
+                title: document.getElementById('newsTitle').value,
+                content: document.getElementById('newsContent').value,
+                category: 'news',
+                tags,
+            };
+
+            try {
+                if (newsId) {
+                    await api.put(`/posts/${newsId}`, newsData);
+                } else {
+                    await api.post('/posts', newsData);
+                }
+                alert(newsId ? '소식이 수정되었습니다.' : '소식이 등록되었습니다.');
+                closeNewsModal();
+                await loadNews();
+            } catch (e) {
+                alert('저장 실패: ' + (e.message || '다시 시도해주세요.'));
+            }
+        }
+
+        async function deleteNews(newsId) {
+            if (!confirm('정말 이 소식을 삭제하시겠습니까?')) return;
+            try {
+                await api.delete(`/posts/${newsId}`);
+                alert('소식이 삭제되었습니다.');
+                await loadNews();
+            } catch (e) {
+                alert('삭제 실패: ' + (e.message || '다시 시도해주세요.'));
+            }
+        }
+
+        async function blindNews(newsId) {
+            const reason = prompt('블라인드 사유 (선택)', '운영 정책');
+            if (reason === null) return;
+            try {
+                await api.posts.blind(newsId, reason || '운영 정책');
+                alert('블라인드 처리되었습니다.');
+                await loadNews();
+            } catch (e) {
+                alert('블라인드 실패: ' + (e.message || '권한을 확인하세요.'));
+            }
+        }
+
+        async function unblindNews(newsId) {
+            if (!confirm('블라인드를 해제할까요?')) return;
+            try {
+                await api.posts.unblind(newsId);
+                alert('블라인드가 해제되었습니다.');
+                await loadNews();
+            } catch (e) {
+                alert('해제 실패: ' + (e.message || '권한을 확인하세요.'));
+            }
+        }
+
+        // 평생교육프로그램 관리 (/api/education-programs)
+        async function loadEducation() {
+            try {
+                const data = await api.get('/education-programs?limit=200');
+                allEducation = data.programs || [];
+            } catch (e) {
+                console.error(e);
+                allEducation = [];
+            }
+            displayEducation();
+        }
+
+        function displayEducation() {
+            const tbody = document.getElementById('educationTableBody');
+            
+            if (allEducation.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="5" style="text-align: center; padding: 2rem;">등록된 프로그램이 없습니다.</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = allEducation.map(edu => `
+                <tr style="border-bottom: 1px solid #e5e7eb;">
+                    <td style="padding: 1rem;">${edu.id}</td>
+                    <td style="padding: 1rem;">${escapeHtml(edu.title)}</td>
+                    <td style="padding: 1rem;">${escapeHtml(edu.duration) || '-'}</td>
+                    <td style="padding: 1rem;">${escapeHtml(edu.cost) || '-'}</td>
+                    <td style="padding: 1rem; text-align: center;">
+                        <button onclick="editEducation(${edu.id})" class="btn btn-sm btn-primary" style="margin-right: 0.5rem;">수정</button>
+                        <button onclick="deleteEducation(${edu.id})" class="btn btn-sm btn-danger">삭제</button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function showEducationModal() {
+            document.getElementById('educationModalTitle').textContent = '프로그램 등록';
+            document.getElementById('educationForm').reset();
+            document.getElementById('educationId').value = '';
+            document.getElementById('educationModal').style.display = 'flex';
+        }
+
+        function editEducation(eduId) {
+            const edu = allEducation.find(e => e.id === eduId);
+            if (!edu) return;
+
+            document.getElementById('educationModalTitle').textContent = '프로그램 수정';
+            document.getElementById('educationId').value = edu.id;
+            document.getElementById('educationTitle').value = edu.title;
+            document.getElementById('educationDescription').value = edu.description;
+            const parts = (edu.duration || '').split('~').map(s => s.trim());
+            document.getElementById('educationStartDate').value = parts[0] || '';
+            document.getElementById('educationEndDate').value = parts[1] || '';
+            document.getElementById('educationDeadline').value = edu.deadline || '';
+            document.getElementById('educationFee').value = edu.cost || edu.fee || '';
+
+            document.getElementById('educationModal').style.display = 'flex';
+        }
+
+        function closeEducationModal() {
+            document.getElementById('educationModal').style.display = 'none';
+            document.getElementById('educationForm').reset();
+        }
+
+        async function saveEducation() {
+            const eduId = document.getElementById('educationId').value;
+            const startDate = document.getElementById('educationStartDate').value;
+            const endDate = document.getElementById('educationEndDate').value;
+            const eduData = {
+                title: document.getElementById('educationTitle').value,
+                description: document.getElementById('educationDescription').value,
+                duration: startDate && endDate ? `${startDate} ~ ${endDate}` : (startDate || endDate || ''),
+                cost: document.getElementById('educationFee').value || '무료',
+                type: '평생교육'
+            };
+
+            try {
+                if (eduId) {
+                    await api.put(`/education-programs/${eduId}`, eduData);
+                } else {
+                    await api.post('/education-programs', eduData);
+                }
+                alert(eduId ? '프로그램이 수정되었습니다.' : '프로그램이 등록되었습니다.');
+                closeEducationModal();
+                await loadEducation();
+            } catch (e) {
+                alert('저장 실패: ' + (e.message || '다시 시도해주세요.'));
+            }
+        }
+
+        async function deleteEducation(eduId) {
+            if (!confirm('정말 이 프로그램을 삭제하시겠습니까?')) return;
+            try {
+                await api.delete(`/education-programs/${eduId}`);
+                alert('프로그램이 삭제되었습니다.');
+                await loadEducation();
+            } catch (e) {
+                alert('삭제 실패: ' + (e.message || '다시 시도해주세요.'));
+            }
+        }
+    </script>
+</body>
+</html>

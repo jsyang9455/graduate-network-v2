@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <title>데이터베이스 스키마 및 ERD</title>
+  <link rel="stylesheet" href="manual.css">
+</head>
+<body>
+  <section class="cover">
+    <img class="logo" src="logo-jjobb.png" alt="JJOBB">
+    <h1>데이터베이스 스키마 및 ERD</h1>
+    <p class="sub">관계 테이블을 포함한 스키마 관계도</p>
+    <p class="meta">전북지역 졸업생 취업지원플랫폼<br>
+    사이트: https://jjobb.kr<br>
+    작성일: 2026년 12월 29일<br>
+    근거: 고도화 과업지시서 9.2, Ⅵ. 납품 및 인수인계</p>
+  </section>
+
+  <h2>1. 제출 파일과 적용 순서</h2>
+  <table>
+    <tr><th>파일</th><th>내용</th></tr>
+    <tr><td>schema.sql</td><td>기본 테이블</td></tr>
+    <tr><td>migrations/</td><td>기본 스키마 이후 변경 SQL. 파일 이름 순서로 적용합니다.</td></tr>
+    <tr><td>이 PDF</td><td>테이블 관계도, 관계 테이블, 초기 데이터</td></tr>
+  </table>
+  <ol>
+    <li>schema.sql로 기본 테이블을 만듭니다.</li>
+    <li>migrations의 SQL을 번호 순서로 적용합니다. 서버가 켜질 때도 아직 적용되지 않은 파일을 적용합니다.</li>
+    <li>역할·메뉴·권한 초기값은 마이그레이션 010에 있습니다.</li>
+  </ol>
+  <div class="warn">database/seed.sql은 개발용 샘플 계정과 비밀번호가 들어 있어 이 납품 폴더에 넣지 않았습니다. 운영 데이터베이스에 넣으면 안 됩니다.</div>
+
+  <h2>2. 그림 보는 법</h2>
+  <p class="legend"><span><i class="swatch" style="background:#f0fdf4;border:1px solid #166534"></i>업무 테이블</span>
+  <span><i class="swatch" style="background:#eff6ff;border:1px solid #1d4ed8"></i>관계 테이블(두 대상을 잇는 표)</span></p>
+  <p>화살표의 숫자는 한쪽에 몇 건이 붙는지를 뜻합니다. 예를 들어 <strong>1 : N</strong>은 왼쪽 한 건에 오른쪽이 여러 건 붙는다는 뜻입니다. 관계 테이블은 다대다를 풀 때 씁니다. 업무 자료는 대부분 <code>school_id</code>로 학교를 구분합니다.</p>
+
+  <h2>3. 학교와 권한</h2>
+  <div class="erd">
+    <div class="box"><b>schools</b>학교</div>
+    <div class="arrow">1 : N<br>school_id</div>
+    <div class="box"><b>users</b>회원</div>
+    <div class="arrow">N : M</div>
+    <div class="box join"><b>user_roles</b>회원·역할·학교</div>
+    <div class="arrow">N : 1</div>
+    <div class="box"><b>roles</b>역할</div>
+  </div>
+  <div class="erd">
+    <div class="box"><b>roles</b>역할</div>
+    <div class="arrow">N : M</div>
+    <div class="box join"><b>role_menu_permissions</b>역할·메뉴 권한</div>
+    <div class="arrow">N : 1</div>
+    <div class="box"><b>menus</b>메뉴<br>parent_id로 상위 메뉴</div>
+  </div>
+  <div class="erd">
+    <div class="box"><b>schools</b>학교</div>
+    <div class="arrow">1 : N</div>
+    <div class="box"><b>departments</b>학과</div>
+    <div class="arrow"> </div>
+    <div class="box"><b>users</b>회원</div>
+    <div class="arrow">1 : N</div>
+    <div class="box"><b>school_transfers</b>학교 이동 기록</div>
+    <div class="arrow"> </div>
+    <div class="box"><b>audit_logs</b>관리 작업 기록</div>
+  </div>
+  <table>
+    <tr><th>관계 테이블</th><th>잇는 대상</th><th>저장하는 내용</th></tr>
+    <tr><td>user_roles</td><td>users, roles, schools</td><td>회원에게 역할을 붙입니다. 학교 범위와 부여자를 함께 둡니다.</td></tr>
+    <tr><td>role_menu_permissions</td><td>roles, menus</td><td>역할이 메뉴에서 읽기·쓰기를 할 수 있는지 저장합니다.</td></tr>
+    <tr><td>school_transfers</td><td>users, schools</td><td>이전 학교, 이후 학교, 처리자를 남깁니다.</td></tr>
+  </table>
+  <div class="note">역할 코드는 시스템 관리자, 학교 관리자, 교사, 학생, 졸업생, 기업입니다. 기업 회원은 학교가 없을 수 있습니다.</div>
+
+  <h2>4. 회원 프로필</h2>
+  <div class="erd">
+    <div class="box"><b>users</b>회원</div>
+    <div class="arrow">1 : 1</div>
+    <div class="box"><b>graduate_profiles</b>졸업생 프로필</div>
+    <div class="arrow"> </div>
+    <div class="box"><b>users</b>회원</div>
+    <div class="arrow">1 : 1</div>
+    <div class="box"><b>company_profiles</b>기업 프로필<br>승인 상태</div>
+    <div class="arrow">N : 1<br>approved_by</div>
+    <div class="box"><b>users</b>승인한 관리자</div>
+  </div>
+  <table>
+    <tr><th>테이블</th><th>관계</th></tr>
+    <tr><td>graduate_profiles.user_id</td><td>users 한 명에 졸업생 프로필 한 건</td></tr>
+    <tr><td>company_profiles.user_id</td><td>users 한 명에 기업 프로필 한 건. 승인 대기·승인·반려</td></tr>
+    <tr><td>majors</td><td>가입 때 고르는 전공 목록. 학교별 학과는 departments</td></tr>
+  </table>
+
+  <h2>5. 채용, 지원, 이력서</h2>
+  <div class="erd">
+    <div class="box"><b>users</b>기업 회원</div>
+    <div class="arrow">1 : N<br>company_id</div>
+    <div class="box"><b>jobs</b>채용 공고</div>
+    <div class="arrow">1 : N</div>
+    <div class="box"><b>job_applications</b>지원</div>
+    <div class="arrow">N : 1</div>
+    <div class="box"><b>users</b>지원자</div>
+  </div>
+  <div class="erd">
+    <div class="box"><b>users</b>지원자</div>
+    <div class="arrow">1 : N</div>
+    <div class="box"><b>resumes</b>이력서</div>
+    <div class="arrow">1 : N</div>
+    <div class="box"><b>resume_items</b>이력서 항목</div>
+    <div class="arrow"> </div>
+    <div class="box"><b>resume_versions</b>이전 내용</div>
+    <div class="arrow"> </div>
+    <div class="box join"><b>resume_documents</b>이력서·파일</div>
+    <div class="arrow">N : 1</div>
+    <div class="box"><b>files</b>파일</div>
+  </div>
+  <div class="erd">
+    <div class="box"><b>jobs</b>공고</div>
+    <div class="arrow">1 : N</div>
+    <div class="box"><b>job_keywords</b>공고 키워드</div>
+    <div class="arrow"> </div>
+    <div class="box"><b>resumes</b>이력서</div>
+    <div class="arrow">1 : N</div>
+    <div class="box"><b>resume_keywords</b>이력서 키워드</div>
+    <div class="arrow"> </div>
+    <div class="box join"><b>job_scraps</b>관심 공고</div>
+    <div class="arrow"> </div>
+    <div class="box"><b>job_recommendations</b>추천</div>
+    <div class="arrow"> </div>
+    <div class="box"><b>recommendation_feedback</b>추천 의견</div>
+  </div>
+  <table>
+    <tr><th>관계 테이블</th><th>잇는 대상</th><th>저장하는 내용</th></tr>
+    <tr><td>job_applications</td><td>jobs, users, resumes</td><td>누가 어떤 공고에 어떤 이력서로 지원했는지, 진행 상태</td></tr>
+    <tr><td>job_scraps</td><td>users, jobs</td><td>관심 공고</td></tr>
+    <tr><td>resume_documents</td><td>resumes, files</td><td>이력서 PDF 파일 연결</td></tr>
+    <tr><td>job_recommendations</td><td>users, jobs</td><td>회원별 추천 공고</td></tr>
+  </table>
+  <div class="note">공고의 school_id를 비우면 로그인한 학교 사용자에게 공통으로 보입니다. 워크넷 연동 테이블은 인증키가 없어 이번 스키마 제출 범위의 운영 데이터로 쓰지 않습니다.</div>
+
+  <h2>6. 상담</h2>
+  <div class="erd">
+    <div class="box"><b>users</b>학생</div>
+    <div class="arrow">1 : N<br>user_id</div>
+    <div class="box"><b>counseling_sessions</b>상담 신청</div>
+    <div class="arrow">N : 1<br>counselor_id</div>
+    <div class="box"><b>users</b>상담교사</div>
+  </div>
+  <div class="erd">
+    <div class="box"><b>users</b>학생·교사</div>
+    <div class="arrow">1 : N</div>
+    <div class="box"><b>counseling_journals</b>상담일지</div>
+    <div class="arrow">1 : N</div>
+    <div class="box join"><b>counseling_journal_photos</b>일지 사진</div>
+    <div class="arrow">N : 1</div>
+    <div class="box"><b>files</b>파일</div>
+  </div>
+  <div class="erd">
+    <div class="box"><b>counseling_journals</b>상담일지</div>
+    <div class="arrow">1 : N</div>
+    <div class="box join"><b>counseling_documents</b>일지 문서</div>
+    <div class="arrow">N : 1</div>
+    <div class="box"><b>files</b>PDF·DOCX</div>
+    <div class="arrow"> </div>
+    <div class="box"><b>counseling_journals</b>상담일지</div>
+    <div class="arrow">1 : 0..1</div>
+    <div class="box"><b>counseling_ledger_entries</b>상담대장 행</div>
+  </div>
+  <div class="erd">
+    <div class="box"><b>counseling_form_sections</b>양식 구역</div>
+    <div class="arrow">1 : N</div>
+    <div class="box"><b>counseling_form_items</b>양식 항목</div>
+    <div class="arrow"> </div>
+    <div class="box"><b>schools</b>학교</div>
+    <div class="arrow">1 : N</div>
+    <div class="box"><b>counseling_ledger_entries</b>연도·순번</div>
+  </div>
+  <table>
+    <tr><th>관계 테이블</th><th>잇는 대상</th><th>저장하는 내용</th></tr>
+    <tr><td>counseling_journal_photos</td><td>counseling_journals, files</td><td>취업상담카드 사진. 최대 4장</td></tr>
+    <tr><td>counseling_documents</td><td>counseling_journals, files</td><td>상담일지·상담카드 출력 파일</td></tr>
+    <tr><td>counseling_ledger_entries</td><td>schools, journals, users</td><td>상담대장 한 줄. 일지가 있으면 journal_id로 연결</td></tr>
+    <tr><td>counseling_form_items</td><td>counseling_form_sections</td><td>학교별 상담 양식의 항목과 순서</td></tr>
+  </table>
+
+  <h2>7. 방문조사카드, 견학, 교육, 공지</h2>
+  <div class="erd">
+    <div class="box"><b>users</b>기업</div>
+    <div class="arrow">1 : N</div>
+    <div class="box"><b>company_visit_cards</b>방문조사카드</div>
+    <div class="arrow">N : 1</div>
+    <div class="box"><b>jobs</b>관련 공고</div>
+    <div class="arrow">N : 1</div>
+    <div class="box"><b>schools</b>학교</div>
+  </div>
+  <div class="erd">
+    <div class="box"><b>schools</b>학교</div>
+    <div class="arrow">1 : N</div>
+    <div class="box"><b>field_trips</b>견학</div>
+    <div class="arrow">1 : N</div>
+    <div class="box join"><b>field_trip_applications</b>견학 신청</div>
+    <div class="arrow">N : 1</div>
+    <div class="box"><b>users</b>학생</div>
+    <div class="arrow"> </div>
+    <div class="box"><b>field_trip_reports</b>사후 보고</div>
+  </div>
+  <div class="erd">
+    <div class="box"><b>education_programs</b>교육</div>
+    <div class="arrow">1 : N</div>
+    <div class="box join"><b>education_program_applications</b>교육 신청</div>
+    <div class="arrow">N : 1</div>
+    <div class="box"><b>users</b>신청자</div>
+    <div class="arrow"> </div>
+    <div class="box"><b>announcements</b>박람회·지원 공지</div>
+    <div class="arrow"> </div>
+    <div class="box"><b>certificates</b>자격 관련</div>
+  </div>
+  <table>
+    <tr><th>관계 테이블</th><th>잇는 대상</th><th>저장하는 내용</th></tr>
+    <tr><td>field_trip_applications</td><td>field_trips, users</td><td>견학 신청. 화면의 참가 신청 버튼은 현재 목록에 없습니다.</td></tr>
+    <tr><td>field_trip_reports</td><td>field_trips, users, schools</td><td>견학 사후 보고</td></tr>
+    <tr><td>education_program_applications</td><td>education_programs, users</td><td>교육 신청과 승인 상태</td></tr>
+    <tr><td>company_visit_cards</td><td>users, jobs, schools</td><td>기업체 방문조사카드와 승인 상태</td></tr>
+  </table>
+
+  <h2>8. 소통과 파일</h2>
+  <div class="erd">
+    <div class="box"><b>users</b>작성자</div>
+    <div class="arrow">1 : N</div>
+    <div class="box"><b>posts</b>글</div>
+    <div class="arrow">1 : N</div>
+    <div class="box"><b>comments</b>댓글<br>parent_id</div>
+  </div>
+  <div class="erd">
+    <div class="box"><b>users</b>회원</div>
+    <div class="arrow">N : M</div>
+    <div class="box join"><b>post_scraps</b>글 스크랩</div>
+    <div class="arrow">N : 1</div>
+    <div class="box"><b>posts</b>글</div>
+    <div class="arrow"> </div>
+    <div class="box join"><b>post_reports</b>신고</div>
+    <div class="arrow"> </div>
+    <div class="box"><b>post_categories</b>분류</div>
+  </div>
+  <div class="erd">
+    <div class="box"><b>users</b>요청자</div>
+    <div class="arrow">N : M</div>
+    <div class="box join"><b>connections</b>동문 연결</div>
+    <div class="arrow"> </div>
+    <div class="box join"><b>mentorships</b>멘토·멘티</div>
+    <div class="arrow"> </div>
+    <div class="box"><b>messages</b>메시지</div>
+    <div class="arrow"> </div>
+    <div class="box"><b>notifications</b>알림</div>
+    <div class="arrow"> </div>
+    <div class="box"><b>files</b>파일</div>
+  </div>
+  <table>
+    <tr><th>관계 테이블</th><th>잇는 대상</th><th>저장하는 내용</th></tr>
+    <tr><td>connections</td><td>users, users</td><td>동문 연결 요청과 수락</td></tr>
+    <tr><td>mentorships</td><td>users, users</td><td>멘토와 멘티</td></tr>
+    <tr><td>post_scraps</td><td>users, posts</td><td>글 스크랩</td></tr>
+    <tr><td>post_reports</td><td>posts, users</td><td>글 신고</td></tr>
+    <tr><td>messages</td><td>users, users</td><td>보낸 사람과 받은 사람</td></tr>
+  </table>
+
+  <h2>9. 테이블 목록</h2>
+  <table>
+    <tr><th>영역</th><th>테이블</th></tr>
+    <tr><td>학교·권한</td><td>schools, departments, roles, menus, role_menu_permissions, user_roles, school_transfers, audit_logs</td></tr>
+    <tr><td>회원</td><td>users, graduate_profiles, company_profiles, majors</td></tr>
+    <tr><td>채용</td><td>jobs, job_applications, job_scraps, job_keywords, company_visit_cards</td></tr>
+    <tr><td>이력서</td><td>resumes, resume_items, resume_versions, resume_documents, resume_keywords, files</td></tr>
+    <tr><td>상담</td><td>counseling_sessions, counseling_journals, counseling_journal_photos, counseling_documents, counseling_ledger_entries, counseling_form_sections, counseling_form_items</td></tr>
+    <tr><td>추천</td><td>job_recommendations, recommendation_feedback</td></tr>
+    <tr><td>견학·공지·교육</td><td>field_trips, field_trip_applications, field_trip_reports, announcements, education_programs, education_program_applications, certificates</td></tr>
+    <tr><td>소통</td><td>posts, comments, post_categories, post_scraps, post_reports, connections, mentorships, messages, notifications</td></tr>
+    <tr><td>현황</td><td>site_stats. 서버가 없으면 만들고, 메인 화면 기본값은 회원·합격 집계입니다.</td></tr>
+  </table>
+  <p>위 목록은 schema.sql과 migrations에서 만드는 테이블입니다. 컬럼 정의는 같은 폴더의 SQL을 기준으로 합니다.</p>
+
+  <h2>10. 초기 데이터</h2>
+  <table>
+    <tr><th>데이터</th><th>어디서 만들어지나</th></tr>
+    <tr><td>역할 6종</td><td>마이그레이션 010</td></tr>
+    <tr><td>메뉴와 역할별 권한</td><td>마이그레이션 010의 menus, role_menu_permissions</td></tr>
+    <tr><td>학교·학과</td><td>시스템 관리자가 코드 관리 화면에서 등록합니다.</td></tr>
+    <tr><td>메인 현황</td><td>site_stats는 서버 기동 때 준비됩니다.</td></tr>
+  </table>
+</body>
+</html>

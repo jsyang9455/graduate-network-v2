@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>내 프로필 - 전북지역 졸업생 네트워크</title>
+    <link rel="icon" type="image/png" href="images/logo-symbol.png?v=20261228">
+    <link rel="stylesheet" href="css/style.css?v=20261228">
+    <link rel="stylesheet" href="css/dashboard.css?v=20261228">
+    <link rel="stylesheet" href="css/theme.css?v=20261228">
+</head>
+<body>
+    <header id="mainHeader">
+        <nav>
+            <div class="logo">
+                <img src="images/logo-jjobb.png?v=20261228" alt="JJOBB 전북지역 졸업생 취업지원플랫폼" class="logo-img" width="150" height="32">
+            </div>
+            <ul class="nav-links">
+                <li><a href="dashboard.html">대시보드</a></li>
+                <li><a href="jobs.html">채용 정보</a></li>
+                <li><a href="networking.html">JJOBB 밴드</a></li>
+                <li><a href="counseling.html">진로 상담</a></li>
+                <li><a href="help.html">도움말</a></li>
+            </ul>
+            <div class="user-menu">
+                <span class="user-name" id="userName"></span>
+                <button onclick="auth.logout()" class="btn-logout">로그아웃</button>
+            </div>
+        </nav>
+    </header>
+
+    <div class="dashboard-container">
+        <aside class="sidebar">
+            <div class="sidebar-menu">
+                <a href="index.html" class="menu-item">
+                    <span class="icon" data-icon="home" aria-hidden="true"></span>
+                    <span>홈</span>
+                </a>
+                <a href="dashboard.html" class="menu-item">
+                    <span class="icon" data-icon="dashboard" aria-hidden="true"></span>
+                    <span>대시보드</span>
+                </a>
+                <a href="profile.html" class="menu-item active">
+                    <span class="icon" data-icon="profile" aria-hidden="true"></span>
+                    <span>내 프로필</span>
+                </a>
+                <a href="jobs.html" class="menu-item" data-menu="jobs">
+                    <span class="icon" data-icon="jobs" aria-hidden="true"></span>
+                    <span>채용 정보</span>
+                </a>
+                <a href="job-create.html" class="menu-item" id="companyJobCreateMenu" data-menu="jobs" style="display: none;">
+                    <span class="icon" data-icon="create" aria-hidden="true"></span>
+                    <span>공고 등록</span>
+                </a>
+                <a href="company-profile.html" class="menu-item" id="companyProfileMenu" style="display: none;">
+                    <span class="icon" data-icon="company" aria-hidden="true"></span>
+                    <span>기업 프로필</span>
+                </a>
+                <a href="networking.html" class="menu-item" data-menu="community">
+                    <span class="icon" data-icon="network" aria-hidden="true"></span>
+                    <span>JJOBB 밴드</span>
+                </a>
+                <a href="counseling.html" class="menu-item" id="counselingMenu" data-menu="counseling">
+                    <span class="icon" data-icon="counsel" aria-hidden="true"></span>
+                    <span>진로 상담</span>
+                </a>
+                <a href="counseling-journal.html" class="menu-item" id="journalMenu" data-menu="counseling">
+                    <span class="icon" data-icon="journal" aria-hidden="true"></span>
+                    <span>상담일지</span>
+                </a>
+                <a href="career.html" class="menu-item" id="careerMenu" data-menu="resumes">
+                    <span class="icon" data-icon="career" aria-hidden="true"></span>
+                    <span>경력 관리</span>
+                </a>
+                <a href="education-programs.html" class="menu-item">
+                    <span class="icon" data-icon="education" aria-hidden="true"></span>
+                    <span>교육 프로그램</span>
+                </a>
+                <div style="border-top: 1px solid #e5e7eb; margin: 1rem 0; padding-top: 1rem;">
+                    <p style="padding: 0 1rem; color: #6b7280; font-size: 0.875rem; font-weight: 600;">공지사항</p>
+                </div>
+                <a href="job-fair.html" class="menu-item">
+                    <span class="icon" data-icon="company" aria-hidden="true"></span>
+                    <span>취업 박람회</span>
+                </a>
+                <a href="industry-visit.html" class="menu-item">
+                    <span class="icon" data-icon="visit" aria-hidden="true"></span>
+                    <span>산업체 견학</span>
+                </a>
+                <a href="certification-support.html" class="menu-item">
+                    <span class="icon" data-icon="cert" aria-hidden="true"></span>
+                    <span>청년취업지원</span>
+                </a>
+                <!-- 관리자 메뉴 -->
+                <div id="adminMenuSection" style="display: none;">
+                    <div style="border-top: 1px solid #e5e7eb; margin: 1rem 0; padding-top: 1rem;">
+                        <p style="padding: 0 1rem; color: #6b7280; font-size: 0.875rem; font-weight: 600;">관리자 메뉴</p>
+                    </div>
+                    <a href="admin-users.html" class="menu-item">
+                        <span class="icon" data-icon="users" aria-hidden="true"></span>
+                        <span>회원 관리</span>
+                    </a>
+                    <a href="admin-jobs.html" class="menu-item">
+                        <span class="icon" data-icon="jobs" aria-hidden="true"></span>
+                        <span>채용공고 관리</span>
+                    </a>
+                    <a href="admin-board.html" class="menu-item">
+                        <span class="icon" data-icon="board" aria-hidden="true"></span>
+                        <span>게시판 관리</span>
+                    </a>
+                    <a href="admin-codes.html" class="menu-item">
+                        <span class="icon" data-icon="settings" aria-hidden="true"></span>
+                        <span>코드 관리</span>
+                    </a>
+                    <a href="admin-announcements.html" class="menu-item">
+                        <span class="icon" data-icon="announce" aria-hidden="true"></span>
+                        <span>공지사항 관리</span>
+                    </a>
+                </div>
+            </div>
+        </aside>
+
+        <main class="main-content">
+            <div class="profile-container">
+                <h1>프로필 관리</h1>
+                <div id="profileContent">
+                    <!-- Student/Graduate Profile -->
+                    <div id="studentProfile" style="display: none;">
+                        <div class="profile-section">
+                            <div class="profile-header">
+                                <div class="profile-avatar">
+                                    <span id="profileInitial">?</span>
+                                </div>
+                                <div class="profile-info">
+                                    <h2 id="profileName">이름</h2>
+                                    <p id="profileEmail">이메일</p>
+                                    <p id="profileType">사용자 유형</p>
+                                </div>
+                                <button class="btn btn-primary" onclick="editProfile()">프로필 수정</button>
+                                <button class="btn btn-danger" onclick="openWithdrawModal()" style="background:#ef4444;border-color:#ef4444;">회원 탈퇴</button>
+                            </div>
+                        </div>
+
+                        <div class="profile-section">
+                            <h3>📚 학적 정보</h3>
+                            <div class="info-grid">
+                                <div class="info-item">
+                                    <label>학교</label>
+                                    <p id="profileSchool">-</p>
+                                </div>
+                                <div class="info-item">
+                                    <label>전공</label>
+                                    <p id="profileMajor">-</p>
+                                </div>
+                                <div class="info-item">
+                                    <label>학과명</label>
+                                    <p id="profileDepartmentName">-</p>
+                                </div>
+                                <div class="info-item">
+                                    <label>졸업년도</label>
+                                    <p id="profileGradYear">-</p>
+                                </div>
+                                <div class="info-item">
+                                    <label>희망 직종</label>
+                                    <p id="profileDesiredJob">-</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="profile-section">
+                            <h3>📞 연락처 정보</h3>
+                            <div class="info-grid">
+                                <div class="info-item">
+                                    <label>전화번호</label>
+                                    <p id="profilePhone">-</p>
+                                </div>
+                                <div class="info-item">
+                                    <label>이메일</label>
+                                    <p id="profileEmailDetail">-</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="profile-section">
+                            <h3>💼 활동 통계</h3>
+                            <div class="stats-grid">
+                                <div class="stat-card-small">
+                                    <div class="stat-number" id="statApplications">0</div>
+                                    <div class="stat-label">지원 현황</div>
+                                </div>
+                                <div class="stat-card-small">
+                                    <div class="stat-number" id="statConnections">0</div>
+                                    <div class="stat-label">네트워크</div>
+                                </div>
+                                <div class="stat-card-small">
+                                    <div class="stat-number" id="statMessages">0</div>
+                                    <div class="stat-label">메시지</div>
+                                </div>
+                                <div class="stat-card-small">
+                                    <div class="stat-number" id="statCounseling">0</div>
+                                    <div class="stat-label">상담 기록</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Teacher Profile -->
+                    <div id="teacherProfile" style="display: none;">
+                        <div class="profile-section">
+                            <div class="profile-header">
+                                <div class="profile-avatar">
+                                    <span id="teacherInitial">?</span>
+                                </div>
+                                <div class="profile-info">
+                                    <h2 id="teacherName">선생님 이름</h2>
+                                    <p id="teacherEmail">이메일</p>
+                                    <p>🏫 교사</p>
+                                </div>
+                                <button class="btn btn-primary" onclick="editProfile()">프로필 수정</button>
+                                <button class="btn btn-danger" onclick="openWithdrawModal()" style="background:#ef4444;border-color:#ef4444;">회원 탈퇴</button>
+                            </div>
+                        </div>
+
+                        <div class="profile-section">
+                            <h3>🏫 근무 정보</h3>
+                            <div class="info-grid">
+                                <div class="info-item">
+                                    <label>소속 학교</label>
+                                    <p id="teacherSchool">-</p>
+                                </div>
+                                <div class="info-item">
+                                    <label>담당 과목</label>
+                                    <p id="teacherSubject">전체</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="profile-section">
+                            <h3>📞 연락처 정보</h3>
+                            <div class="info-grid">
+                                <div class="info-item">
+                                    <label>이메일</label>
+                                    <p id="teacherEmailDetail">-</p>
+                                </div>
+                                <div class="info-item">
+                                    <label>전화번호</label>
+                                    <p id="teacherPhone">-</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="profile-section">
+                            <h3>📊 활동 통계</h3>
+                            <div class="stats-grid">
+                                <div class="stat-card-small">
+                                    <div class="stat-number" id="statCounselingRequests">0</div>
+                                    <div class="stat-label">상담 요청</div>
+                                </div>
+                                <div class="stat-card-small">
+                                    <div class="stat-number" id="statStudents">0</div>
+                                    <div class="stat-label">상담 학생</div>
+                                </div>
+                                <div class="stat-card-small">
+                                    <div class="stat-number" id="statTeacherMessages">0</div>
+                                    <div class="stat-label">메시지</div>
+                                </div>
+                                <div class="stat-card-small">
+                                    <div class="stat-number" id="statTeacherNetwork">0</div>
+                                    <div class="stat-label">네트워크</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 비밀번호 변경 (모든 회원 유형 공통) -->
+                    <div class="profile-section">
+                        <h3>🔒 비밀번호 변경</h3>
+                        <form id="changePasswordForm" style="max-width:420px;">
+                            <div class="form-group">
+                                <label for="currentPassword">현재 비밀번호</label>
+                                <input type="password" id="currentPassword" autocomplete="current-password" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="newPassword">새 비밀번호 (8자 이상)</label>
+                                <input type="password" id="newPassword" autocomplete="new-password" minlength="8" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="newPasswordConfirm">새 비밀번호 확인</label>
+                                <input type="password" id="newPasswordConfirm" autocomplete="new-password" minlength="8" required>
+                            </div>
+                            <p id="changePasswordMsg" role="status" style="display:none;margin:0 0 0.75rem;"></p>
+                            <button type="submit" class="btn btn-primary">비밀번호 변경</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- 회원 탈퇴 모달 -->
+    <div id="withdrawModal" class="modal" style="display: none;">
+        <div class="modal-content" style="max-width: 480px;">
+            <div class="modal-header" style="background:#fff1f2;">
+                <h2 style="color:#b91c1c;">⚠️ 회원 탈퇴</h2>
+                <span class="close" onclick="closeWithdrawModal()">&times;</span>
+            </div>
+            <div class="modal-body">
+                <p style="color:#374151;margin-bottom:1rem;">탈퇴하면 계정과 모든 자료를 사용할 수 없게 됩니다. 같은 이메일로 다시 가입할 수 있지만 새 계정으로 만들어지며, 이력서·상담 등 이전 자료는 이어지지 않습니다.</p>
+                <div class="form-group">
+                    <label style="font-weight:600;">탈퇴 사유 <span style="color:#9ca3af;font-weight:normal;">(선택)</span></label>
+                    <textarea id="withdrawReason" rows="4" placeholder="탈퇴 사유를 입력해주세요..." style="width:100%;padding:0.75rem;border:2px solid #e5e7eb;border-radius:8px;resize:vertical;font-size:0.95rem;"></textarea>
+                </div>
+                <div class="form-group">
+                    <label style="font-weight:600;">확인 문구 입력 <span style="color:#ef4444;">*</span></label>
+                    <p style="font-size:0.85rem;color:#6b7280;margin-bottom:0.5rem;">탈퇴를 확인하려면 아래에 <strong>"탈퇴합니다"</strong>를 입력하세요.</p>
+                    <input type="text" id="withdrawConfirmText" placeholder="탈퇴합니다" style="width:100%;padding:0.75rem;border:2px solid #e5e7eb;border-radius:8px;font-size:0.95rem;">
+                </div>
+                <div style="display:flex;gap:0.75rem;justify-content:flex-end;margin-top:1.5rem;">
+                    <button onclick="closeWithdrawModal()" class="btn btn-secondary">취소</button>
+                    <button onclick="confirmWithdraw()" id="withdrawBtn" class="btn" style="background:#ef4444;color:#fff;border:none;padding:0.75rem 1.5rem;border-radius:8px;font-weight:600;cursor:pointer;">탈퇴하기</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 프로필 수정 모달 -->
+    <div id="editProfileModal" class="modal" style="display: none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>프로필 수정</h2>
+                <span class="close" onclick="closeEditModal()">&times;</span>
+            </div>
+            <div class="modal-body">
+                <form id="editProfileForm">
+                    <div class="form-group">
+                        <label>이름</label>
+                        <input type="text" id="editName" required>
+                    </div>
+                    <div class="form-group">
+                        <label>이메일</label>
+                        <input type="email" id="editEmail" required>
+                    </div>
+                    <div class="form-group">
+                        <label>전화번호</label>
+                        <input type="tel" id="editPhone">
+                    </div>
+                    
+                    <!-- Student/Graduate Fields -->
+                    <div id="editStudentFields" style="display: none;">
+                        <div class="form-group">
+                            <label>학교</label>
+                            <input type="text" id="editSchool">
+                        </div>
+                        <div class="form-group">
+                            <label>전공 (선택사항)</label>
+                            <select id="editMajor">
+                                <option value="">전공 선택 (선택사항)</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>학과명</label>
+                            <input type="text" id="editDepartmentName" placeholder="예: 기계설계과, 전기제어과">
+                        </div>
+                        <div class="form-group">
+                            <label>졸업년도</label>
+                            <input type="number" id="editGradYear" min="1980" max="2030">
+                        </div>
+                        <div class="form-group">
+                            <label>희망 직종</label>
+                            <input type="text" id="editDesiredJob" placeholder="예: 전기기사, 용접사, IT개발자">
+                        </div>
+                    </div>
+
+                    <!-- Teacher Fields -->
+                    <div id="editTeacherFields" style="display: none;">
+                        <div class="form-group">
+                            <label>소속 학교</label>
+                            <input type="text" id="editTeacherSchool">
+                        </div>
+                        <div class="form-group">
+                            <label>담당 과목</label>
+                            <input type="text" id="editSubject">
+                        </div>
+                    </div>
+
+                    <div class="form-actions">
+                        <button type="submit" class="btn btn-primary">저장</button>
+                        <button type="button" onclick="closeEditModal()" class="btn btn-secondary">취소</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/api.js?v=20261228b"></script>
+    <script src="js/auth.js?v=20261228"></script>
+    <script src="js/nav.js?v=20261228"></script>
+    <script>
+        let currentUserData = null;
+
+        async function loadMajorsForEdit() {
+            const majorSelect = document.getElementById('editMajor');
+            if (!majorSelect) return;
+            try {
+                const response = await api.get('/majors');
+                const majors = response.majors || [];
+                while (majorSelect.options.length > 1) majorSelect.remove(1);
+                majors.forEach(m => {
+                    const opt = document.createElement('option');
+                    opt.value = m.name; opt.textContent = m.name;
+                    majorSelect.appendChild(opt);
+                });
+            } catch (e) {
+                const defaults = ['기계과','전기과','전자과','자동화과','정보통신과','화학공업과','건축과','토목과','컴퓨터과'];
+                while (majorSelect.options.length > 1) majorSelect.remove(1);
+                defaults.forEach(m => {
+                    const opt = document.createElement('option');
+                    opt.value = m; opt.textContent = m;
+                    majorSelect.appendChild(opt);
+                });
+            }
+        }
+
+        async function loadUserFromAPI() {
+            try {
+                const response = await api.get('/auth/me');
+                if (response && response.user) {
+                    currentUserData = response.user;
+                    auth.setUser(currentUserData);
+                    return currentUserData;
+                }
+            } catch (e) {
+                console.warn('API 조회 실패:', e.message);
+            }
+            return auth.getCurrentUser();
+        }
+
+        document.addEventListener('DOMContentLoaded', async function() {
+            if (!auth.requireAuth()) return;
+
+            const user = auth.getCurrentUser();
+            if (!user) return;
+
+            const freshUser = await loadUserFromAPI();
+            if (!freshUser) {
+                auth.logout();
+                return;
+            }
+
+            if (freshUser.user_type === 'admin') {
+                const adminSection = document.getElementById('adminMenuSection');
+                if (adminSection) adminSection.style.display = 'block';
+            }
+            if (freshUser.user_type === 'teacher') {
+                const careerMenu = document.getElementById('careerMenu');
+                if (careerMenu) careerMenu.style.display = 'none';
+            }
+
+            document.getElementById('userName').textContent = freshUser.name || '';
+
+            if (freshUser.user_type === 'teacher') showTeacherProfile(freshUser);
+            else showStudentProfile(freshUser);
+
+            const form = document.getElementById('editProfileForm');
+            if (form) {
+                form.addEventListener('submit', function(e) {
+                    e.preventDefault();
+                    saveProfile();
+                });
+            }
+        });
+
+        document.getElementById('changePasswordForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const form = e.target;
+            const msg = document.getElementById('changePasswordMsg');
+            const show = (text, ok) => {
+                msg.textContent = text;
+                msg.style.color = ok ? '#15803d' : '#b91c1c';
+                msg.style.display = 'block';
+            };
+            const current = document.getElementById('currentPassword').value;
+            const next = document.getElementById('newPassword').value;
+            if (next !== document.getElementById('newPasswordConfirm').value) {
+                show('새 비밀번호가 서로 다릅니다.', false);
+                return;
+            }
+            const btn = form.querySelector('button[type="submit"]');
+            btn.disabled = true;
+            try {
+                await api.auth.changePassword(current, next);
+                form.reset();
+                show('비밀번호가 변경되었습니다.', true);
+            } catch (error) {
+                show(/Current password/.test(error.message || '')
+                    ? '현재 비밀번호가 올바르지 않습니다.'
+                    : '비밀번호를 변경하지 못했습니다. 다시 로그인한 뒤 시도해주세요.', false);
+            } finally {
+                btn.disabled = false;
+            }
+        });
+
+        function showStudentProfile(user) {
+            document.getElementById('studentProfile').style.display = 'block';
+            document.getElementById('teacherProfile').style.display = 'none';
+
+            document.getElementById('profileInitial').textContent = user.name ? user.name.charAt(0) : '?';
+            document.getElementById('profileName').textContent = user.name || '이름 없음';
+            document.getElementById('profileEmail').textContent = user.email || '';
+            const typeText = user.user_type === 'student' ? '재학생' : user.user_type === 'graduate' ? '졸업생' : '사용자';
+            document.getElementById('profileType').textContent = '📚 ' + typeText;
+
+            document.getElementById('profileSchool').textContent = user.school_name || user.schoolName || '-';
+            document.getElementById('profileMajor').textContent = user.major || '-';
+            document.getElementById('profileDepartmentName').textContent = user.department_name || '-';
+            document.getElementById('profileGradYear').textContent = user.graduation_year || user.graduationYear || '-';
+            document.getElementById('profileDesiredJob').textContent = user.desired_job || user.desiredJob || '-';
+            document.getElementById('profilePhone').textContent = user.phone || '-';
+            document.getElementById('profileEmailDetail').textContent = user.email || '-';
+
+            document.getElementById('statApplications').textContent = 0;
+            document.getElementById('statConnections').textContent = 0;
+            document.getElementById('statMessages').textContent = 0;
+            document.getElementById('statCounseling').textContent = 0;
+            loadProfileActivityStats(user);
+        }
+
+        // REQ-PLT-001: 활동 통계는 API에서 조회 (localStorage 저장 없음)
+        async function loadProfileActivityStats(user) {
+            const isTeacher = user.user_type === 'teacher';
+            const setStat = (id, value) => {
+                const el = document.getElementById(id);
+                if (el) el.textContent = value;
+            };
+            const safe = (p) => p.catch(() => null);
+            const [apps, inbox, sent, counseling, conns] = await Promise.all([
+                isTeacher ? Promise.resolve(null) : safe(api.get('/jobs/my/applications')),
+                safe(api.get('/messages/inbox')),
+                safe(api.get('/messages/sent')),
+                safe(api.get('/counseling')),
+                safe(api.get('/networking/connections')),
+            ]);
+            const msgCount = ((inbox && inbox.messages) || []).length + ((sent && sent.messages) || []).length;
+            const connCount = ((conns && conns.connections) || []).length;
+            const sessions = (counseling && counseling.sessions) || [];
+            if (isTeacher) {
+                const mine = sessions.filter((x) => String(x.counselor_id) === String(user.id));
+                setStat('statCounselingRequests', mine.length);
+                setStat('statStudents', new Set(mine.map((x) => x.user_id)).size);
+                setStat('statTeacherMessages', msgCount);
+                setStat('statTeacherNetwork', connCount);
+            } else {
+                setStat('statApplications', ((apps && apps.applications) || []).length);
+                setStat('statConnections', connCount);
+                setStat('statMessages', msgCount);
+                setStat('statCounseling', sessions.filter((x) => String(x.user_id) === String(user.id)).length);
+            }
+        }
+
+        function showTeacherProfile(user) {
+            document.getElementById('studentProfile').style.display = 'none';
+            document.getElementById('teacherProfile').style.display = 'block';
+
+            document.getElementById('teacherInitial').textContent = user.name ? user.name.charAt(0) : '?';
+            document.getElementById('teacherName').textContent = user.name || '이름 없음';
+            document.getElementById('teacherEmail').textContent = user.email || '';
+            document.getElementById('teacherSchool').textContent = user.school_name || user.schoolName || '-';
+            document.getElementById('teacherSubject').textContent = user.subject || '전체';
+            document.getElementById('teacherEmailDetail').textContent = user.email || '-';
+            document.getElementById('teacherPhone').textContent = user.phone || '-';
+
+            document.getElementById('statCounselingRequests').textContent = 0;
+            document.getElementById('statStudents').textContent = 0;
+            document.getElementById('statTeacherMessages').textContent = 0;
+            document.getElementById('statTeacherNetwork').textContent = 0;
+            loadProfileActivityStats(user);
+        }
+
+        async function editProfile() {
+            const user = currentUserData || auth.getCurrentUser();
+            if (!user) return;
+
+            await loadMajorsForEdit();
+            document.getElementById('editProfileModal').style.display = 'flex';
+
+            document.getElementById('editName').value = user.name || '';
+            document.getElementById('editEmail').value = user.email || '';
+            document.getElementById('editPhone').value = user.phone || '';
+
+            if (user.user_type === 'student' || user.user_type === 'graduate') {
+                document.getElementById('editStudentFields').style.display = 'block';
+                document.getElementById('editTeacherFields').style.display = 'none';
+
+                document.getElementById('editSchool').value = user.school_name || user.schoolName || '';
+                document.getElementById('editDepartmentName').value = user.department_name || '';
+                document.getElementById('editGradYear').value = user.graduation_year || user.graduationYear || '';
+                document.getElementById('editDesiredJob').value = user.desired_job || user.desiredJob || '';
+
+                const majorSelect = document.getElementById('editMajor');
+                const currentMajor = user.major || '';
+                if (currentMajor && !Array.from(majorSelect.options).some(o => o.value === currentMajor)) {
+                    const opt = document.createElement('option');
+                    opt.value = currentMajor; opt.textContent = currentMajor;
+                    majorSelect.appendChild(opt);
+                }
+                majorSelect.value = currentMajor;
+            } else if (user.user_type === 'teacher') {
+                document.getElementById('editStudentFields').style.display = 'none';
+                document.getElementById('editTeacherFields').style.display = 'block';
+                document.getElementById('editTeacherSchool').value = user.school_name || user.schoolName || '';
+                document.getElementById('editSubject').value = user.subject || '';
+            }
+        }
+
+        function closeEditModal() {
+            document.getElementById('editProfileModal').style.display = 'none';
+        }
+
+        function openWithdrawModal() {
+            document.getElementById('withdrawReason').value = '';
+            document.getElementById('withdrawConfirmText').value = '';
+            document.getElementById('withdrawModal').style.display = 'flex';
+        }
+
+        function closeWithdrawModal() {
+            document.getElementById('withdrawModal').style.display = 'none';
+        }
+
+        async function confirmWithdraw() {
+            const confirmText = document.getElementById('withdrawConfirmText').value.trim();
+            if (confirmText !== '탈퇴합니다') {
+                alert('"탈퇴합니다"를 정확히 입력해주세요.');
+                return;
+            }
+            const reason = document.getElementById('withdrawReason').value.trim();
+            const btn = document.getElementById('withdrawBtn');
+            btn.textContent = '처리 중...';
+            btn.disabled = true;
+            try {
+                await api.post('/users/withdraw', { reason: reason || null });
+                alert('회원 탈퇴가 완료되었습니다. 이용해주셔서 감사합니다.');
+                auth.logout();
+            } catch (error) {
+                console.error('탈퇴 오류:', error);
+                alert('탈퇴 처리 중 오류가 발생했습니다: ' + (error.message || '다시 시도해주세요.'));
+                btn.textContent = '탈퇴하기';
+                btn.disabled = false;
+            }
+        }
+
+        async function saveProfile() {
+            const user = currentUserData || auth.getCurrentUser();
+            if (!user) return;
+
+            const btn = document.querySelector('#editProfileForm button[type="submit"]');
+            const origText = btn.textContent;
+            btn.textContent = '저장 중...';
+            btn.disabled = true;
+
+            try {
+                const updateData = {
+                    name: document.getElementById('editName').value,
+                    phone: document.getElementById('editPhone').value,
+                };
+
+                if (user.user_type === 'student' || user.user_type === 'graduate') {
+                    updateData.school_name = document.getElementById('editSchool').value;
+                    updateData.major = document.getElementById('editMajor').value;
+                    updateData.department_name = document.getElementById('editDepartmentName').value;
+                    updateData.graduation_year = document.getElementById('editGradYear').value ? parseInt(document.getElementById('editGradYear').value) : null;
+                    updateData.desired_job = document.getElementById('editDesiredJob').value;
+                } else if (user.user_type === 'teacher') {
+                    updateData.school_name = document.getElementById('editTeacherSchool').value;
+                }
+
+                const response = await api.put('/users/profile', updateData);
+                if (response && response.user) {
+                    const updatedUser = Object.assign({}, user, response.user);
+                    auth.setUser(updatedUser);
+                    currentUserData = updatedUser;
+                }
+
+                closeEditModal();
+                alert('프로필이 업데이트되었습니다.');
+
+                const freshUser = await loadUserFromAPI();
+                if (freshUser.user_type === 'teacher') showTeacherProfile(freshUser);
+                else showStudentProfile(freshUser);
+
+            } catch (error) {
+                console.error('프로필 저장 오류:', error);
+                alert('프로필 저장에 실패했습니다: ' + (error.message || '다시 시도해주세요.'));
+            } finally {
+                btn.textContent = origText;
+                btn.disabled = false;
+            }
+        }
+    </script>
+</body>
+</html>

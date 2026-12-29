@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>대시보드 - 전북지역 졸업생 네트워크</title>
+    <link rel="icon" type="image/png" href="images/logo-symbol.png?v=20261228">
+    <link rel="stylesheet" href="css/style.css?v=20261228">
+    <link rel="stylesheet" href="css/dashboard.css?v=20261228">
+    <link rel="stylesheet" href="css/theme.css?v=20261228">
+</head>
+<body>
+    <header id="mainHeader">
+        <nav>
+            <div class="logo">
+                <img id="brandLogo" src="images/logo-jjobb.png?v=20261228" alt="JJOBB 전북지역 졸업생 취업지원플랫폼" class="logo-img" data-school-brand="logo" data-default-src="images/logo-jjobb.png?v=20261228" width="150" height="32">
+                <span id="schoolContextLabel" class="logo-tagline">전북 직업계고 졸업생 취업 네트워크</span>
+            </div>
+            <ul class="nav-links">
+                <li><a href="dashboard.html" class="active">대시보드</a></li>
+                <li><a href="jobs.html">채용 정보</a></li>
+                <li><a href="networking.html">JJOBB 밴드</a></li>
+                <li><a href="counseling.html">진로 상담</a></li>
+                <li><a href="help.html">도움말</a></li>
+            </ul>
+            <div class="user-menu">
+                <span class="user-name" id="userName"></span>
+                <button onclick="auth.logout()" class="btn-logout">로그아웃</button>
+            </div>
+        </nav>
+    </header>
+
+    <div class="dashboard-container">
+        <aside class="sidebar">
+            <div class="sidebar-menu">
+                <a href="index.html" class="menu-item">
+                    <span class="icon" data-icon="home" aria-hidden="true"></span>
+                    <span>홈</span>
+                </a>
+                <a href="dashboard.html" class="menu-item active">
+                    <span class="icon" data-icon="dashboard" aria-hidden="true"></span>
+                    <span>대시보드</span>
+                </a>
+                <a href="profile.html" class="menu-item">
+                    <span class="icon" data-icon="profile" aria-hidden="true"></span>
+                    <span>내 프로필</span>
+                </a>
+                <a href="jobs.html" class="menu-item" data-menu="jobs">
+                    <span class="icon" data-icon="jobs" aria-hidden="true"></span>
+                    <span>채용 정보</span>
+                </a>
+                <a href="job-create.html" class="menu-item" id="companyJobCreateMenu" data-menu="jobs" style="display: none;">
+                    <span class="icon" data-icon="create" aria-hidden="true"></span>
+                    <span>공고 등록</span>
+                </a>
+                <a href="company-profile.html" class="menu-item" id="companyProfileMenu" style="display: none;">
+                    <span class="icon" data-icon="company" aria-hidden="true"></span>
+                    <span>기업 프로필</span>
+                </a>
+                <a href="networking.html" class="menu-item" data-menu="community">
+                    <span class="icon" data-icon="network" aria-hidden="true"></span>
+                    <span>JJOBB 밴드</span>
+                </a>
+                <a href="counseling.html" class="menu-item" id="counselingMenu" data-menu="counseling">
+                    <span class="icon" data-icon="counsel" aria-hidden="true"></span>
+                    <span>진로 상담</span>
+                </a>
+                <a href="counseling-journal.html" class="menu-item" id="journalMenu" data-menu="counseling">
+                    <span class="icon" data-icon="journal" aria-hidden="true"></span>
+                    <span>상담일지</span>
+                </a>
+                <a href="career.html" class="menu-item" id="careerMenu" data-menu="resumes">
+                    <span class="icon" data-icon="career" aria-hidden="true"></span>
+                    <span>경력 관리</span>
+                </a>
+                <a href="education-programs.html" class="menu-item">
+                    <span class="icon" data-icon="education" aria-hidden="true"></span>
+                    <span>교육 프로그램</span>
+                </a>
+                <div style="border-top: 1px solid #e5e7eb; margin: 1rem 0; padding-top: 1rem;">
+                    <p style="padding: 0 1rem; color: #6b7280; font-size: 0.875rem; font-weight: 600;">공지사항</p>
+                </div>
+                <a href="job-fair.html" class="menu-item">
+                    <span class="icon" data-icon="company" aria-hidden="true"></span>
+                    <span>취업 박람회</span>
+                </a>
+                <a href="industry-visit.html" class="menu-item">
+                    <span class="icon" data-icon="visit" aria-hidden="true"></span>
+                    <span>산업체 견학</span>
+                </a>
+                <a href="certification-support.html" class="menu-item">
+                    <span class="icon" data-icon="cert" aria-hidden="true"></span>
+                    <span>청년취업지원</span>
+                </a>
+                <!-- 관리자 메뉴 -->
+                <div id="adminMenuSection" class="rbac-pending" style="display: none;">
+                    <div style="border-top: 1px solid #e5e7eb; margin: 1rem 0; padding-top: 1rem;">
+                        <p style="padding: 0 1rem; color: #6b7280; font-size: 0.875rem; font-weight: 600;">관리자 메뉴</p>
+                    </div>
+                    <a href="admin-users.html" class="menu-item" data-menu="users" data-menu-min="write">
+                        <span class="icon" data-icon="users" aria-hidden="true"></span>
+                        <span>회원 관리</span>
+                    </a>
+                    <a href="admin-permissions.html" class="menu-item" data-menu="schools" data-menu-min="manage">
+                        <span class="icon" data-icon="lock" aria-hidden="true"></span>
+                        <span>권한 매트릭스</span>
+                    </a>
+                    <a href="admin-jobs.html" class="menu-item" data-menu="jobs" data-menu-min="manage">
+                        <span class="icon" data-icon="jobs" aria-hidden="true"></span>
+                        <span>채용공고 관리</span>
+                    </a>
+                    <a href="admin-board.html" class="menu-item" data-menu="community" data-menu-min="manage">
+                        <span class="icon" data-icon="board" aria-hidden="true"></span>
+                        <span>게시판 관리</span>
+                    </a>
+                    <a href="admin-codes.html" class="menu-item" data-menu="schools" data-menu-min="write">
+                        <span class="icon" data-icon="settings" aria-hidden="true"></span>
+                        <span>코드 관리</span>
+                    </a>
+                    <a href="admin-announcements.html" class="menu-item" data-menu="field_trips" data-menu-min="write">
+                        <span class="icon" data-icon="announce" aria-hidden="true"></span>
+                        <span>공지사항 관리</span>
+                    </a>
+                </div>
+            </div>
+        </aside>
+
+        <main class="main-content">
+            <div class="welcome-section">
+                <div class="school-brand-row">
+                    <img id="welcomeSchoolLogo" class="school-brand-logo" src="images/logo-jjobb.png?v=20261228" alt="" hidden>
+                    <p id="welcomeSchoolName" class="welcome-school-name school-brand-name" hidden></p>
+                </div>
+                <h1 id="welcomeMessage">환영합니다!</h1>
+                <p id="welcomeSubtext">오늘도 좋은 하루 되세요</p>
+            </div>
+
+            <section class="dashboard-section" id="employmentStatsSection" style="margin-bottom:1.25rem;">
+                <div class="section-header">
+                    <h2>취업·지원 통계</h2>
+                </div>
+                <div id="employmentStatsBody" class="stats-grid">
+                    <p style="text-align:center;color:#6b7280;padding:1rem;">통계를 불러오는 중...</p>
+                </div>
+            </section>
+
+            <!-- 학생/졸업생 대시보드 -->
+            <div id="defaultDashboard" class="dashboard-content">
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-icon" data-icon="jobs" aria-hidden="true"></div>
+                        <div class="stat-info">
+                            <h3 id="newJobCount">0</h3>
+                            <p>신규 채용공고</p>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon" data-icon="inbox" aria-hidden="true"></div>
+                        <div class="stat-info">
+                            <h3 id="applicationCount">0</h3>
+                            <p>지원 현황</p>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon" data-icon="network" aria-hidden="true"></div>
+                        <div class="stat-info">
+                            <h3 id="networkCount">0</h3>
+                            <p>네트워크 연결</p>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon" data-icon="counsel" aria-hidden="true"></div>
+                        <div class="stat-info">
+                            <h3 id="messageCount">0</h3>
+                            <p>새 메시지</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="dashboard-sections">
+                    <section class="dashboard-section">
+                        <div class="section-header">
+                            <h2>알림</h2>
+                        </div>
+                        <div id="inAppNotifications" class="news-list">
+                            <p style="text-align: center; color: #6b7280; padding: 2rem;">알림을 불러오는 중...</p>
+                        </div>
+                    </section>
+
+                    <section class="dashboard-section" id="myApplicationsSection" style="display:none;">
+                        <div class="section-header">
+                            <h2>내 지원 내역</h2>
+                        </div>
+                        <div id="myApplicationsList" class="news-list"></div>
+                    </section>
+
+                    <section class="dashboard-section">
+                        <div class="section-header">
+                            <h2>추천 채용공고</h2>
+                            <a href="jobs.html" class="section-link">전체보기 →</a>
+                        </div>
+                        <div id="recommendedJobs" class="jobs-list">
+                            <p style="text-align: center; color: #6b7280; padding: 2rem;">채용공고를 불러오는 중...</p>
+                        </div>
+                    </section>
+
+                    <section class="dashboard-section">
+                        <div class="section-header">
+                            <h2>최근 소식</h2>
+                        </div>
+                        <div id="recentNews" class="news-list">
+                            <p style="text-align: center; color: #6b7280; padding: 2rem;">최근 소식을 불러오는 중...</p>
+                        </div>
+                    </section>
+
+                    <section class="dashboard-section">
+                        <div class="section-header">
+                            <h2>평생교육프로그램</h2>
+                        </div>
+                        <div id="educationPrograms" class="news-list">
+                            <p style="text-align: center; color: #6b7280; padding: 2rem;">교육프로그램을 불러오는 중...</p>
+                        </div>
+                    </section>
+                </div>
+            </div>
+
+            <!-- 기업 대시보드 -->
+            <div id="companyDashboard" class="dashboard-content" style="display: none;">
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-icon" data-icon="create" aria-hidden="true"></div>
+                        <div class="stat-info">
+                            <h3 id="activeJobCount">0</h3>
+                            <p>활성 채용공고</p>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon" data-icon="users" aria-hidden="true"></div>
+                        <div class="stat-info">
+                            <h3 id="totalApplicants">0</h3>
+                            <p>총 지원자</p>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon" data-icon="eye" aria-hidden="true"></div>
+                        <div class="stat-info">
+                            <h3 id="totalViews">0</h3>
+                            <p>조회수</p>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon" data-icon="check" aria-hidden="true"></div>
+                        <div class="stat-info">
+                            <h3 id="hiredCount">0</h3>
+                            <p>채용 완료</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="dashboard-sections">
+                    <section class="dashboard-section">
+                        <div class="section-header">
+                            <h2>내 채용공고</h2>
+                            <button id="createJobBtn" class="btn btn-primary">공고 등록</button>
+                        </div>
+                        <div id="jobPostingsList" class="company-jobs-list">
+                            <p style="text-align: center; color: #6b7280; padding: 2rem;">채용공고를 불러오는 중...</p>
+                        </div>
+                    </section>
+
+                    <section class="dashboard-section">
+                        <div class="section-header">
+                            <h2>최근 지원자</h2>
+                            <a href="jobs.html" class="section-link">채용 목록 →</a>
+                        </div>
+                        <div id="recentApplicantsList" class="applicants-list">
+                            <p style="text-align: center; color: #6b7280; padding: 2rem;">지원자 정보를 불러오는 중...</p>
+                        </div>
+                    </section>
+
+                    <section class="dashboard-section" id="companyCounselingSection">
+                        <div class="section-header">
+                            <h2>상담 신청 내역</h2>
+                            <a href="counseling.html" class="section-link">전체보기 →</a>
+                        </div>
+                        <div id="counselingRequestsList" class="counseling-requests-list">
+                            <p style="text-align: center; color: #6b7280; padding: 2rem;">상담 신청 내역을 불러오는 중...</p>
+                        </div>
+                    </section>
+
+                    <section class="dashboard-section">
+                        <div class="section-header">
+                            <h2>최근 소식</h2>
+                        </div>
+                        <div id="recentNewsCompany" class="news-list">
+                            <p style="text-align: center; color: #6b7280; padding: 2rem;">최근 소식을 불러오는 중...</p>
+                        </div>
+                    </section>
+
+                    <section class="dashboard-section">
+                        <div class="section-header">
+                            <h2>평생교육프로그램</h2>
+                        </div>
+                        <div id="educationProgramsCompany" class="news-list">
+                            <p style="text-align: center; color: #6b7280; padding: 2rem;">교육프로그램을 불러오는 중...</p>
+                        </div>
+                    </section>
+
+                    <section class="dashboard-section" id="journalSection" style="display:none;">
+                        <div class="section-header">
+                            <h2>상담일지</h2>
+                            <a href="counseling-journal.html" class="section-link">전체보기 →</a>
+                        </div>
+                        <div id="journalDashboardList" class="applicants-list">
+                            <p style="text-align: center; color: #6b7280; padding: 2rem;">상담일지를 불러오는 중...</p>
+                        </div>
+                    </section>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- 최근 소식 상세보기 모달 -->
+    <div id="newsDetailModal" class="modal" style="display: none;">
+        <div class="modal-content" style="max-width: 600px;">
+            <div class="modal-header">
+                <h2 id="newsDetailTitle">소식 제목</h2>
+                <button onclick="closeNewsDetailModal()" class="modal-close">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div id="newsDetailDate" style="color: #6b7280; margin-bottom: 1rem;"></div>
+                <div id="newsDetailTags" style="margin-bottom: 0.75rem;"></div>
+                <div id="newsDetailContent" style="white-space: pre-wrap; line-height: 1.6;"></div>
+            </div>
+            <div class="modal-footer" style="display:flex; gap:0.5rem; justify-content:flex-end;">
+                <button type="button" id="newsScrapBtn" onclick="toggleNewsScrap()" class="btn btn-secondary">스크랩</button>
+                <a href="networking.html" class="btn btn-secondary">JJOBB 밴드</a>
+                <button onclick="closeNewsDetailModal()" class="btn btn-secondary">닫기</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 교육프로그램 상세보기 모달 -->
+    <div id="educationDetailModal" class="modal" style="display: none;">
+        <div class="modal-content" style="max-width: 600px;">
+            <div class="modal-header">
+                <h2 id="educationDetailTitle">프로그램명</h2>
+                <button onclick="closeEducationDetailModal()" class="modal-close">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div style="margin-bottom: 1rem;">
+                    <strong>기간:</strong> <span id="educationDetailPeriod"></span>
+                </div>
+                <div style="margin-bottom: 1rem;">
+                    <strong>신청 마감일:</strong> <span id="educationDetailDeadline"></span>
+                </div>
+                <div style="margin-bottom: 1rem;">
+                    <strong>수강료:</strong> <span id="educationDetailFee"></span>
+                </div>
+                <div style="margin-top: 1.5rem;">
+                    <strong>프로그램 설명:</strong>
+                    <div id="educationDetailDescription" style="white-space: pre-wrap; line-height: 1.6; margin-top: 0.5rem;"></div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button onclick="closeEducationDetailModal()" class="btn btn-secondary">닫기</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/api.js?v=20261222"></script>
+    <script src="js/role-labels.js?v=20261215"></script>
+    <script src="js/auth.js?v=20261228"></script>
+    <script src="js/school-brand.js?v=20261228"></script>
+    <script src="js/nav.js?v=20261228"></script>
+    <script src="js/dashboard.js?v=20261222"></script>
+</body>
+</html>

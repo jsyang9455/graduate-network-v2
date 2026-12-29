@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <title>소스 코드 안내</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <section class="cover">
+    <div class="brand">JJOBB</div>
+    <h1>소스 코드 안내</h1>
+    <p class="sub">웹 플랫폼 소스 코드 제출 설명</p>
+    <p class="meta">전북지역 졸업생 취업지원플랫폼<br>
+    사이트: https://jjobb.kr<br>
+    작성일: 2026년 12월 29일<br>
+    근거: 고도화 과업지시서 9.2 결과물 제출, Ⅵ. 납품 및 인수인계</p>
+  </section>
+  
+<h2>1. 제공 방법</h2>
+<p>소스 코드는 GitHub 저장소로 제공합니다.</p>
+<table>
+  <tr><th>항목</th><th>내용</th></tr>
+  <tr><td>저장소</td><td>https://github.com/jsyang9455/graduate-network-v2</td></tr>
+  <tr><td>기본 브랜치</td><td>main</td></tr>
+  <tr><td>이 문서 작성 시점의 원격 최신 커밋</td><td>240e8a9</td></tr>
+  <tr><td>운영 주소</td><td>https://jjobb.kr</td></tr>
+</table>
+<div class="warn">2026년 12월 29일 작업분 가운데 학교 선생님 사용설명서와 도움말 다운로드 버튼은 아직 원격 저장소에 올라가지 않았을 수 있습니다. 제출 직전에 커밋·푸시 여부를 확인합니다.</div>
+
+<h2>2. 기술 구성</h2>
+<table>
+  <tr><th>계층</th><th>구성</th></tr>
+  <tr><td>화면</td><td>HTML, CSS, JavaScript</td></tr>
+  <tr><td>서버</td><td>Node.js, Express</td></tr>
+  <tr><td>데이터베이스</td><td>PostgreSQL 15</td></tr>
+  <tr><td>배포</td><td>Docker Compose, Nginx</td></tr>
+  <tr><td>인증</td><td>JWT. 브라우저에는 토큰만 저장합니다.</td></tr>
+</table>
+<p>기존 1차 플랫폼의 HTML/CSS/JS + Express + PostgreSQL + Docker 구성을 유지했습니다. React 등으로 전면 교체하지 않았습니다.</p>
+
+<h2>3. 주요 폴더</h2>
+<table>
+  <tr><th>위치</th><th>내용</th></tr>
+  <tr><td>*.html, css/, js/, images/</td><td>화면</td></tr>
+  <tr><td>backend/</td><td>API 서버, 권한, 문서 생성, 배치</td></tr>
+  <tr><td>database/</td><td>스키마, 마이그레이션</td></tr>
+  <tr><td>nginx.conf, docker-compose.yml, Dockerfile</td><td>배포 구성</td></tr>
+  <tr><td>docs/</td><td>요구사항, 설계, 시험 기록</td></tr>
+  <tr><td>scripts/</td><td>배포·점검 스크립트</td></tr>
+</table>
+
+<h2>4. 소스에 넣지 않는 것</h2>
+<ul>
+  <li><code>.env</code>와 실제 비밀번호, JWT 비밀키, 암호화 키</li>
+  <li>운영 데이터베이스 백업</li>
+  <li>업로드된 개인 첨부파일</li>
+</ul>
+<p>비밀값은 서버의 <code>.env</code>에만 둡니다. 저장소에는 <code>.env.example</code>만 있습니다.</p>
+
+<h2>5. 학교 데이터 분리</h2>
+<p>업무 데이터는 학교 단위로 나뉩니다. 로그인한 사용자의 소속 학교와 메뉴 권한으로 API가 조회 범위를 제한합니다. 다른 학교 자료는 내려주지 않습니다.</p>
+
+<h2>6. 파일 목록</h2>
+<p>같은 폴더의 <code>파일목록.txt</code>에 제출 대상 파일 경로를 적어 두었습니다. <code>node_modules</code>, <code>.git</code>, <code>.env</code>, 백업, 임시 시험 폴더는 제외했습니다.</p>
+
+</body>
+</html>

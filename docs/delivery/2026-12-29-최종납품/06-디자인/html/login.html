@@ -1,0 +1,137 @@
+﻿<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>로그인 - 전북지역 졸업생 네트워크</title>
+    <link rel="icon" type="image/png" href="images/logo-symbol.png?v=20261228">
+    <link rel="stylesheet" href="css/style.css?v=20261228">
+    <link rel="stylesheet" href="css/auth.css?v=20261215">
+    <link rel="stylesheet" href="css/theme.css?v=20261228">
+</head>
+<body>
+    <header>
+        <nav class="container">
+            <div class="logo">
+                <a href="index.html"><img src="images/logo-jjobb.png?v=20261228" alt="JJOBB 전북지역 졸업생 취업지원플랫폼" class="logo-img" width="150" height="32"></a>
+            </div>
+            <div class="nav-links">
+                <a href="index.html">홈</a>
+                <a href="#" onclick="navigateWithAuth(event, 'jobs.html')">채용 정보</a>
+                <a href="#" onclick="navigateWithAuth(event, 'networking.html')">JJOBB 밴드</a>
+                <a href="#" onclick="navigateWithAuth(event, 'counseling.html')">진로 상담</a>
+                <a href="help.html">도움말</a>
+            </div>
+            <div class="auth-buttons" id="authButtons">
+                <a href="login.html" class="btn btn-secondary">로그인</a>
+                <a href="register.html" class="btn btn-primary">회원가입</a>
+            </div>
+            <div class="user-menu" id="userMenu" style="display: none;">
+                <span id="userName"></span>
+                <button onclick="logout()" class="btn btn-secondary">로그아웃</button>
+            </div>
+        </nav>
+    </header>
+
+    <div class="auth-container">
+        <div class="auth-box login-box">
+            <div class="auth-header">
+                <h1>JJOBB 로그인</h1>
+                <p>전북지역 졸업생 네트워크 플랫폼</p>
+            </div>
+            
+            <div id="loginError" class="error-message" style="display: none;"></div>
+            <div id="loginSuccess" class="success-message" style="display: none;"></div>
+
+            <div id="loginFormContainer">
+                <form id="loginForm">
+                    <div class="form-group">
+                        <label for="email">이메일</label>
+                        <input type="email" id="email" name="email" required 
+                               placeholder="example@email.com"
+                               autocomplete="email"
+                               autocorrect="off"
+                               autocapitalize="off"
+                               spellcheck="false">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="password">비밀번호</label>
+                        <input type="password" id="password" name="password" required 
+                               placeholder="비밀번호를 입력하세요"
+                               autocomplete="current-password">
+                        <small style="color:#6b7280;">기업 회원은 사업자등록번호 10자리를 비밀번호로 입력하세요.</small>
+                    </div>
+
+                    <div class="form-options">
+                        <label class="checkbox-label">
+                            <input type="checkbox" id="rememberMe">
+                        <span>로그인 상태 유지</span>
+                    </label>
+                    <a href="#passwordHelp" id="passwordHelpLink" class="link" aria-expanded="false" aria-controls="passwordHelp">비밀번호 찾기</a>
+                </div>
+
+                <div id="passwordHelp" style="display:none;margin-bottom:1rem;padding:0.9rem 1rem;background:#f3f4f6;border-radius:8px;font-size:0.9rem;line-height:1.6;color:#374151;">
+                    <strong>비밀번호를 잊으셨나요?</strong><br>
+                    소속 학교 관리자 선생님께 요청하면 임시 비밀번호를 받을 수 있습니다. 로그인한 뒤 「내 프로필」에서 새 비밀번호로 바꿔주세요.<br>
+                    기업 회원의 처음 비밀번호는 사업자등록번호 10자리입니다.
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-block">로그인</button>
+
+                <div class="auth-footer">
+                    <p>계정이 없으신가요? <a href="register.html" class="link">회원가입</a></p>
+                </div>
+            </form>
+            </div>
+        </div>
+
+        <div class="auth-info auth-visual">
+            <div class="auth-visual-copy">
+                <p class="auth-visual-eyebrow">JJOBB</p>
+                <h2>전북 특성화고 졸업생과 기업을 위한<br>취업·채용 플랫폼</h2>
+            </div>
+            <div class="info-card">
+                <div class="info-icon service-icon" data-icon="education" aria-hidden="true"></div>
+                <div>
+                    <h3>학생 및 졸업생</h3>
+                    <p>채용 정보 · JJOBB 밴드 · 진로 상담</p>
+                </div>
+            </div>
+            <div class="info-card">
+                <div class="info-icon service-icon" data-icon="company" aria-hidden="true"></div>
+                <div>
+                    <h3>기업</h3>
+                    <p>채용 공고 등록 · 인재 발굴 · 기업 정보 관리</p>
+                </div>
+            </div>
+            <div class="info-card">
+                <div class="info-icon service-icon" data-icon="counsel" aria-hidden="true"></div>
+                <div>
+                    <h3>교사</h3>
+                    <p>진로 상담 · 취업 지원 · 교육 프로그램 관리</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <footer class="auth-footer-bottom">
+        <div class="container">
+            <p>&copy; 2025 전주공업고등학교. All rights reserved.</p>
+            <div class="footer-links">
+                <a href="register.html#privacy">개인정보처리방침</a>
+                <a href="register.html#terms">이용약관</a>
+                <a href="help.html">고객센터</a>
+            </div>
+        </div>
+    </footer>
+
+    <script src="js/api.js?v=20261222"></script>
+    <script src="js/auth.js?v=20261228"></script>
+    <script src="js/nav.js?v=20261228"></script>
+    <script src="js/main.js?v=20261215"></script>
+    <script src="js/login.js?v=20261228"></script>
+</body>
+</html>

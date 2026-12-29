@@ -1,0 +1,508 @@
+﻿<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>회원가입 - 전북지역 졸업생 네트워크</title>
+    <link rel="icon" type="image/png" href="images/logo-symbol.png?v=20261228">
+    <link rel="stylesheet" href="css/style.css?v=20261228">
+    <link rel="stylesheet" href="css/auth.css?v=20261215">
+    <link rel="stylesheet" href="css/theme.css?v=20261228">
+</head>
+<body>
+    <header id="mainHeader">
+        <nav class="container">
+            <a href="index.html" class="logo" aria-label="JJOBB 홈">
+                <img src="images/logo-jjobb.png?v=20261228" alt="JJOBB" class="logo-img" width="150" height="32">
+                <span class="logo-tagline">전북 직업계고 졸업생 취업 네트워크</span>
+            </a>
+            <div class="nav-links">
+                <a href="index.html">홈</a>
+                <a href="login.html">로그인</a>
+            </div>
+        </nav>
+    </header>
+
+    <div class="auth-container">
+        <div class="auth-box register-box">
+            <div class="auth-header">
+                <h1>새 회원가입</h1>
+                <p>전북지역 졸업생 네트워크에 가입하세요</p>
+            </div>
+            
+            <form id="registerForm" class="auth-form">
+                <div class="form-group">
+                    <label>회원 유형 *</label>
+                    <div style="display: flex; flex-wrap: wrap; gap: 16px 20px; margin-top: 0.5rem;">
+                        <label class="radio-label">
+                            <input type="radio" name="userType" value="graduate" checked>
+                            <span>졸업생</span>
+                        </label>
+                        <label class="radio-label">
+                            <input type="radio" name="userType" value="teacher">
+                            <span>선생님</span>
+                        </label>
+                        <label class="radio-label">
+                            <input type="radio" name="userType" value="company">
+                            <span>기업</span>
+                        </label>
+                    </div>
+                    <small id="graduateTip" style="color:#6b7280;">3학년 졸업예정자도 졸업생으로 가입하고, 졸업(예정)년도로 구분합니다.</small>
+                </div>
+
+                <div class="form-group">
+                    <label for="name" id="nameLabel">이름 *</label>
+                    <input type="text" id="name" name="name" required placeholder="실명을 입력하세요">
+                </div>
+                
+                <div class="form-group">
+                    <label for="email">이메일 *</label>
+                    <input type="email" id="email" name="email" required placeholder="example@email.com">
+                </div>
+                
+                <div class="form-group" id="passwordGroup">
+                    <label for="password">비밀번호 *</label>
+                    <input type="password" id="password" name="password" required placeholder="8자 이상 입력">
+                    <small>영문, 숫자, 특수문자 조합 8자 이상</small>
+                </div>
+                
+                <div class="form-group" id="confirmPasswordGroup">
+                    <label for="confirmPassword">비밀번호 확인 *</label>
+                    <input type="password" id="confirmPassword" name="confirmPassword" required placeholder="비밀번호 재입력">
+                </div>
+                
+                <div class="form-group" id="schoolGroup">
+                    <label for="schoolName" id="schoolLabel">소속 학교 *</label>
+                    <select id="schoolName" name="schoolName" required>
+                        <option value="">학교를 선택하세요</option>
+                    </select>
+                </div>
+
+                <div id="studentFields" style="display: block;">
+                    <div class="form-group">
+                        <label for="phone">전화번호 *</label>
+                        <input type="tel" id="phone" name="phone" required placeholder="010-1234-5678">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="major">전공 *</label>
+                        <select id="major" name="major" required>
+                            <option value="">전공 선택</option>
+                            <!-- Options will be loaded dynamically from API -->
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="departmentName">학과명 *</label>
+                        <input type="text" id="departmentName" name="departmentName" required placeholder="예: 기계설계과, 전기제어과">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="graduationYear">졸업년도(예정) *</label>
+                        <input type="number" id="graduationYear" name="graduationYear" min="1980" max="2030" placeholder="예: 2026 (졸업예정 포함)" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="desiredJob">희망 직종</label>
+                        <input type="text" id="desiredJob" name="desiredJob" placeholder="예: 전기기사, 용접사, IT개발자 등">
+                    </div>
+                </div>
+
+                <div id="companyFields" style="display: none;">
+                    <div class="company-step" data-company-step="1">
+                        <p style="font-weight:600;margin:0 0 0.75rem;color:#0f2b4c;">1. 기업 정보</p>
+                        <div class="form-group">
+                            <label for="companyName">기업명 *</label>
+                            <input type="text" id="companyName" name="companyName" placeholder="기업명을 입력해주세요.">
+                        </div>
+                        <div class="form-group">
+                            <label for="bizNo">사업자 등록번호 *</label>
+                            <input type="text" id="bizNo" name="bizNo" inputmode="numeric" maxlength="12" placeholder="-제외 10자리" autocomplete="off">
+                            <small style="color:#6b7280;">별도 비밀번호 없이 <strong>사업자등록번호 10자리가 로그인 비밀번호</strong>가 됩니다. 가입 후 관리자 승인을 거쳐 채용 공고를 등록할 수 있습니다.</small>
+                        </div>
+                        <div class="form-group">
+                            <label for="industry">산업 선택 *</label>
+                            <select id="industry" name="industry">
+                                <option value="">산업을 선택해주세요</option>
+                                <option value="제조/기계">제조/기계</option>
+                                <option value="전기/전자">전기/전자</option>
+                                <option value="IT/소프트웨어">IT/소프트웨어</option>
+                                <option value="건설/건축">건설/건축</option>
+                                <option value="교육">교육</option>
+                                <option value="서비스">서비스</option>
+                                <option value="유통/물류">유통/물류</option>
+                                <option value="기타">기타</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="companySize">기업의 직원 수 *</label>
+                            <select id="companySize" name="companySize">
+                                <option value="">직원 수를 선택해주세요</option>
+                                <option value="1-10">1~10명</option>
+                                <option value="11-50">11~50명</option>
+                                <option value="51-200">51~200명</option>
+                                <option value="201-500">201~500명</option>
+                                <option value="500+">500명 이상</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="companyWebsite">웹사이트</label>
+                            <input type="url" id="companyWebsite" name="companyWebsite" placeholder="https://">
+                        </div>
+                        <div class="form-group">
+                            <label for="companyAddress">소재지</label>
+                            <input type="text" id="companyAddress" name="companyAddress" placeholder="예: 전라북도 전주시">
+                        </div>
+                        <div class="form-group">
+                            <label for="companyPhone">담당자 연락처 *</label>
+                            <input type="tel" id="companyPhone" name="companyPhone" placeholder="010-1234-5678">
+                        </div>
+                    </div>
+                </div>
+
+                <div id="privacyConsentBox" class="form-group" style="border:1px solid #e5e7eb;border-radius:10px;padding:1rem;background:#fafafa;">
+                    <p style="font-weight:600;margin:0 0 0.35rem;">개인정보 동의서 (온라인 확인·체크) *</p>
+                    <p style="font-size:0.8rem;color:#6b7280;margin:0 0 0.85rem;">보험 가입처럼 동의서 전문을 확인한 뒤 항목에 체크합니다. 동의 내역은 관리자가 증빙으로 출력할 수 있습니다.</p>
+
+                    <div style="border:1px solid #c7d2fe;border-radius:8px;padding:0.85rem;margin-bottom:0.85rem;background:#fff;">
+                        <div style="display:flex;justify-content:space-between;gap:0.75rem;align-items:flex-start;flex-wrap:wrap;">
+                            <p style="font-weight:600;margin:0;">① [필수] 고졸자 후속관리 전용</p>
+                            <button type="button" id="btnOpenFollowupConsent" onclick="openFollowupConsentModal()" style="padding:4px 10px;font-size:0.8rem;background:#0f2b4c;color:#fff;border:none;border-radius:4px;cursor:pointer;">동의서 확인</button>
+                        </div>
+                        <p id="followupConfirmHint" style="font-size:0.78rem;color:#b45309;margin:0.5rem 0;">※ 동의서 전문을 확인해야 체크할 수 있습니다.</p>
+                        <label class="checkbox-label" style="display:flex;gap:8px;align-items:flex-start;margin-bottom:0.4rem;">
+                            <input type="checkbox" id="privacyPersonal" class="privacy-item" required disabled>
+                            <span>[필수] 개인정보 수집·이용에 동의합니다</span>
+                        </label>
+                        <label class="checkbox-label" style="display:flex;gap:8px;align-items:flex-start;margin-bottom:0.4rem;">
+                            <input type="checkbox" id="privacyUnique" class="privacy-item" required disabled>
+                            <span>[필수] 고유식별정보 제공에 동의합니다</span>
+                        </label>
+                        <label class="checkbox-label" style="display:flex;gap:8px;align-items:flex-start;margin-bottom:0.2rem;">
+                            <input type="checkbox" id="privacyDisadvantage" class="privacy-item" required disabled>
+                            <span>[필수] 동의 거부 시 서비스 제한 안내를 확인했습니다</span>
+                        </label>
+                        <input type="hidden" id="followupConfirmed" value="0">
+                    </div>
+
+                    <div style="border:1px solid #e5e7eb;border-radius:8px;padding:0.85rem;background:#fff;">
+                        <div style="display:flex;justify-content:space-between;gap:0.75rem;align-items:flex-start;flex-wrap:wrap;">
+                            <p style="font-weight:600;margin:0;">② [선택] 고졸자 올케어 서비스 (청년고용올케어)</p>
+                            <button type="button" id="btnOpenAllcareConsent" onclick="openAllcareConsentModal()" style="padding:4px 10px;font-size:0.8rem;background:#4a90d9;color:#fff;border:none;border-radius:4px;cursor:pointer;">동의서 확인</button>
+                        </div>
+                        <label class="checkbox-label" style="display:flex;gap:8px;align-items:flex-start;margin:0.5rem 0;">
+                            <input type="checkbox" id="allcareOptIn" disabled>
+                            <span>올케어 서비스 제공에 동의합니다 (선택)</span>
+                        </label>
+                        <div id="allcareItems" style="display:none;padding-left:0.25rem;">
+                            <label class="checkbox-label" style="display:flex;gap:8px;align-items:flex-start;margin-bottom:0.35rem;">
+                                <input type="checkbox" id="allcarePersonal" class="allcare-item" disabled>
+                                <span>개인정보 수집·이용에 동의합니다</span>
+                            </label>
+                            <label class="checkbox-label" style="display:flex;gap:8px;align-items:flex-start;margin-bottom:0.35rem;">
+                                <input type="checkbox" id="allcareUnique" class="allcare-item" disabled>
+                                <span>고유식별정보 제공에 동의합니다</span>
+                            </label>
+                            <label class="checkbox-label" style="display:flex;gap:8px;align-items:flex-start;margin-bottom:0.35rem;">
+                                <input type="checkbox" id="allcareThird" class="allcare-item" disabled>
+                                <span>제3자 제공(한국고용정보원·고용노동부·대학일자리플러스센터 등)에 동의합니다</span>
+                            </label>
+                            <label class="checkbox-label" style="display:flex;gap:8px;align-items:flex-start;">
+                                <input type="checkbox" id="allcareDisadvantage" class="allcare-item" disabled>
+                                <span>동의 거부 시 올케어 안내가 제한됨을 확인했습니다</span>
+                            </label>
+                        </div>
+                        <input type="hidden" id="allcareConfirmed" value="0">
+                    </div>
+                </div>
+                
+                <div class="form-group checkbox-group">
+                    <label class="checkbox-label" style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                        <input type="checkbox" id="agreeTerms" required>
+                        <span>이용약관 및 개인정보처리방침에 동의합니다 *</span>
+                        <button type="button" onclick="openTermsModal()" style="margin-left:4px; padding:2px 10px; font-size:0.78rem; color:#fff; background:#4a90d9; border:none; border-radius:4px; cursor:pointer; white-space:nowrap; line-height:1.6;">약관보기</button>
+                    </label>
+                </div>
+                
+                <div id="registerError" class="error-message" style="display: none;"></div>
+                <div id="registerSuccess" class="success-message" style="display: none;"></div>
+                
+                <button type="submit" class="btn btn-primary btn-block">회원가입</button>
+                
+                <div class="auth-footer">
+                    <p>이미 계정이 있으신가요? <a href="login.html">로그인</a></p>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 이용약관 및 개인정보처리방침 팝업 모달 -->
+    <div id="termsModal" style="display:none; position:fixed; inset:0; z-index:9999; background:rgba(0,0,0,0.5); overflow-y:auto;">
+        <div style="background:#fff; max-width:760px; margin:40px auto; border-radius:10px; box-shadow:0 8px 32px rgba(0,0,0,0.25); display:flex; flex-direction:column; max-height:calc(100vh - 80px);">
+            <!-- 헤더 -->
+            <div style="padding:20px 28px 14px; border-bottom:1px solid #e5e7eb; display:flex; justify-content:space-between; align-items:center; flex-shrink:0;">
+                <h2 style="margin:0; font-size:1.2rem; color:#1e3a5f;">이용약관 및 개인정보처리방침</h2>
+                <button onclick="closeTermsModal()" style="background:none; border:none; font-size:1.5rem; cursor:pointer; color:#6b7280; line-height:1;">&times;</button>
+            </div>
+            <!-- 탭 -->
+            <div style="display:flex; border-bottom:2px solid #e5e7eb; flex-shrink:0;">
+                <button id="tabTerms" onclick="switchTab('terms')" style="flex:1; padding:12px; border:none; background:#1e3a5f; color:#fff; font-size:0.95rem; font-weight:600; cursor:pointer;">이용약관</button>
+                <button id="tabPrivacy" onclick="switchTab('privacy')" style="flex:1; padding:12px; border:none; background:#f3f4f6; color:#374151; font-size:0.95rem; cursor:pointer;">개인정보처리방침</button>
+            </div>
+            <!-- 본문 -->
+            <div style="overflow-y:auto; padding:24px 28px; flex:1; font-size:0.9rem; line-height:1.8; color:#374151;">
+
+                <!-- 이용약관 -->
+                <div id="contentTerms">
+                    <p style="color:#6b7280; font-size:0.82rem; margin-bottom:16px;">시행일: 2025년 3월 1일</p>
+                    <h3 style="color:#1e3a5f; font-size:1rem; margin:0 0 6px;">제1조 (목적)</h3>
+                    <p>이 약관은 전북지역 졸업생 네트워크(이하 "서비스")를 운영하는 운영자(이하 "운영자")가 제공하는 인터넷 관련 서비스(이하 "서비스")를 이용함에 있어 운영자와 이용자의 권리·의무 및 책임사항을 규정함을 목적으로 합니다.</p>
+
+                    <h3 style="color:#1e3a5f; font-size:1rem; margin:18px 0 6px;">제2조 (정의)</h3>
+                    <p>① "서비스"란 구현되는 단말기(PC, TV, 휴대형 단말기 등)와 상관없이 이용자가 이용할 수 있는 졸업생 네트워크 관련 제반 서비스를 의미합니다.<br>
+                    ② "이용자"란 서비스에 접속하여 이 약관에 따라 서비스를 이용하는 회원 및 비회원을 말합니다.<br>
+                    ③ "회원"이란 운영자와 서비스 이용 계약을 체결하고 이용자 아이디(ID)를 부여받은 자로서, 운영자의 정보를 지속적으로 제공받으며 서비스를 계속적으로 이용할 수 있는 자를 말합니다.</p>
+
+                    <h3 style="color:#1e3a5f; font-size:1rem; margin:18px 0 6px;">제3조 (약관의 효력 및 변경)</h3>
+                    <p>① 이 약관은 서비스 화면에 게시하거나 기타의 방법으로 공지함으로써 효력을 발생합니다.<br>
+                    ② 운영자는 합리적인 사유가 발생할 경우 「약관의 규제에 관한 법률」, 「정보통신망 이용촉진 및 정보보호 등에 관한 법률」 등 관련 법을 위배하지 않는 범위에서 이 약관을 개정할 수 있습니다.<br>
+                    ③ 개정된 약관은 적용일자 및 개정 사유를 명시하여 서비스 내 공지사항에 게시하며, 적용일자로부터 그 효력을 발생합니다.</p>
+
+                    <h3 style="color:#1e3a5f; font-size:1rem; margin:18px 0 6px;">제4조 (이용계약의 체결)</h3>
+                    <p>① 이용계약은 이용자가 이 약관에 동의한 후 이용 신청을 하고 운영자가 이를 승낙함으로써 성립합니다.<br>
+                    ② 운영자는 다음 각 호에 해당하는 신청에 대하여는 승낙을 하지 않거나 사후에 이용계약을 해지할 수 있습니다.<br>
+                    &nbsp;&nbsp;1. 가입 신청자가 이 약관에 의하여 이전에 회원 자격을 상실한 적이 있는 경우<br>
+                    &nbsp;&nbsp;2. 실명이 아니거나 타인의 명의를 이용한 경우<br>
+                    &nbsp;&nbsp;3. 허위의 정보를 기재하거나, 운영자가 제시하는 내용을 기재하지 않은 경우<br>
+                    &nbsp;&nbsp;4. 이용자의 귀책사유로 인하여 승인이 불가능하거나 기타 규정한 제반 사항을 위반하여 신청하는 경우</p>
+
+                    <h3 style="color:#1e3a5f; font-size:1rem; margin:18px 0 6px;">제5조 (서비스의 제공 및 변경)</h3>
+                    <p>① 운영자는 다음과 같은 서비스를 제공합니다.<br>
+                    &nbsp;&nbsp;1. 졸업생 커뮤니티 및 네트워킹 서비스<br>
+                    &nbsp;&nbsp;2. 채용정보 및 취업 관련 정보 제공 서비스<br>
+                    &nbsp;&nbsp;3. 교육 프로그램 및 자격증 정보 서비스<br>
+                    &nbsp;&nbsp;4. 상담 및 멘토링 연결 서비스<br>
+                    &nbsp;&nbsp;5. 기타 운영자가 추가 개발하거나 다른 회사와의 제휴 계약 등을 통해 이용자에게 제공하는 일체의 서비스<br>
+                    ② 운영자는 서비스의 내용을 변경할 경우 이용자에게 사전 공지합니다.</p>
+
+                    <h3 style="color:#1e3a5f; font-size:1rem; margin:18px 0 6px;">제6조 (이용자의 의무)</h3>
+                    <p>이용자는 다음 행위를 하여서는 안 됩니다.<br>
+                    &nbsp;&nbsp;1. 신청 또는 변경 시 허위 내용 등록<br>
+                    &nbsp;&nbsp;2. 타인의 정보 도용<br>
+                    &nbsp;&nbsp;3. 운영자가 게시한 정보의 변경<br>
+                    &nbsp;&nbsp;4. 운영자가 정한 정보 이외의 정보(컴퓨터 프로그램 등) 등의 송신 또는 게시<br>
+                    &nbsp;&nbsp;5. 운영자와 기타 제3자의 저작권 등 지적재산권에 대한 침해<br>
+                    &nbsp;&nbsp;6. 운영자 및 기타 제3자의 명예를 손상시키거나 업무를 방해하는 행위<br>
+                    &nbsp;&nbsp;7. 외설 또는 폭력적인 내용의 메시지, 화상, 음성 등을 서비스에 공개 또는 게시하는 행위<br>
+                    &nbsp;&nbsp;8. 기타 불법적이거나 부당한 행위</p>
+
+                    <h3 style="color:#1e3a5f; font-size:1rem; margin:18px 0 6px;">제7조 (서비스 이용 제한)</h3>
+                    <p>운영자는 이용자가 이 약관의 의무를 위반하거나 서비스의 정상적인 운영을 방해한 경우, 경고·일시정지·영구이용정지 등으로 서비스 이용을 단계적으로 제한할 수 있습니다.</p>
+
+                    <h3 style="color:#1e3a5f; font-size:1rem; margin:18px 0 6px;">제8조 (책임제한)</h3>
+                    <p>① 운영자는 천재지변 또는 이에 준하는 불가항력으로 인하여 서비스를 제공할 수 없는 경우에는 서비스 제공에 관한 책임이 면제됩니다.<br>
+                    ② 운영자는 이용자의 귀책사유로 인한 서비스 이용의 장애에 대하여 책임을 지지 않습니다.<br>
+                    ③ 운영자는 이용자가 서비스를 이용하여 기대하는 수익을 상실한 것에 대하여 책임을 지지 않으며, 그 밖의 서비스를 통하여 얻은 자료로 인한 손해에 관하여 책임을 지지 않습니다.</p>
+
+                    <h3 style="color:#1e3a5f; font-size:1rem; margin:18px 0 6px;">제9조 (분쟁해결)</h3>
+                    <p>① 운영자는 이용자가 제기하는 정당한 의견이나 불만을 반영하고 그 피해를 보상처리하기 위하여 피해보상처리기구를 설치·운영합니다.<br>
+                    ② 운영자와 이용자 간에 발생한 전자상거래 분쟁에 관한 소송은 제소 당시의 이용자의 주소에 의하고, 주소가 없는 경우에는 거소를 관할하는 지방법원의 전속관할로 합니다.</p>
+
+                    <p style="margin-top:20px; padding:12px; background:#f3f4f6; border-radius:6px; font-size:0.82rem; color:#6b7280;">
+                        본 약관은 「전자상거래 등에서의 소비자보호에 관한 법률」, 「약관의 규제에 관한 법률」, 「정보통신망 이용촉진 및 정보보호 등에 관한 법률」 등 관련 법령을 준수합니다.
+                    </p>
+                </div>
+
+                <!-- 개인정보처리방침 -->
+                <div id="contentPrivacy" style="display:none;">
+                    <p style="color:#6b7280; font-size:0.82rem; margin-bottom:16px;">시행일: 2025년 3월 1일 &nbsp;|&nbsp; 근거: 개인정보 보호법 제30조</p>
+                    <p>전북지역 졸업생 네트워크(이하 "서비스")는 「개인정보 보호법」 제30조에 따라 정보주체의 개인정보를 보호하고 이와 관련한 고충을 신속하고 원활하게 처리할 수 있도록 다음과 같이 개인정보처리방침을 수립·공개합니다.</p>
+
+                    <h3 style="color:#1e3a5f; font-size:1rem; margin:18px 0 6px;">제1조 (개인정보의 처리 목적)</h3>
+                    <p>서비스는 다음의 목적을 위하여 개인정보를 처리합니다. 처리하고 있는 개인정보는 다음의 목적 이외의 용도로는 이용되지 않으며, 이용 목적이 변경되는 경우에는 「개인정보 보호법」 제18조에 따라 별도의 동의를 받는 등 필요한 조치를 이행할 예정입니다.<br>
+                    &nbsp;&nbsp;1. 회원 가입 및 관리: 회원 가입의사 확인, 회원제 서비스 제공에 따른 본인 식별·인증, 회원자격 유지·관리, 서비스 부정이용 방지, 만 14세 미만 아동의 개인정보 처리 시 법정대리인의 동의 여부 확인, 각종 고지·통지, 고충처리 목적<br>
+                    &nbsp;&nbsp;2. 취업지원 서비스 제공: 콘텐츠 제공, 채용정보 연결, 상담·멘토링 연결, 자격증·교육 안내 목적<br>
+                    &nbsp;&nbsp;3. 마케팅 및 광고에의 활용: 신규 서비스 개발 및 맞춤 서비스 제공, 이벤트 및 공지사항 전달</p>
+
+                    <h3 style="color:#1e3a5f; font-size:1rem; margin:18px 0 6px;">제2조 (개인정보의 처리 및 보유 기간)</h3>
+                    <p>① 서비스는 법령에 따른 개인정보 보유·이용기간 또는 정보주체로부터 개인정보를 수집 시에 동의받은 개인정보 보유·이용기간 내에서 개인정보를 처리·보유합니다.<br>
+                    ② 각각의 개인정보 처리 및 보유 기간은 다음과 같습니다.<br>
+                    &nbsp;&nbsp;1. 회원 가입 및 관리: 회원 탈퇴 시까지 (단, 관련 법령에서 정하는 기간까지 보존)<br>
+                    &nbsp;&nbsp;2. 전자상거래 관련: 대금결제 및 재화 등의 공급 기록 5년, 소비자 불만 또는 분쟁처리 기록 3년<br>
+                    &nbsp;&nbsp;3. 서비스 이용 기록, 접속 로그: 3개월 (통신비밀보호법)</p>
+
+                    <h3 style="color:#1e3a5f; font-size:1rem; margin:18px 0 6px;">제3조 (처리하는 개인정보의 항목)</h3>
+                    <p>① 서비스는 다음과 같은 개인정보 항목을 처리하고 있습니다.<br>
+                    <strong>[필수 항목]</strong> 이름(또는 담당자명), 이메일 주소, 비밀번호, 전화번호, 학교명, 회원 유형(학생/졸업생/선생님/기업). 학생·졸업생은 졸업연도·전공·학과명. 기업은 기업명·협력 학교.<br>
+                    <strong>[선택 항목]</strong> 희망 직종, 업종·기업규모·웹사이트·소재지, 프로필 사진, 자기소개<br>
+                    <strong>[자동 수집 항목]</strong> IP주소, 쿠키, 서비스 이용 기록, 접속 로그</p>
+
+                    <h3 style="color:#1e3a5f; font-size:1rem; margin:18px 0 6px;">제4조 (개인정보의 제3자 제공)</h3>
+                    <p>서비스는 정보주체의 개인정보를 제1조(개인정보의 처리 목적)에서 명시한 범위 내에서만 처리하며, 정보주체의 동의, 법률의 특별한 규정 등 「개인정보 보호법」 제17조 및 제18조에 해당하는 경우에만 개인정보를 제3자에게 제공합니다. 현재 제3자에게 개인정보를 제공하지 않습니다.</p>
+
+                    <h3 style="color:#1e3a5f; font-size:1rem; margin:18px 0 6px;">제5조 (개인정보 처리의 위탁)</h3>
+                    <p>서비스는 원활한 개인정보 업무처리를 위하여 다음과 같이 개인정보 처리업무를 위탁할 수 있습니다.<br>
+                    &nbsp;&nbsp;- 수탁업체: 클라우드 서버 운영사(AWS 등) / 위탁 업무: 서버 운영 및 데이터 보관 / 보유기간: 계약 종료 시까지</p>
+
+                    <h3 style="color:#1e3a5f; font-size:1rem; margin:18px 0 6px;">제6조 (정보주체의 권리·의무 및 행사방법)</h3>
+                    <p>① 정보주체는 서비스에 대해 언제든지 다음 각 호의 개인정보 보호 관련 권리를 행사할 수 있습니다.<br>
+                    &nbsp;&nbsp;1. 개인정보 열람 요구<br>
+                    &nbsp;&nbsp;2. 오류 등이 있을 경우 정정 요구<br>
+                    &nbsp;&nbsp;3. 삭제 요구<br>
+                    &nbsp;&nbsp;4. 처리정지 요구<br>
+                    ② 위의 권리 행사는 서비스에 대해 서면, 전화, 전자우편, 인터넷(개인정보 변경 메뉴) 등을 통하여 하실 수 있으며, 서비스는 이에 대해 지체없이 조치하겠습니다.</p>
+
+                    <h3 style="color:#1e3a5f; font-size:1rem; margin:18px 0 6px;">제7조 (개인정보의 파기)</h3>
+                    <p>① 서비스는 개인정보 보유기간의 경과, 처리목적 달성 등 개인정보가 불필요하게 되었을 때에는 지체없이 해당 개인정보를 파기합니다.<br>
+                    ② 파기 방법: 전자적 파일 형태의 정보는 기록을 재생할 수 없는 기술적 방법을 사용하여 삭제합니다.</p>
+
+                    <h3 style="color:#1e3a5f; font-size:1rem; margin:18px 0 6px;">제8조 (개인정보의 안전성 확보 조치)</h3>
+                    <p>서비스는 개인정보의 안전성 확보를 위해 다음과 같은 조치를 취하고 있습니다.<br>
+                    &nbsp;&nbsp;1. 개인정보 취급 직원의 최소화 및 교육<br>
+                    &nbsp;&nbsp;2. 해킹 등에 대비한 기술적 대책: 보안프로그램 설치 및 갱신, 외부로부터 접근이 통제된 구역에 시스템 설치<br>
+                    &nbsp;&nbsp;3. 비밀번호 암호화: 이용자의 비밀번호는 암호화(bcrypt)되어 저장·관리<br>
+                    &nbsp;&nbsp;4. 개인정보에 대한 접근 제한: 개인정보를 처리하는 데이터베이스에 대한 접근 권한 최소화<br>
+                    &nbsp;&nbsp;5. 접속 기록의 보관 및 위·변조 방지</p>
+
+                    <h3 style="color:#1e3a5f; font-size:1rem; margin:18px 0 6px;">제9조 (개인정보 보호책임자)</h3>
+                    <p>서비스는 개인정보 처리에 관한 업무를 총괄해서 책임지고, 개인정보 처리와 관련한 정보주체의 불만처리 및 피해구제 등을 위하여 개인정보 보호책임자를 지정하고 있습니다.</p>
+                    <div style="background:#f3f4f6; border-radius:6px; padding:12px 16px; margin-top:8px; font-size:0.85rem;">
+                        <strong>개인정보 보호책임자</strong><br>
+                        소속: 전북지역 졸업생 네트워크 운영팀<br>
+                        연락처: 서비스 내 문의하기 메뉴 이용
+                    </div>
+
+                    <h3 style="color:#1e3a5f; font-size:1rem; margin:18px 0 6px;">제10조 (권익침해 구제 방법)</h3>
+                    <p>정보주체는 개인정보침해로 인한 구제를 받기 위하여 개인정보분쟁조정위원회, 한국인터넷진흥원 개인정보침해신고센터 등에 분쟁해결이나 상담 등을 신청할 수 있습니다.<br>
+                    &nbsp;&nbsp;- 개인정보분쟁조정위원회: <strong>1833-6972</strong> (www.kopico.go.kr)<br>
+                    &nbsp;&nbsp;- 개인정보침해신고센터: <strong>국번없이 118</strong> (privacy.kisa.or.kr)<br>
+                    &nbsp;&nbsp;- 대검찰청: <strong>국번없이 1301</strong> (www.spo.go.kr)<br>
+                    &nbsp;&nbsp;- 경찰청: <strong>국번없이 182</strong> (ecrm.cyber.go.kr)</p>
+
+                    <p style="margin-top:20px; padding:12px; background:#f3f4f6; border-radius:6px; font-size:0.82rem; color:#6b7280;">
+                        본 개인정보처리방침은 「개인정보 보호법」(법률 제19234호) 및 동법 시행령, 「정보통신망 이용촉진 및 정보보호 등에 관한 법률」에 근거하여 작성되었습니다.
+                    </p>
+                </div>
+            </div>
+            <!-- 하단 버튼 -->
+            <div style="padding:16px 28px; border-top:1px solid #e5e7eb; display:flex; justify-content:flex-end; gap:12px; flex-shrink:0;">
+                <button onclick="agreeAndClose()" style="padding:9px 24px; background:#1e3a5f; color:#fff; border:none; border-radius:6px; font-size:0.9rem; font-weight:600; cursor:pointer;">동의하고 닫기</button>
+                <button onclick="closeTermsModal()" style="padding:9px 24px; background:#f3f4f6; color:#374151; border:1px solid #d1d5db; border-radius:6px; font-size:0.9rem; cursor:pointer;">닫기</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function openTermsModal() {
+            document.getElementById('termsModal').style.display = 'block';
+            document.body.style.overflow = 'hidden';
+            switchTab('terms');
+        }
+        function closeTermsModal() {
+            document.getElementById('termsModal').style.display = 'none';
+            document.body.style.overflow = '';
+        }
+        function agreeAndClose() {
+            document.getElementById('agreeTerms').checked = true;
+            closeTermsModal();
+        }
+        function switchTab(tab) {
+            const isTerms = tab === 'terms';
+            document.getElementById('contentTerms').style.display = isTerms ? 'block' : 'none';
+            document.getElementById('contentPrivacy').style.display = isTerms ? 'none' : 'block';
+            document.getElementById('tabTerms').style.background = isTerms ? '#1e3a5f' : '#f3f4f6';
+            document.getElementById('tabTerms').style.color = isTerms ? '#fff' : '#374151';
+            document.getElementById('tabPrivacy').style.background = isTerms ? '#f3f4f6' : '#1e3a5f';
+            document.getElementById('tabPrivacy').style.color = isTerms ? '#374151' : '#fff';
+        }
+        // ESC 키로 닫기
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') closeTermsModal();
+        });
+        // 배경 클릭으로 닫기
+        document.getElementById('termsModal').addEventListener('click', function(e) {
+            if (e.target === this) closeTermsModal();
+        });
+    </script>
+
+    <div id="followupConsentModal" style="display:none; position:fixed; inset:0; z-index:10000; background:rgba(0,0,0,0.5); overflow-y:auto;">
+        <div style="background:#fff; max-width:720px; margin:40px auto; border-radius:10px; padding:24px 28px; max-height:calc(100vh - 80px); overflow-y:auto;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
+                <h2 style="margin:0;font-size:1.05rem;color:#0f2b4c;">[필수] 고졸자 후속관리 전용 동의서</h2>
+                <button type="button" onclick="closeFollowupConsentModal()" style="background:none;border:none;font-size:1.5rem;cursor:pointer;">&times;</button>
+            </div>
+            <div style="font-size:0.9rem;line-height:1.7;color:#374151;">
+                <p>본 동의서의 내용을 이해하였으며 개인·신용정보 수집·이용·제공 및 조회에 관해 설명을 들은 것으로 합니다.</p>
+                <p><strong>필수 동의사항</strong> — 「고졸자 후속관리 지원모델 개발 사업」 서비스 제공에 관한 사항</p>
+                <p>학교는 「개인정보보호법」을 준수하며, 청년고용촉진특별법에 따라 고졸자 후속관리 지원모델 개발 사업 신청자 정보와 구인·구직 정보를 연계하여 재학 단계부터 졸업 이후 5년까지 취업정보·컨설팅·교육 프로그램 등 고용서비스를 안내·제공하기 위해 개인정보를 수집합니다.</p>
+                <p><strong>수집·이용 항목:</strong> 성명, 주민등록번호(고유식별), 주소, 연락처, 소속학교, 학년, 입학년월, 졸업(예정)년월, 신청일자 등</p>
+                <p><strong>보유·이용기간:</strong> 졸업(예정)일로부터 5년</p>
+                <p>이용자는 동의를 거부할 권리가 있으며, 거부 시 취업 지원 서비스 제공이 제한됩니다.</p>
+            </div>
+            <div style="text-align:right;margin-top:1rem;display:flex;gap:0.5rem;justify-content:flex-end;">
+                <button type="button" onclick="closeFollowupConsentModal()" class="btn btn-secondary">닫기</button>
+                <button type="button" onclick="confirmFollowupConsent()" class="btn btn-primary">전문 확인 · 동의 체크 활성화</button>
+            </div>
+        </div>
+    </div>
+    <div id="allcareConsentModal" style="display:none; position:fixed; inset:0; z-index:10000; background:rgba(0,0,0,0.5); overflow-y:auto;">
+        <div style="background:#fff; max-width:720px; margin:40px auto; border-radius:10px; padding:24px 28px; max-height:calc(100vh - 80px); overflow-y:auto;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
+                <h2 style="margin:0;font-size:1.05rem;color:#0f2b4c;">[선택] 고졸자 올케어 서비스 동의서</h2>
+                <button type="button" onclick="closeAllcareConsentModal()" style="background:none;border:none;font-size:1.5rem;cursor:pointer;">&times;</button>
+            </div>
+            <div style="font-size:0.9rem;line-height:1.7;color:#374151;">
+                <p>선택적 동의사항 — 「청년고용올케어」 서비스 제공에 관한 사항</p>
+                <p>고용노동부·한국고용정보원 등과 연계하여 재학 단계부터 졸업 이후 5년까지 대학일자리플러스센터 및 고용복지플러스센터를 통해 취업정보·컨설팅·직업훈련 등 고용서비스를 안내·제공하기 위해 개인정보를 수집합니다.</p>
+                <p><strong>제3자 제공:</strong> 한국고용정보원(고용보험 피보험자격 현황 조회), 고용노동부·고용복지센터(+), 인근 대학 일자리플러스센터(취업지원 안내)</p>
+                <p><strong>보유·이용기간:</strong> 졸업(예정)일로부터 5년. 동의 거부 시 올케어 취업지원 안내가 제한됩니다.</p>
+            </div>
+            <div style="text-align:right;margin-top:1rem;display:flex;gap:0.5rem;justify-content:flex-end;">
+                <button type="button" onclick="closeAllcareConsentModal()" class="btn btn-secondary">닫기</button>
+                <button type="button" onclick="confirmAllcareConsent()" class="btn btn-primary">전문 확인 · 선택 동의 활성화</button>
+            </div>
+        </div>
+    </div>
+    <script>
+        function openFollowupConsentModal() { document.getElementById('followupConsentModal').style.display = 'block'; }
+        function closeFollowupConsentModal() { document.getElementById('followupConsentModal').style.display = 'none'; }
+        function confirmFollowupConsent() {
+            document.getElementById('followupConfirmed').value = '1';
+            document.querySelectorAll('.privacy-item').forEach((el) => { el.disabled = false; el.checked = true; });
+            const hint = document.getElementById('followupConfirmHint');
+            if (hint) { hint.textContent = '✓ 동의서 전문을 확인했습니다.'; hint.style.color = '#047857'; }
+            closeFollowupConsentModal();
+        }
+        function openAllcareConsentModal() { document.getElementById('allcareConsentModal').style.display = 'block'; }
+        function closeAllcareConsentModal() { document.getElementById('allcareConsentModal').style.display = 'none'; }
+        function confirmAllcareConsent() {
+            document.getElementById('allcareConfirmed').value = '1';
+            const opt = document.getElementById('allcareOptIn');
+            if (opt) opt.disabled = false;
+            document.querySelectorAll('.allcare-item').forEach((el) => { el.disabled = false; });
+            closeAllcareConsentModal();
+        }
+        document.getElementById('followupConsentModal').addEventListener('click', function(e) {
+            if (e.target === this) closeFollowupConsentModal();
+        });
+        document.getElementById('allcareConsentModal').addEventListener('click', function(e) {
+            if (e.target === this) closeAllcareConsentModal();
+        });
+        document.getElementById('allcareOptIn')?.addEventListener('change', function() {
+            const box = document.getElementById('allcareItems');
+            if (!box) return;
+            box.style.display = this.checked ? 'block' : 'none';
+            if (this.checked) {
+                document.querySelectorAll('.allcare-item').forEach((el) => { el.checked = true; });
+            } else {
+                document.querySelectorAll('.allcare-item').forEach((el) => { el.checked = false; });
+            }
+        });
+    </script>
+    <script src="js/api.js?v=20261222"></script>
+    <script src="js/auth.js?v=20261228"></script>
+    <script src="js/nav.js?v=20261228"></script>
+    <script src="js/register.js?v=20261215"></script>
+</body>
+</html>

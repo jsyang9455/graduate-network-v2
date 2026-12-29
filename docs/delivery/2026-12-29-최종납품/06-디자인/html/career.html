@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>경력 관리 - 전북지역 졸업생 네트워크</title>
+    <link rel="icon" type="image/png" href="images/logo-symbol.png?v=20261228">
+    <link rel="stylesheet" href="css/style.css?v=20261228">
+    <link rel="stylesheet" href="css/dashboard.css?v=20261228">
+    <link rel="stylesheet" href="css/theme.css?v=20261228">
+</head>
+<body>
+    <header id="mainHeader">
+        <nav>
+            <div class="logo">
+                <img src="images/logo-jjobb.png?v=20261228" alt="JJOBB 전북지역 졸업생 취업지원플랫폼" class="logo-img" width="150" height="32">
+            </div>
+            <ul class="nav-links">
+                <li><a href="dashboard.html">대시보드</a></li>
+                <li><a href="jobs.html">채용 정보</a></li>
+                <li><a href="networking.html">JJOBB 밴드</a></li>
+                <li><a href="counseling.html">진로 상담</a></li>
+                <li><a href="help.html">도움말</a></li>
+            </ul>
+            <div class="user-menu">
+                <span class="user-name" id="userName"></span>
+                <button onclick="auth.logout()" class="btn-logout">로그아웃</button>
+            </div>
+        </nav>
+    </header>
+
+    <div class="dashboard-container">
+        <aside class="sidebar">
+            <div class="sidebar-menu">
+                <a href="index.html" class="menu-item">
+                    <span class="icon" data-icon="home" aria-hidden="true"></span>
+                    <span>홈</span>
+                </a>
+                <a href="dashboard.html" class="menu-item">
+                    <span class="icon" data-icon="dashboard" aria-hidden="true"></span>
+                    <span>대시보드</span>
+                </a>
+                <a href="profile.html" class="menu-item">
+                    <span class="icon" data-icon="profile" aria-hidden="true"></span>
+                    <span>내 프로필</span>
+                </a>
+                <a href="jobs.html" class="menu-item">
+                    <span class="icon" data-icon="jobs" aria-hidden="true"></span>
+                    <span>채용 정보</span>
+                </a>
+                <a href="networking.html" class="menu-item">
+                    <span class="icon" data-icon="network" aria-hidden="true"></span>
+                    <span>JJOBB 밴드</span>
+                </a>
+                <a href="counseling.html" class="menu-item" id="counselingMenu">
+                    <span class="icon" data-icon="counsel" aria-hidden="true"></span>
+                    <span>진로 상담</span>
+                </a>
+                <a href="career.html" class="menu-item active" id="careerMenu">
+                    <span class="icon" data-icon="career" aria-hidden="true"></span>
+                    <span>경력 관리</span>
+                </a>
+                <a href="education-programs.html" class="menu-item">
+                    <span class="icon" data-icon="education" aria-hidden="true"></span>
+                    <span>교육 프로그램</span>
+                </a>
+                <div style="border-top: 1px solid #e5e7eb; margin: 1rem 0; padding-top: 1rem;">
+                    <p style="padding: 0 1rem; color: #6b7280; font-size: 0.875rem; font-weight: 600;">공지사항</p>
+                </div>
+                <a href="job-fair.html" class="menu-item">
+                    <span class="icon" data-icon="company" aria-hidden="true"></span>
+                    <span>취업 박람회</span>
+                </a>
+                <a href="industry-visit.html" class="menu-item">
+                    <span class="icon" data-icon="visit" aria-hidden="true"></span>
+                    <span>산업체 견학</span>
+                </a>
+                <a href="certification-support.html" class="menu-item">
+                    <span class="icon" data-icon="cert" aria-hidden="true"></span>
+                    <span>청년취업지원</span>
+                </a>
+                <!-- 관리자 메뉴 -->
+                <div id="adminMenuSection" style="display: none;">
+                    <div style="border-top: 1px solid #e5e7eb; margin: 1rem 0; padding-top: 1rem;">
+                        <p style="padding: 0 1rem; color: #6b7280; font-size: 0.875rem; font-weight: 600;">관리자 메뉴</p>
+                    </div>
+                    <a href="admin-users.html" class="menu-item">
+                        <span class="icon" data-icon="users" aria-hidden="true"></span>
+                        <span>회원 관리</span>
+                    </a>
+                    <a href="admin-jobs.html" class="menu-item">
+                        <span class="icon" data-icon="jobs" aria-hidden="true"></span>
+                        <span>채용공고 관리</span>
+                    </a>
+                    <a href="admin-board.html" class="menu-item">
+                        <span class="icon" data-icon="board" aria-hidden="true"></span>
+                        <span>게시판 관리</span>
+                    </a>
+                    <a href="admin-codes.html" class="menu-item">
+                        <span class="icon" data-icon="settings" aria-hidden="true"></span>
+                        <span>코드 관리</span>
+                    </a>
+                    <a href="admin-announcements.html" class="menu-item">
+                        <span class="icon" data-icon="announce" aria-hidden="true"></span>
+                        <span>공지사항 관리</span>
+                    </a>
+                </div>
+            </div>
+        </aside>
+
+        <main class="main-content">
+            <div class="page-header">
+                <h1>경력 관리</h1>
+                <p>이력서를 작성하고 PDF로 내려받으세요. 데이터는 서버에 저장됩니다.</p>
+            </div>
+
+            <div class="content-section">
+                <div class="section-header">
+                    <h2>이력서</h2>
+                    <span id="primaryBadge" class="badge badge-success" style="display:none;">대표</span>
+                </div>
+                <div class="resume-toolbar" style="display:flex; flex-wrap:wrap; gap:0.75rem; align-items:center; margin-bottom:1rem;">
+                    <label>이력서 선택
+                        <select id="resumeSelect" onchange="onResumeSelectChange()" style="margin-left:0.4rem; padding:0.4rem 0.6rem;"></select>
+                    </label>
+                    <input type="text" id="resumeTitle" placeholder="이력서 제목" style="min-width:12rem; padding:0.45rem 0.7rem;" onchange="schedulePersist()">
+                    <label>템플릿
+                        <select id="resumeTemplate" onchange="schedulePersist()" style="margin-left:0.4rem; padding:0.4rem 0.6rem;">
+                            <option value="basic">기본</option>
+                            <option value="compact">간결</option>
+                        </select>
+                    </label>
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="createNewResume()">+ 새 이력서</button>
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="setPrimaryResume()">대표 지정</button>
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="previewResume()">미리보기</button>
+                    <button type="button" class="btn btn-primary btn-sm" onclick="downloadResumePdf()">PDF 다운로드</button>
+                    <button type="button" class="btn btn-danger btn-sm" onclick="deleteCurrentResume()">삭제</button>
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="openResumeVersions()">버전 이력</button>
+                </div>
+                <div id="resumeVersionPanel" class="content-section" style="display:none; margin-top:0.75rem;">
+                    <div class="section-header"><h2>버전 이력</h2></div>
+                    <div id="resumeVersionList" class="news-list"></div>
+                </div>
+            </div>
+
+            <div class="content-section">
+                <div class="section-header"><h2>기본정보</h2></div>
+                <form id="basicInfoForm">
+                    <div class="form-row-grid">
+                        <div class="form-group"><label>이름</label><input type="text" id="basicName"></div>
+                        <div class="form-group"><label>이메일</label><input type="email" id="basicEmail"></div>
+                        <div class="form-group"><label>전화</label><input type="text" id="basicPhone"></div>
+                        <div class="form-group"><label>학교</label><input type="text" id="basicSchool"></div>
+                        <div class="form-group"><label>전공</label><input type="text" id="basicMajor"></div>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-sm">기본정보 저장</button>
+                </form>
+            </div>
+
+            <div class="content-section">
+                <div class="section-header"><h2>자기소개서</h2></div>
+                <textarea id="resumeSummary" rows="6" placeholder="자기소개를 작성하세요. 임시저장은 자동으로 서버에 반영됩니다." onchange="schedulePersist()" style="width:100%; padding:0.75rem; border:1px solid #d1d5db; border-radius:8px;"></textarea>
+            </div>
+
+            <div class="content-section">
+                <div class="section-header">
+                    <h2>경력 타임라인</h2>
+                    <button class="btn btn-primary" onclick="openAddCareerModal()">+ 경력 추가</button>
+                </div>
+
+                <div class="timeline" id="careerTimeline">
+                    <!-- 경력 목록이 여기에 동적으로 표시됩니다 -->
+                </div>
+            </div>
+
+            <div class="content-section">
+                <h2>보유 기술 및 자격증</h2>
+                <div class="skills-grid">
+                    <div class="skill-card">
+                        <h3>기술 스택</h3>
+                        <div class="skill-input-group">
+                            <input type="text" id="skillInput" placeholder="기술 스택을 입력하세요" onkeypress="if(event.key==='Enter') addSkill()">
+                            <button class="btn btn-primary btn-sm" onclick="addSkill()">+ 추가</button>
+                        </div>
+                        <div class="tag-list" id="skillList">
+                            <!-- 기술 스택이 여기에 동적으로 표시됩니다 -->
+                        </div>
+                    </div>
+                    <div class="skill-card">
+                        <h3>자격증</h3>
+                        <div class="certificate-list" id="certificateList">
+                            <!-- 자격증 목록이 여기에 동적으로 표시됩니다 -->
+                        </div>
+                        <button class="btn btn-secondary btn-sm" onclick="openAddCertificateModal()">+ 자격증 추가</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="content-section">
+                <h2>교육 및 학력</h2>
+                <div class="education-list" id="educationList">
+                    <!-- 교육 목록이 여기에 동적으로 표시됩니다 -->
+                </div>
+                <button class="btn btn-secondary" onclick="openAddEducationModal()">+ 교육 추가</button>
+            </div>
+
+            <div class="content-section">
+                <h2>수상</h2>
+                <div class="certificate-list" id="awardList"></div>
+                <button class="btn btn-secondary" onclick="openAddAwardModal()">+ 수상 추가</button>
+            </div>
+
+            <div class="content-section">
+                <h2>어학</h2>
+                <div class="tag-list" id="languageList"></div>
+                <button class="btn btn-secondary btn-sm" onclick="openAddLanguageModal()">+ 어학 추가</button>
+            </div>
+
+            <div class="content-section">
+                <h2>포트폴리오</h2>
+                <div class="portfolio-grid" id="portfolioGrid">
+                    <!-- 포트폴리오가 여기에 동적으로 표시됩니다 -->
+                </div>
+                <button class="btn btn-secondary" onclick="openAddPortfolioModal()">+ 포트폴리오 추가</button>
+            </div>
+        </main>
+    </div>
+
+    <!-- 경력 추가 모달 -->
+    <div id="addCareerModal" class="modal" style="display: none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>경력 추가</h2>
+                <span class="close" onclick="closeAddCareerModal()">&times;</span>
+            </div>
+            <div class="modal-body">
+                <form id="addCareerForm">
+                    <div class="form-group">
+                        <label>회사명</label>
+                        <input type="text" id="careerCompany" required>
+                    </div>
+                    <div class="form-group">
+                        <label>직책/직위</label>
+                        <input type="text" id="careerPosition" required>
+                    </div>
+                    <div class="form-row-grid">
+                        <div class="form-group">
+                            <label>시작일</label>
+                            <input type="date" id="careerStartDate" required>
+                        </div>
+                        <div class="form-group">
+                            <label>종료일</label>
+                            <input type="date" id="careerEndDate">
+                            <label style="font-size: 0.9rem;">
+                                <input type="checkbox" id="careerCurrent" onchange="toggleEndDate()"> 현재 재직중
+                            </label>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>업무 설명</label>
+                        <textarea id="careerDescription" rows="4"></textarea>
+                    </div>
+                    <div class="form-actions">
+                        <button type="submit" class="btn btn-primary">추가</button>
+                        <button type="button" onclick="closeAddCareerModal()" class="btn btn-secondary">취소</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- 자격증 추가 모달 -->
+    <div id="addCertificateModal" class="modal" style="display: none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>자격증 추가</h2>
+                <span class="close" onclick="closeAddCertificateModal()">&times;</span>
+            </div>
+            <div class="modal-body">
+                <form id="addCertificateForm">
+                    <div class="form-group">
+                        <label>자격증명</label>
+                        <input type="text" id="certificateName" required>
+                    </div>
+                    <div class="form-group">
+                        <label>발급기관</label>
+                        <input type="text" id="certificateIssuer" required>
+                    </div>
+                    <div class="form-group">
+                        <label>취득일</label>
+                        <input type="date" id="certificateDate" required>
+                    </div>
+                    <div class="form-actions">
+                        <button type="submit" class="btn btn-primary">추가</button>
+                        <button type="button" onclick="closeAddCertificateModal()" class="btn btn-secondary">취소</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- 교육 추가 모달 -->
+    <div id="addEducationModal" class="modal" style="display: none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>교육 추가</h2>
+                <span class="close" onclick="closeAddEducationModal()">&times;</span>
+            </div>
+            <div class="modal-body">
+                <form id="addEducationForm">
+                    <div class="form-group">
+                        <label>교육명</label>
+                        <input type="text" id="educationName" required>
+                    </div>
+                    <div class="form-group">
+                        <label>교육기관</label>
+                        <input type="text" id="educationInstitution" required>
+                    </div>
+                    <div class="form-row-grid">
+                        <div class="form-group">
+                            <label>시작일</label>
+                            <input type="date" id="educationStartDate" required>
+                        </div>
+                        <div class="form-group">
+                            <label>종료일</label>
+                            <input type="date" id="educationEndDate" required>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>교육 내용</label>
+                        <textarea id="educationDescription" rows="3"></textarea>
+                    </div>
+                    <div class="form-actions">
+                        <button type="submit" class="btn btn-primary">추가</button>
+                        <button type="button" onclick="closeAddEducationModal()" class="btn btn-secondary">취소</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- 포트폴리오 추가 모달 -->
+    <div id="addPortfolioModal" class="modal" style="display: none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>포트폴리오 추가</h2>
+                <span class="close" onclick="closeAddPortfolioModal()">&times;</span>
+            </div>
+            <div class="modal-body">
+                <form id="addPortfolioForm">
+                    <div class="form-group">
+                        <label>프로젝트명</label>
+                        <input type="text" id="portfolioTitle" required>
+                    </div>
+                    <div class="form-group">
+                        <label>프로젝트 설명</label>
+                        <textarea id="portfolioDescription" rows="4" required></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label>사용 기술</label>
+                        <input type="text" id="portfolioTech" placeholder="예: React, Node.js, MongoDB">
+                    </div>
+                    <div class="form-group">
+                        <label>프로젝트 링크</label>
+                        <input type="url" id="portfolioLink" placeholder="https://...">
+                    </div>
+                    <div class="form-actions">
+                        <button type="submit" class="btn btn-primary">추가</button>
+                        <button type="button" onclick="closeAddPortfolioModal()" class="btn btn-secondary">취소</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- 수상 추가 모달 -->
+    <div id="addAwardModal" class="modal" style="display: none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>수상 추가</h2>
+                <span class="close" onclick="closeAddAwardModal()">&times;</span>
+            </div>
+            <div class="modal-body">
+                <form id="addAwardForm">
+                    <div class="form-group">
+                        <label>수상명</label>
+                        <input type="text" id="awardName" required>
+                    </div>
+                    <div class="form-group">
+                        <label>기관</label>
+                        <input type="text" id="awardIssuer">
+                    </div>
+                    <div class="form-group">
+                        <label>일자</label>
+                        <input type="date" id="awardDate">
+                    </div>
+                    <div class="form-group">
+                        <label>내용</label>
+                        <textarea id="awardDescription" rows="3"></textarea>
+                    </div>
+                    <div class="form-actions">
+                        <button type="submit" class="btn btn-primary">추가</button>
+                        <button type="button" onclick="closeAddAwardModal()" class="btn btn-secondary">취소</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- 어학 추가 모달 -->
+    <div id="addLanguageModal" class="modal" style="display: none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>어학 추가</h2>
+                <span class="close" onclick="closeAddLanguageModal()">&times;</span>
+            </div>
+            <div class="modal-body">
+                <form id="addLanguageForm">
+                    <div class="form-group">
+                        <label>언어</label>
+                        <input type="text" id="languageName" required placeholder="예: 영어">
+                    </div>
+                    <div class="form-group">
+                        <label>수준</label>
+                        <input type="text" id="languageLevel" placeholder="예: TOEIC 850 / 중급">
+                    </div>
+                    <div class="form-actions">
+                        <button type="submit" class="btn btn-primary">추가</button>
+                        <button type="button" onclick="closeAddLanguageModal()" class="btn btn-secondary">취소</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div id="resumePreviewModal" class="modal" style="display: none;">
+        <div class="modal-content" style="max-width: 720px;">
+            <div class="modal-header">
+                <h2>이력서 미리보기</h2>
+                <span class="close" onclick="closePreviewModal()">&times;</span>
+            </div>
+            <div class="modal-body" id="resumePreviewBody"></div>
+        </div>
+    </div>
+
+    <script src="js/api.js?v=20261222"></script>
+    <script src="js/auth.js?v=20261228"></script>
+    <script src="js/nav.js?v=20261228"></script>
+    <script src="js/career.js?v=20261222"></script>
+</body>
+</html>

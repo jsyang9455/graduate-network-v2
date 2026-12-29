@@ -1,0 +1,631 @@
+openapi: 3.0.3
+info:
+  title: jjobb_v2 Graduate Network API
+  version: 2.0.0-sprint4
+  description: Sprint 4 recommendations, field trips, networking school scope (+ Sprint 2–3). v1 `/api` keys are preserved.
+servers:
+  - url: http://localhost:5000
+    description: Local / Docker Compose backend
+tags:
+  - name: Auth
+  - name: Schools
+  - name: IAM
+  - name: Resumes
+  - name: Files
+  - name: Jobs
+  - name: Counseling
+  - name: Recommendations
+  - name: FieldTrips
+  - name: Networking
+paths:
+  /api/health:
+    get:
+      summary: Liveness
+      responses:
+        '200':
+          description: OK
+  /api/auth/login:
+    post:
+      tags: [Auth]
+      summary: Login (JWT includes role, school_id, user_type)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string }
+                password: { type: string }
+      responses:
+        '200':
+          description: token + user
+        '401':
+          description: UNAUTHENTICATED
+  /api/auth/register:
+    post:
+      tags: [Auth]
+      summary: Register; student/teacher/graduate require school_id
+      responses:
+        '201': { description: created }
+        '400': { description: VALIDATION }
+        '409': { description: 'CONFLICT — email already registered' }
+  /api/auth/me:
+    get:
+      tags: [Auth]
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: current user }
+        '401': { description: UNAUTHENTICATED }
+  /api/auth/change-password:
+    post:
+      tags: [Auth]
+      security: [{ bearerAuth: [] }]
+      summary: Requires JWT (no anonymous change)
+      responses:
+        '200': { description: changed }
+        '401': { description: UNAUTHENTICATED }
+  /api/users/{id}/reset-password:
+    post:
+      tags: [Users]
+      security: [{ bearerAuth: [] }]
+      summary: Issue a one-time-displayed temporary password (users:write, school scope)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      responses:
+        '200': { description: '{ user: { id, name }, temporary_password }' }
+        '400': { description: VALIDATION (own account) }
+        '403': { description: FORBIDDEN }
+        '404': { description: NOT_FOUND }
+  /api/schools:
+    get:
+      tags: [Schools]
+      summary: Public list of active schools (signup)
+      parameters:
+        - in: query
+          name: include_inactive
+          schema: { type: boolean }
+      responses:
+        '200': { description: '{ schools: [] }' }
+    post:
+      tags: [Schools]
+      security: [{ bearerAuth: [] }]
+      summary: system_admin manage
+      responses:
+        '201': { description: created }
+        '403': { description: FORBIDDEN }
+  /api/schools/{id}:
+    get:
+      tags: [Schools]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      responses:
+        '200': { description: school }
+        '404': { description: NOT_FOUND }
+    patch:
+      tags: [Schools]
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: updated }
+        '403': { description: FORBIDDEN }
+  /api/schools/{id}/departments:
+    get:
+      tags: [Schools]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      responses:
+        '200': { description: '{ departments: [] }' }
+    post:
+      tags: [Schools]
+      security: [{ bearerAuth: [] }]
+      responses:
+        '201': { description: created }
+  /api/schools/{id}/logo:
+    get:
+      tags: [Schools]
+      summary: Public logo stream for <img> (REQ-PLT-004)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      responses:
+        '200': { description: image binary }
+        '204': { description: No logo registered or stored blob missing (no body) }
+        '404': { description: NOT_FOUND — school does not exist }
+  /api/users:
+    get:
+      tags: [IAM]
+      security: [{ bearerAuth: [] }]
+      summary: >-
+        School-scoped member search. Unapproved company → 403 COMPANY_NOT_APPROVED.
+        include_withdrawn=true requires school_admin/system_admin (else 403 FORBIDDEN).
+        email/phone null for non-privileged callers (REQ-NFR-003)
+      responses:
+        '200': { description: '{ users: [], pagination }' }
+        '403': { description: FORBIDDEN | COMPANY_NOT_APPROVED }
+  /api/counseling/{id}:
+    put:
+      tags: [Counseling]
+      security: [{ bearerAuth: [] }]
+      summary: >-
+        Update session (REQ-CNS-006). counselor_id must be an active teacher of the session's school
+        (404 / 403). status & notes only by assigned same-school counselor, school_admin, system_admin;
+        owner may only set status=cancelled.
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      responses:
+        '200': { description: '{ session }' }
+        '403': { description: FORBIDDEN }
+        '404': { description: NOT_FOUND }
+  /api/me/permissions:
+    get:
+      tags: [IAM]
+      security: [{ bearerAuth: [] }]
+      summary: Role × menu × actions for current JWT
+      responses:
+        '200':
+          description: '{ role, school_id, menus[] }'
+  /api/audit-logs:
+    get:
+      tags: [IAM]
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: '{ logs, pagination }' }
+  /api/users/{id}:
+    get:
+      tags: [IAM]
+      security: [{ bearerAuth: [] }]
+      summary: >-
+        Cross-school access returns 403. Unapproved company → 403 COMPANY_NOT_APPROVED (except self).
+        email/phone are null unless caller is self, school_admin/system_admin, or same-school teacher
+        (teacher targets keep email) (REQ-NFR-003)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      responses:
+        '200': { description: user }
+        '403': { description: FORBIDDEN | COMPANY_NOT_APPROVED }
+  /api/resumes:
+    get:
+      tags: [Resumes]
+      security: [{ bearerAuth: [] }]
+      summary: List own resumes (staff may pass user_id in same school)
+      responses:
+        '200': { description: '{ resumes: [] }' }
+    post:
+      tags: [Resumes]
+      security: [{ bearerAuth: [] }]
+      summary: Create resume with items (REQ-RSM-001/002)
+      responses:
+        '201': { description: created }
+        '403': { description: FORBIDDEN }
+  /api/resumes/{id}:
+    get:
+      tags: [Resumes]
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: resume + items }
+        '403': { description: FORBIDDEN }
+    put:
+      tags: [Resumes]
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: updated }
+    delete:
+      tags: [Resumes]
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: deleted }
+  /api/resumes/{id}/versions:
+    get:
+      tags: [Resumes]
+      security: [{ bearerAuth: [] }]
+      summary: Resume version history (REQ-RSM-002)
+      responses:
+        '200': { description: '{ versions, current_version }' }
+  /api/resumes/{id}/versions/{versionId}/restore:
+    post:
+      tags: [Resumes]
+      security: [{ bearerAuth: [] }]
+      summary: Restore a resume snapshot (REQ-RSM-002)
+      responses:
+        '200': { description: '{ resume }' }
+  /api/resumes/{id}/primary:
+    post:
+      tags: [Resumes]
+      security: [{ bearerAuth: [] }]
+      summary: Mark as primary (REQ-RSM-002)
+      responses:
+        '200': { description: updated }
+  /api/resumes/{id}/preview:
+    get:
+      tags: [Resumes]
+      security: [{ bearerAuth: [] }]
+      summary: HTML preview (REQ-RSM-003)
+      responses:
+        '200': { description: '{ html, resume }' }
+  /api/resumes/{id}/pdf:
+    post:
+      tags: [Resumes]
+      security: [{ bearerAuth: [] }]
+      summary: Generate Korean-font PDF and store (REQ-RSM-004)
+      responses:
+        '201': { description: '{ file, document }' }
+  /api/files/{id}:
+    get:
+      tags: [Files]
+      security: [{ bearerAuth: [] }]
+      summary: Download stored file (school-scoped)
+      responses:
+        '200': { description: binary }
+        '403': { description: FORBIDDEN }
+  /api/jobs/{id}/apply:
+    post:
+      tags: [Jobs]
+      security: [{ bearerAuth: [] }]
+      summary: Apply; accepts resume_id (REQ-JOB-005)
+      responses:
+        '201': { description: application }
+        '409': { description: 'CONFLICT — already applied' }
+  /api/jobs/applications/{id}/status:
+    patch:
+      tags: [Jobs]
+      security: [{ bearerAuth: [] }]
+      summary: Application workflow status (REQ-JOB-003/004)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status:
+                  type: string
+                  enum: [pending, reviewed, interviewed, accepted, rejected]
+      responses:
+        '200': { description: updated }
+        '400': { description: VALIDATION }
+        '403': { description: FORBIDDEN }
+  /api/notifications:
+    get:
+      tags: [Notify]
+      security: [{ bearerAuth: [] }]
+      summary: In-app notifications (REQ-MSG-010)
+      responses:
+        '200': { description: '{ notifications, unread_count }' }
+  /api/counseling-journals/stats:
+    get:
+      tags: [Counseling]
+      security: [{ bearerAuth: [] }]
+      summary: Type/count/period stats (REQ-CNS-005)
+      responses:
+        '200': { description: '{ stats }' }
+  /api/counseling-journals/timeline/{studentId}:
+    get:
+      tags: [Counseling]
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: '{ student, journals }' }
+        '403': { description: FORBIDDEN }
+  /api/counseling-journals/{id}/pdf:
+    post:
+      tags: [Counseling]
+      security: [{ bearerAuth: [] }]
+      summary: Counseling journal/confirmation PDF (REQ-CNS-004)
+      responses:
+        '201': { description: '{ file, document }' }
+  /api/counseling-journals/{id}/docx:
+    post:
+      tags: [Counseling]
+      security: [{ bearerAuth: [] }]
+      summary: Counseling journal/confirmation DOCX (REQ-CNS-004)
+      responses:
+        '201': { description: '{ file, document }' }
+  /api/counseling-journals/{id}/photos:
+    put:
+      tags: [Counseling]
+      security: [{ bearerAuth: [] }]
+      summary: Replace journal photos, max 4 (REQ-CNS-007)
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [file_ids]
+              properties:
+                file_ids: { type: array, maxItems: 4, items: { type: integer } }
+      responses:
+        '200': { description: '{ journal_id, photos:[{file_id,sort_order}] }' }
+        '400': { description: 'PHOTO_LIMIT / not an image' }
+        '403': { description: FORBIDDEN (other school file or journal) }
+  /api/counseling-ledger:
+    get:
+      tags: [Counseling]
+      security: [{ bearerAuth: [] }]
+      summary: Counseling ledger rows (REQ-CNS-010)
+      parameters:
+        - { name: year, in: query, schema: { type: integer } }
+        - { name: from, in: query, schema: { type: string, format: date } }
+        - { name: to, in: query, schema: { type: string, format: date } }
+        - { name: counsel_mode, in: query, schema: { type: string, enum: [online, offline] } }
+      responses:
+        '200': { description: '{ entries, total, school_id, from, to }' }
+    post:
+      tags: [Counseling]
+      security: [{ bearerAuth: [] }]
+      summary: Add manual ledger row
+      responses:
+        '201': { description: '{ entry }' }
+  /api/counseling-ledger/{id}:
+    put:
+      tags: [Counseling]
+      security: [{ bearerAuth: [] }]
+      summary: Update ledger row
+      responses:
+        '200': { description: '{ entry }' }
+        '403': { description: FORBIDDEN (other school) }
+    delete:
+      tags: [Counseling]
+      security: [{ bearerAuth: [] }]
+      summary: Delete ledger row
+      responses:
+        '200': { description: OK }
+  /api/counseling-ledger/generate:
+    post:
+      tags: [Counseling]
+      security: [{ bearerAuth: [] }]
+      summary: Upsert ledger rows from journals (idempotent by journal_id)
+      responses:
+        '200': { description: '{ created, updated, skipped }' }
+  /api/counseling-ledger/pdf:
+    get:
+      tags: [Counseling]
+      security: [{ bearerAuth: [] }]
+      summary: Ledger PDF (A4 landscape, 10 rows/page)
+      responses:
+        '200': { description: application/pdf }
+    post:
+      tags: [Counseling]
+      security: [{ bearerAuth: [] }]
+      summary: Ledger PDF saved as file (kind counseling_ledger_pdf)
+      responses:
+        '201': { description: '{ file, rows, school_id }' }
+  /api/counseling-forms/templates:
+    get:
+      tags: [Counseling]
+      security: [{ bearerAuth: [] }]
+      summary: School form template, sections[].items[] (REQ-CNS-009)
+      parameters:
+        - { name: form_code, in: query, schema: { type: string, enum: [journal, card] } }
+      responses:
+        '200': { description: '{ form_code, school_id, source, sections }' }
+  /api/counseling-forms/sections:
+    post:
+      tags: [Counseling]
+      security: [{ bearerAuth: [] }]
+      summary: Add custom section (counseling manage)
+      responses:
+        '201': { description: '{ section }' }
+        '400': { description: limit exceeded }
+        '409': { description: duplicate section_key }
+  /api/counseling-forms/sections/{id}:
+    patch:
+      tags: [Counseling]
+      security: [{ bearerAuth: [] }]
+      summary: Update / hide section
+      responses:
+        '200': { description: '{ section }' }
+    delete:
+      tags: [Counseling]
+      security: [{ bearerAuth: [] }]
+      summary: Soft-delete custom section
+      responses:
+        '200': { description: OK }
+        '409': { description: CONFLICT (system section) }
+  /api/counseling-forms/items:
+    post:
+      tags: [Counseling]
+      security: [{ bearerAuth: [] }]
+      summary: Add custom item (accepts item_key)
+      responses:
+        '201': { description: '{ item }' }
+        '409': { description: duplicate item_key }
+  /api/counseling-forms/items/{id}:
+    patch:
+      tags: [Counseling]
+      security: [{ bearerAuth: [] }]
+      summary: Update / hide item
+      responses:
+        '200': { description: '{ item }' }
+    delete:
+      tags: [Counseling]
+      security: [{ bearerAuth: [] }]
+      summary: Soft-delete custom item (values preserved in past PDFs)
+      responses:
+        '200': { description: OK }
+        '409': { description: CONFLICT (system item) }
+  /api/visit-cards:
+    get:
+      tags: [Jobs]
+      security: [{ bearerAuth: [] }]
+      summary: Company visit cards (REQ-JOB-008)
+      responses:
+        '200': { description: '{ cards, total }' }
+    post:
+      tags: [Jobs]
+      security: [{ bearerAuth: [] }]
+      summary: Create draft visit card
+      responses:
+        '201': { description: '{ card }' }
+  /api/visit-cards/{id}:
+    get:
+      tags: [Jobs]
+      security: [{ bearerAuth: [] }]
+      summary: Visit card detail
+      responses:
+        '200': { description: '{ card }' }
+        '403': { description: FORBIDDEN }
+    put:
+      tags: [Jobs]
+      security: [{ bearerAuth: [] }]
+      summary: Update card (submitted → 409; approved → back to submitted)
+      responses:
+        '200': { description: '{ card }' }
+        '409': { description: CONFLICT }
+    delete:
+      tags: [Jobs]
+      security: [{ bearerAuth: [] }]
+      summary: Delete draft/rejected card
+      responses:
+        '200': { description: OK }
+  /api/visit-cards/{id}/submit:
+    post:
+      tags: [Jobs]
+      security: [{ bearerAuth: [] }]
+      summary: draft → submitted
+      responses:
+        '200': { description: '{ card }' }
+  /api/visit-cards/{id}/review:
+    patch:
+      tags: [Jobs]
+      security: [{ bearerAuth: [] }]
+      summary: Approve or reject (company_approval write; global company → system_admin)
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status: { type: string, enum: [approved, rejected] }
+                rejection_reason: { type: string }
+      responses:
+        '200': { description: '{ card }' }
+        '400': { description: rejection_reason required }
+        '403': { description: FORBIDDEN }
+        '409': { description: not submitted }
+  /api/visit-cards/{id}/pdf:
+    post:
+      tags: [Jobs]
+      security: [{ bearerAuth: [] }]
+      summary: Visit card PDF (approved only; author draft = watermark preview)
+      responses:
+        '201': { description: '{ file, card_id, preview }' }
+        '403': { description: VISIT_CARD_NOT_APPROVED }
+  /api/recommendations/me:
+    get:
+      tags: [Recommendations]
+      security: [{ bearerAuth: [] }]
+      summary: Ranked recommendations with reasons (REQ-REC-004)
+      responses:
+        '200': { description: '{ recommendations, scoring_factors }' }
+  /api/recommendations/associated:
+    get:
+      tags: [Recommendations]
+      security: [{ bearerAuth: [] }]
+      summary: Apply/scrap co-occurrence recommendations (REQ-REC-002)
+      responses:
+        '200': { description: '{ recommendations, seed_count, scoring_factors }' }
+  /api/recommendations/recompute:
+    post:
+      tags: [Recommendations]
+      security: [{ bearerAuth: [] }]
+      summary: Recompute self/school/cron (REQ-REC-005)
+      responses:
+        '200': { description: recomputed }
+  /api/recommendations/feedback:
+    post:
+      tags: [Recommendations]
+      security: [{ bearerAuth: [] }]
+      summary: impression|click|apply (REQ-REC-006)
+      responses:
+        '201': { description: recorded }
+  /api/field-trips:
+    get:
+      tags: [FieldTrips]
+      summary: List field trips (school scoped, REQ-TRP-001)
+      responses:
+        '200': { description: '{ field_trips }' }
+    post:
+      tags: [FieldTrips]
+      security: [{ bearerAuth: [] }]
+      summary: Create field trip
+      responses:
+        '201': { description: created }
+  /api/field-trips/{id}/apply:
+    post:
+      tags: [FieldTrips]
+      security: [{ bearerAuth: [] }]
+      summary: Apply with capacity/fifo|approval (REQ-TRP-002)
+      responses:
+        '201': { description: application }
+        '400': { description: CAPACITY }
+        '403': { description: cross-school }
+  /api/field-trips/{id}/roster:
+    get:
+      tags: [FieldTrips]
+      security: [{ bearerAuth: [] }]
+      summary: Roster (REQ-TRP-003)
+      responses:
+        '200': { description: roster }
+        '403': { description: cross-school }
+  /api/field-trips/{id}/report:
+    get:
+      tags: [FieldTrips]
+      security: [{ bearerAuth: [] }]
+      summary: After-report (REQ-TRP-003)
+      responses:
+        '200': { description: '{ trip, report }' }
+        '403': { description: cross-school }
+    put:
+      tags: [FieldTrips]
+      security: [{ bearerAuth: [] }]
+      summary: Upsert after-report (REQ-TRP-003)
+      responses:
+        '200': { description: saved }
+        '403': { description: cross-school }
+  /api/worknet/status:
+    get:
+      tags: [Worknet]
+      security: [{ bearerAuth: [] }]
+      summary: Stub status NOT_CONFIGURED (REQ-WN-010)
+      responses:
+        '200': { description: '{ configured, code }' }
+  /api/networking/mentors:
+    get:
+      tags: [Networking]
+      security: [{ bearerAuth: [] }]
+      summary: Same-school mentors (REQ-IAM-009)
+      responses:
+        '200': { description: mentors }
+  /api/networking/connect/{userId}:
+    post:
+      tags: [Networking]
+      security: [{ bearerAuth: [] }]
+      summary: Connect; cross-school 403
+      responses:
+        '201': { description: pending }
+        '403': { description: FORBIDDEN }
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT

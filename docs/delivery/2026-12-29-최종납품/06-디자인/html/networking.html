@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JJOBB 밴드 - 전북지역 졸업생 네트워크</title>
+    <link rel="icon" type="image/png" href="images/logo-symbol.png?v=20261228">
+    <link rel="stylesheet" href="css/style.css?v=20261228">
+    <link rel="stylesheet" href="css/dashboard.css?v=20261228">
+    <link rel="stylesheet" href="css/networking.css?v=20261215">
+    <link rel="stylesheet" href="css/theme.css?v=20261228">
+</head>
+<body>
+    <header id="mainHeader">
+        <nav>
+            <div class="logo">
+                <img src="images/logo-jjobb.png?v=20261228" alt="JJOBB 전북지역 졸업생 취업지원플랫폼" class="logo-img" width="150" height="32">
+            </div>
+            <ul class="nav-links">
+                <li><a href="dashboard.html">대시보드</a></li>
+                <li><a href="jobs.html">채용 정보</a></li>
+                <li><a href="networking.html" class="active">JJOBB 밴드</a></li>
+                <li><a href="counseling.html">진로 상담</a></li>
+                <li><a href="help.html">도움말</a></li>
+            </ul>
+            <div class="user-menu">
+                <span class="user-name" id="userName"></span>
+                <button onclick="auth.logout()" class="btn-logout">로그아웃</button>
+            </div>
+        </nav>
+    </header>
+
+    <div class="dashboard-container">
+        <aside class="sidebar">
+            <div class="sidebar-menu">
+                <a href="index.html" class="menu-item">
+                    <span class="icon" data-icon="home" aria-hidden="true"></span>
+                    <span>홈</span>
+                </a>
+                <a href="dashboard.html" class="menu-item">
+                    <span class="icon" data-icon="dashboard" aria-hidden="true"></span>
+                    <span>대시보드</span>
+                </a>
+                <a href="profile.html" class="menu-item">
+                    <span class="icon" data-icon="profile" aria-hidden="true"></span>
+                    <span>내 프로필</span>
+                </a>
+                <a href="jobs.html" class="menu-item">
+                    <span class="icon" data-icon="jobs" aria-hidden="true"></span>
+                    <span>채용 정보</span>
+                </a>
+                <a href="networking.html" class="menu-item active">
+                    <span class="icon" data-icon="network" aria-hidden="true"></span>
+                    <span>JJOBB 밴드</span>
+                </a>
+                <a href="counseling.html" class="menu-item" id="counselingMenu">
+                    <span class="icon" data-icon="counsel" aria-hidden="true"></span>
+                    <span>진로 상담</span>
+                </a>
+                <a href="career.html" class="menu-item" id="careerMenu">
+                    <span class="icon" data-icon="career" aria-hidden="true"></span>
+                    <span>경력 관리</span>
+                </a>
+                <a href="education-programs.html" class="menu-item">
+                    <span class="icon" data-icon="education" aria-hidden="true"></span>
+                    <span>교육 프로그램</span>
+                </a>
+                <div style="border-top: 1px solid #e5e7eb; margin: 1rem 0; padding-top: 1rem;">
+                    <p style="padding: 0 1rem; color: #6b7280; font-size: 0.875rem; font-weight: 600;">공지사항</p>
+                </div>
+                <a href="job-fair.html" class="menu-item">
+                    <span class="icon" data-icon="company" aria-hidden="true"></span>
+                    <span>취업 박람회</span>
+                </a>
+                <a href="industry-visit.html" class="menu-item">
+                    <span class="icon" data-icon="visit" aria-hidden="true"></span>
+                    <span>산업체 견학</span>
+                </a>
+                <a href="certification-support.html" class="menu-item">
+                    <span class="icon" data-icon="cert" aria-hidden="true"></span>
+                    <span>청년취업지원</span>
+                </a>
+                <!-- 관리자 메뉴 -->
+                <div id="adminMenuSection" style="display: none;">
+                    <div style="border-top: 1px solid #e5e7eb; margin: 1rem 0; padding-top: 1rem;">
+                        <p style="padding: 0 1rem; color: #6b7280; font-size: 0.875rem; font-weight: 600;">관리자 메뉴</p>
+                    </div>
+                    <a href="admin-users.html" class="menu-item">
+                        <span class="icon" data-icon="users" aria-hidden="true"></span>
+                        <span>회원 관리</span>
+                    </a>
+                    <a href="admin-jobs.html" class="menu-item">
+                        <span class="icon" data-icon="jobs" aria-hidden="true"></span>
+                        <span>채용공고 관리</span>
+                    </a>
+                    <a href="admin-board.html" class="menu-item">
+                        <span class="icon" data-icon="board" aria-hidden="true"></span>
+                        <span>게시판 관리</span>
+                    </a>
+                    <a href="admin-codes.html" class="menu-item">
+                        <span class="icon" data-icon="settings" aria-hidden="true"></span>
+                        <span>코드 관리</span>
+                    </a>
+                    <a href="admin-announcements.html" class="menu-item">
+                        <span class="icon" data-icon="announce" aria-hidden="true"></span>
+                        <span>공지사항 관리</span>
+                    </a>
+                </div>
+            </div>
+        </aside>
+
+        <main class="main-content">
+        <div class="page-container">
+        <div class="page-header">
+            <h1>JJOBB 밴드</h1>
+            <p>선후배 졸업생들과 연결되어 멘토링과 네트워킹 기회를 만들어보세요</p>
+        </div>
+
+        <div class="search-section">
+            <div class="filter-bar" id="graduateSearchBar">
+                <input type="number" id="filterGradYear" placeholder="졸업연도 (예: 2023)" min="2000" max="2030">
+                <input type="text" id="filterSchool" placeholder="학교명">
+                <select id="filterMajor">
+                    <option value="">전공 선택</option>
+                </select>
+                <button class="btn-search" onclick="searchGraduates()">🔍 검색</button>
+                <button class="btn-reset" onclick="resetSearch()">초기화</button>
+            </div>
+        </div>
+
+        <div class="networking-stats">
+            <div class="stat-box" onclick="showMessages('received')" style="cursor: pointer;">
+                <h3>받은 메시지</h3>
+                <p class="stat-number" id="receivedMessages">0건</p>
+            </div>
+            <div class="stat-box" onclick="showMessages('sent')" style="cursor: pointer;">
+                <h3>보낸 메시지</h3>
+                <p class="stat-number" id="sentMessages">0건</p>
+            </div>
+        </div>
+
+        <div class="alumni-grid" id="alumniGrid">
+            <!-- 동문 목록이 여기에 동적으로 표시됩니다 -->
+        </div>
+
+        <div class="mentoring-section">
+            <h2>취업 지원 프로그램</h2>
+            <div class="mentoring-grid">
+                <div class="mentoring-card">
+                    <h3>🏢 취업 박람회</h3>
+                    <p>전북 지역 우수 기업과의 만남, 현장 면접 및 채용 상담 참여</p>
+                    <button class="btn btn-primary" onclick="location.href='job-fair.html'">내용보기</button>
+                </div>
+                <div class="mentoring-card">
+                    <h3>🏭 산업체 견학</h3>
+                    <p>지역 산업체 현장 방문으로 실무 환경 체험 및 취업 기회 탐색</p>
+                    <button class="btn btn-primary" onclick="location.href='industry-visit.html'">내용보기</button>
+                </div>
+                <div class="mentoring-card">
+                    <h3>📜 청년취업지원</h3>
+                    <p>국가기술자격 취득을 위한 수강료·응시료 지원 및 교육 정보 안내</p>
+                    <button class="btn btn-primary" onclick="location.href='certification-support.html'">내용보기</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    </main>
+    </div>
+
+    <!-- 메시지 모달 -->
+    <div id="messageModal" class="modal" style="display: none;">
+        <div class="modal-content" style="max-width: 800px;">
+            <div class="modal-header">
+                <h2 id="messageModalTitle">메시지함</h2>
+                <span class="close" onclick="closeMessageModal()">&times;</span>
+            </div>
+            <div class="modal-body">
+                <div id="messageListContainer">
+                    <!-- 메시지 리스트가 여기에 표시됩니다 -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 메시지 상세보기 모달 -->
+    <div id="messageDetailModal" class="modal" style="display: none;">
+        <div class="modal-content" style="max-width: 600px;">
+            <div class="modal-header">
+                <h2>메시지 상세</h2>
+                <span class="close" onclick="closeMessageDetailModal()">&times;</span>
+            </div>
+            <div class="modal-body">
+                <div id="messageDetailContainer">
+                    <!-- 메시지 상세 내용이 여기에 표시됩니다 -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 메시지 보내기 모달 -->
+    <div id="sendMessageModal" class="modal" style="display: none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>메시지 보내기</h2>
+                <span class="close" onclick="closeSendMessageModal()">&times;</span>
+            </div>
+            <div class="modal-body">
+                <form id="sendMessageForm">
+                    <input type="hidden" id="recipientId">
+                    <div class="form-group">
+                        <label>받는 사람</label>
+                        <input type="text" id="recipientName" readonly>
+                    </div>
+                    <div class="form-group">
+                        <label for="messageSubject">제목</label>
+                        <input type="text" id="messageSubject" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="messageContent">내용</label>
+                        <textarea id="messageContent" rows="5" required></textarea>
+                    </div>
+                    <div class="form-actions">
+                        <button type="submit" class="btn btn-primary">보내기</button>
+                        <button type="button" onclick="closeSendMessageModal()" class="btn btn-secondary">취소</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/api.js?v=20261228b"></script>
+    <script src="js/auth.js?v=20261228"></script>
+    <script src="js/nav.js?v=20261228"></script>
+    <script src="js/networking.js?v=20261228"></script>
+</body>
+</html>
