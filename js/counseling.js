@@ -30,7 +30,7 @@ document.addEventListener('DOMContentLoaded', async function() {
     setupTabNavigation();
     
     // Load teachers into dropdown and list
-    loadTeachers();
+    await loadTeachers();
     
     setupCounselingForm();
     setupCounselorBooking();
@@ -194,7 +194,7 @@ async function loadTeachers() {
     if (counselorSelect) {
         counselorSelect.innerHTML = '<option value="">상담교사를 선택하세요</option>';
         if (teachers.length === 0) {
-            counselorSelect.innerHTML += '<option disabled>등록된 상담교사가 없습니다</option>';
+            counselorSelect.innerHTML += '<option disabled>같은 학교 상담교사가 없습니다</option>';
         } else {
             teachers.forEach(teacher => {
                 const option = document.createElement('option');
@@ -208,7 +208,7 @@ async function loadTeachers() {
     // Load into teachers list
     if (teachersList) {
         if (teachers.length === 0) {
-            teachersList.innerHTML = '<p style="text-align: center; color: #6b7280; padding: 2rem;">등록된 상담교사가 없습니다.</p>';
+            teachersList.innerHTML = '<p style="text-align: center; color: #6b7280; padding: 2rem;">같은 학교 상담교사가 없습니다. 학교 관리자에게 상담교사 지정을 요청하세요.</p>';
         } else {
             teachersList.innerHTML = teachers.map(teacher => `
                 <div class="teacher-card">

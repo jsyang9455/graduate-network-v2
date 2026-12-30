@@ -68,6 +68,93 @@ function canManageTarget(req, target) {
   return assertSameSchool(req, target.school_id);
 }
 
+function memberScopeSql(req, params) {
+  if (isSystemAdmin(req.user)) {
+    const schoolId = req.query.school_id ? parseInt(req.query.school_id, 10) : null;
+    if (schoolId) {
+      params.push(schoolId);
+      return ` AND u.school_id = $${params.length}`;
+    }
+    return '';
+  }
+  if (req.user.school_id) {
+    params.push(req.user.school_id);
+    return ` AND u.school_id = $${params.length}`;
+  }
+  params.push(req.user.id);
+  return ` AND u.id = $${params.length}`;
+}
+
+// Staff member counts by type, with school / join year / major filters (REQ-IAM-009)
+router.get('/summary', auth, authorize('users', 'read'), schoolScope, async (req, res) => {
+  try {
+    if (!isStaffAdmin(req.user)) {
+      return sendError(res, 403, 'FORBIDDEN', '관리자만 회원 현황을 볼 수 있습니다');
+    }
+    const params = [];
+    let where = 'u.is_active = true';
+    where += memberScopeSql(req, params);
+
+    const joinYear = req.query.join_year ? parseInt(req.query.join_year, 10) : null;
+    if (joinYear) {
+      params.push(joinYear);
+      where += ` AND EXTRACT(YEAR FROM (u.created_at AT TIME ZONE 'Asia/Seoul')) = $${params.length}`;
+    }
+    const major = String(req.query.major || '').trim();
+    if (major) {
+      params.push(major);
+      where += ` AND (u.major = $${params.length} OR gp.major = $${params.length})`;
+    }
+
+    const counts = await query(
+      `SELECT u.user_type, COUNT(*)::int AS count
+       FROM users u
+       LEFT JOIN graduate_profiles gp ON gp.user_id = u.id
+       WHERE ${where}
+       GROUP BY u.user_type
+       ORDER BY u.user_type`,
+      params
+    );
+
+    const optionParams = [];
+    let optionWhere = 'u.is_active = true';
+    optionWhere += memberScopeSql(req, optionParams);
+    const years = await query(
+      `SELECT DISTINCT EXTRACT(YEAR FROM (u.created_at AT TIME ZONE 'Asia/Seoul'))::int AS year
+       FROM users u
+       WHERE ${optionWhere} AND u.created_at IS NOT NULL
+       ORDER BY year DESC`,
+      optionParams
+    );
+    const majors = await query(
+      `SELECT DISTINCT TRIM(COALESCE(NULLIF(u.major, ''), gp.major)) AS major
+       FROM users u
+       LEFT JOIN graduate_profiles gp ON gp.user_id = u.id
+       WHERE ${optionWhere}
+         AND TRIM(COALESCE(NULLIF(u.major, ''), gp.major, '')) <> ''
+       ORDER BY major`,
+      optionParams
+    );
+
+    const byType = {};
+    let total = 0;
+    counts.rows.forEach((row) => {
+      byType[row.user_type] = row.count;
+      total += row.count;
+    });
+
+    res.json({
+      total,
+      by_type: byType,
+      join_years: years.rows.map((r) => r.year).filter(Boolean),
+      majors: majors.rows.map((r) => r.major).filter(Boolean),
+    });
+  } catch (error) {
+    console.error('User summary error:', error);
+    sendError(res, 500, 'INTERNAL', '회원 현황을 불러오지 못했습니다');
+  }
+});
+
 // Stats endpoint (메인 페이지용 통계)
 router.get('/stats', async (req, res) => {
   try {
@@ -546,6 +633,8 @@ router.get('/', auth, schoolScope, async (req, res) => {
       graduation_year, 
       major,
       school_name,
+      school_id,
+      join_year,
       is_mentor,
       is_counselor,
       include_withdrawn,
@@ -623,13 +712,23 @@ router.get('/', auth, schoolScope, async (req, res) => {
     }
     if (major) {
       paramCount++;
-      queryText += ` AND gp.major ILIKE $${paramCount}`;
+      queryText += ` AND (u.major ILIKE $${paramCount} OR gp.major ILIKE $${paramCount})`;
       params.push(`%${major}%`);
     }
     if (school_name) {
       paramCount++;
       queryText += ` AND u.school_name ILIKE $${paramCount}`;
       params.push(`%${school_name}%`);
+    }
+    if (school_id && isSystemAdmin(req.user)) {
+      paramCount++;
+      queryText += ` AND u.school_id = $${paramCount}`;
+      params.push(parseInt(school_id, 10));
+    }
+    if (join_year) {
+      paramCount++;
+      queryText += ` AND EXTRACT(YEAR FROM (u.created_at AT TIME ZONE 'Asia/Seoul')) = $${paramCount}`;
+      params.push(parseInt(join_year, 10));
     }
     if (is_mentor === 'true') {
       queryText += ` AND gp.is_mentor = true`;
@@ -685,13 +784,23 @@ router.get('/', auth, schoolScope, async (req, res) => {
     }
     if (major) {
       countParamNum++;
-      countQuery += ` AND gp.major ILIKE $${countParamNum}`;
+      countQuery += ` AND (u.major ILIKE $${countParamNum} OR gp.major ILIKE $${countParamNum})`;
       countParams.push(`%${major}%`);
     }
     if (school_name) {
       countParamNum++;
       countQuery += ` AND u.school_name ILIKE $${countParamNum}`;
       countParams.push(`%${school_name}%`);
+    }
+    if (school_id && isSystemAdmin(req.user)) {
+      countParamNum++;
+      countQuery += ` AND u.school_id = $${countParamNum}`;
+      countParams.push(parseInt(school_id, 10));
+    }
+    if (join_year) {
+      countParamNum++;
+      countQuery += ` AND EXTRACT(YEAR FROM (u.created_at AT TIME ZONE 'Asia/Seoul')) = $${countParamNum}`;
+      countParams.push(parseInt(join_year, 10));
     }
     if (!isSystemAdmin(req.user)) {
       if (req.user.school_id) {
@@ -983,6 +1092,21 @@ router.put('/:id', auth, authorize('users', 'write'), schoolScope, body('email')
       paramIdx++;
       setClauses.push(`is_counselor = $${paramIdx}`);
       params.push(is_counselor === true || is_counselor === 'true');
+    }
+
+    // Counselor designation must keep the teacher on the student's school.
+    const designated = is_counselor === true || is_counselor === 'true';
+    if (designated && existingCols.includes('school_id') && existingUser.rows[0].school_id == null) {
+      let schoolId = req.user.school_id || null;
+      if (!schoolId && school_name) {
+        const school = await query('SELECT id FROM schools WHERE name = $1 ORDER BY id LIMIT 1', [school_name]);
+        schoolId = school.rows[0]?.id || null;
+      }
+      if (schoolId) {
+        paramIdx++;
+        setClauses.push(`school_id = $${paramIdx}`);
+        params.push(schoolId);
+      }
     }
 
     paramIdx++;

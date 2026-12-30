@@ -92,6 +92,39 @@ router.post('/', auth, authorize('field_trips', 'write'), schoolScope, async (re
   }
 });
 
+// DELETE /api/field-trips/:id — soft delete so demo and school trips can be removed
+router.delete('/:id', auth, authorize('field_trips', 'write'), schoolScope, async (req, res) => {
+  try {
+    if (!isStaffAdmin(req.user)) {
+      return sendError(res, 403, 'FORBIDDEN', '관리자만 견학을 삭제할 수 있습니다');
+    }
+    const trip = await loadTrip(req.params.id);
+    if (!trip || trip.is_active === false) return sendError(res, 404, 'NOT_FOUND', 'Field trip not found');
+    if (!assertSameSchool(req, trip.school_id) && !isSystemAdmin(req.user)) {
+      return forbidCrossSchool(res);
+    }
+    const result = await query(
+      `UPDATE field_trips
+       SET is_active = false, updated_at = CURRENT_TIMESTAMP
+       WHERE id = $1
+       RETURNING id, title, source_announcement_id`,
+      [trip.id]
+    );
+    if (result.rows[0].source_announcement_id) {
+      await query(
+        `UPDATE announcements
+         SET is_active = false, updated_at = CURRENT_TIMESTAMP
+         WHERE id = $1 AND type = 'industry-visit'`,
+        [result.rows[0].source_announcement_id]
+      );
+    }
+    res.json({ message: '견학이 삭제되었습니다', field_trip: result.rows[0] });
+  } catch (err) {
+    console.error('field-trips delete error:', err);
+    res.status(500).json({ error: 'Failed to delete field trip' });
+  }
+});
+
 // GET /api/field-trips/:id
 router.get('/:id', optionalAuth, async (req, res) => {
   try {
@@ -129,11 +162,14 @@ router.put('/:id', auth, authorize('field_trips', 'write'), schoolScope, async (
          mode = COALESCE($9, mode),
          fee = COALESCE($10, fee),
          is_active = COALESCE($11, is_active),
+         contact_phone = COALESCE($13, contact_phone),
+         contact_email = COALESCE($14, contact_email),
          updated_at = CURRENT_TIMESTAMP
        WHERE id = $12 RETURNING *`,
       [
-        b.company_name, b.title, b.description, b.place, b.event_date, b.event_time,
+        b.company_name || b.organizer, b.title, b.description, b.place || b.location, b.event_date, b.event_time,
         b.capacity, b.deadline, b.mode, b.fee, b.is_active, req.params.id,
+        b.contact_phone, b.contact_email,
       ]
     );
     res.json({ field_trip: toCard(result.rows[0]) });

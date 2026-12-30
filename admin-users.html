@@ -91,6 +91,15 @@
                     <button type="button" class="btn btn-primary" onclick="loadVisitCards()">조회</button>
                 </div>
 
+                <div id="memberSummary" class="admin-filter-bar" style="display:flex; flex-wrap:wrap; gap:0.75rem; margin-bottom:1rem;">
+                    <div class="stat-chip">전체 <strong id="summaryTotal">-</strong></div>
+                    <div class="stat-chip">학생 <strong id="summaryStudent">-</strong></div>
+                    <div class="stat-chip">졸업생 <strong id="summaryGraduate">-</strong></div>
+                    <div class="stat-chip">선생님 <strong id="summaryTeacher">-</strong></div>
+                    <div class="stat-chip">기업 <strong id="summaryCompany">-</strong></div>
+                    <div class="stat-chip">학교 관리자 <strong id="summarySchoolAdmin">-</strong></div>
+                </div>
+
                 <div class="admin-filter-bar filter-section" id="userFilterSection">
                     <input type="text" id="searchUser" placeholder="이름, 이메일로 검색..." style="flex:1; min-width:160px;">
                     <select id="userTypeFilter" style="min-width:150px;">
@@ -101,6 +110,15 @@
                         <option value="company">기업</option>
                         <option value="admin">시스템 관리자</option>
                         <option value="school_admin">학교 관리자</option>
+                    </select>
+                    <select id="schoolFilter" style="min-width:160px; display:none;">
+                        <option value="">전체 학교</option>
+                    </select>
+                    <select id="joinYearFilter" style="min-width:130px;">
+                        <option value="">전체 가입년도</option>
+                    </select>
+                    <select id="majorFilter" style="min-width:140px;">
+                        <option value="">전체 전공</option>
                     </select>
                     <button onclick="filterUsers()" class="btn btn-primary">검색</button>
                 </div>
@@ -279,7 +297,7 @@
     <script src="js/auth.js?v=20261228"></script>
     <script src="js/nav.js?v=20261228"></script>
     <script src="js/form-sheet.js?v=20261215"></script>
-    <script src="js/admin-users.js?v=20261228"></script>
+    <script src="js/admin-users.js?v=20261230"></script>
     <script src="js/admin-visit-cards.js?v=20261215"></script>
 </body>
 </html>

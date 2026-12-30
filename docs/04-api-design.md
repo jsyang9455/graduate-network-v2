@@ -33,6 +33,7 @@
 | Method | Path | v2 |
 |--------|------|----|
 | GET | `/stats` | 학교 범위 |
+| GET | `/summary` | 관리자만. 유형별 인원, 가입년도·전공 목록. `school_id`·`join_year`·`major` 필터. 학교 관리자는 소속 학교만 (REQ-IAM-009, 2026-12-30). `GET /:id`보다 먼저 등록 |
 | POST | `/withdraw` | 유지 + 감사 |
 | GET/PUT | `/profile` | PII 암호화 |
 | GET | `/:id` | 타교 403. 미승인 기업(`approval_status≠approved`)은 본인 외 **403 `COMPANY_NOT_APPROVED`** (REQ-JOB-007). 연락처 최소화(아래) |
@@ -69,6 +70,7 @@
 
 - `/api/counseling` 예약 유지 + school_id. `GET /teachers`, sessions list/get/update는 소속 학교 범위. 타교 403.
 - 2026-12-01 (REQ-IAM-009): `GET /counseling/teachers`·`/available-slots`는 **같은 학교 상담자만** (school_id NULL 시스템 관리자 상담자는 학교 사용자에게 미노출, `system_admin`은 전체). 기업(`company`)은 빈 목록. `POST /counseling`에서 상담자 학교≠신청자 학교(또는 NULL 학교 상담자) → 403.
+- 2026-12-30: 인증은 JWT가 아니라 DB의 현재 `school_id`를 사용한다. 레거시 상담자는 `school_id`가 비어 있어도 `school_name`이 같으면 같은 학교로 본다.
 - 2026-12-01 (REQ-IAM-009): `POST /api/messages` — 학생·졸업생이 교사 또는 상담 담당 관리자(`is_counselor`)에게 보낼 때 **같은 학교만**, 아니면 **403** `같은 학교 소속 교사에게만 메시지를 보낼 수 있습니다.`
 - `PUT /api/counseling/:id` (REQ-CNS-006, REQ-IAM-009, 2026-11-09 D1/D3/D4):
   - `counselor_id` 변경 시 POST와 동일 검증: 활성 `user_type=teacher`가 아니면 **404 `NOT_FOUND`**, 세션 `school_id`와 다른 학교면 **403 `FORBIDDEN`**.
@@ -194,12 +196,21 @@
 | POST | `/api/worknet/sync` | 키 없으면 503 NOT_CONFIGURED | WN-004 |
 | GET | `/api/worknet/logs` | 관리 | WN-004 |
 
+### Success stories
+
+| Method | Path | 조건 | REQ |
+|--------|------|------|-----|
+| GET | `/api/success-stories` | 공개. 활성 스토리 | 메인 성공 스토리 |
+| GET | `/api/success-stories/manage` | 관리자 | 메인 성공 스토리 |
+| POST | `/api/success-stories` | 관리자 | 메인 성공 스토리 |
+| PUT/DELETE | `/api/success-stories/:id` | 관리자. DELETE는 소프트 삭제 | 메인 성공 스토리 |
+
 ### Field trips
 
 | Method | Path | REQ |
 |--------|------|-----|
 | GET/POST | `/api/field-trips` | TRP-001 |
-| GET/PUT | `/api/field-trips/:id` | TRP-001 |
+| GET/PUT/DELETE | `/api/field-trips/:id` | TRP-001. DELETE는 관리자 소프트 삭제. 연결된 산업체견학 공지도 함께 비활성 |
 | POST | `/api/field-trips/:id/apply` | TRP-002 |
 | PATCH | `/api/field-trips/applications/:id` | TRP-002 |
 | GET | `/api/field-trips/:id/roster` | TRP-003 |

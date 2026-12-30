@@ -26,6 +26,8 @@ document.addEventListener('DOMContentLoaded', function() {
     loadUsers();
     loadWithdrawnCount();
     loadCompanyPendingCount();
+    loadMemberSummary();
+    loadMemberFilterOptions();
 
     document.getElementById('companyApprovalFilter')?.addEventListener('change', () => {
         if (currentView === 'companies') loadCompanyApprovals();
@@ -57,9 +59,10 @@ async function loadUsers() {
         console.log('회원 목록 로드 시작...');
         currentPage = 1;
         
-        const response = await api.users.listAll(
-            currentView === 'withdrawn' ? { include_withdrawn: 'true' } : {}
-        );
+        const response = await api.users.listAll({
+            ...(currentView === 'withdrawn' ? { include_withdrawn: 'true' } : {}),
+            ...currentMemberFilters(),
+        });
         
         if (response && response.users) {
             users = response.users;
@@ -360,24 +363,108 @@ function searchUsers() {
 }
 window.searchUsers = searchUsers;
 
+function currentMemberFilters() {
+    const filters = {};
+    const schoolId = document.getElementById('schoolFilter')?.value || '';
+    const joinYear = document.getElementById('joinYearFilter')?.value || '';
+    const major = document.getElementById('majorFilter')?.value || '';
+    if (schoolId) filters.school_id = schoolId;
+    if (joinYear) filters.join_year = joinYear;
+    if (major) filters.major = major;
+    return filters;
+}
+
+async function loadMemberFilterOptions() {
+    const schoolSelect = document.getElementById('schoolFilter');
+    if (schoolSelect && auth.isSystemAdmin && auth.isSystemAdmin(currentUser)) {
+        schoolSelect.style.display = '';
+        try {
+            const data = await api.schools.list();
+            const schools = data.schools || data || [];
+            schoolSelect.innerHTML = '<option value="">전체 학교</option>' + schools.map((s) =>
+                `<option value="${escapeHtml(String(s.id))}">${escapeHtml(s.name)}</option>`
+            ).join('');
+        } catch (err) {
+            console.warn('학교 목록을 불러오지 못했습니다:', err.message);
+        }
+    }
+}
+
+async function loadMemberSummary() {
+    const box = document.getElementById('memberSummary');
+    if (!box || currentView !== 'active') {
+        if (box) box.style.display = 'none';
+        return;
+    }
+    box.style.display = 'flex';
+    try {
+        const params = new URLSearchParams(currentMemberFilters());
+        const data = await api.get(`/users/summary?${params.toString()}`);
+        const byType = data.by_type || {};
+        const set = (id, value) => {
+            const el = document.getElementById(id);
+            if (el) el.textContent = `${value || 0}명`;
+        };
+        set('summaryTotal', data.total);
+        set('summaryStudent', byType.student);
+        set('summaryGraduate', byType.graduate);
+        set('summaryTeacher', byType.teacher);
+        set('summaryCompany', byType.company);
+        set('summarySchoolAdmin', byType.school_admin);
+
+        const yearSelect = document.getElementById('joinYearFilter');
+        if (yearSelect) {
+            const currentYear = yearSelect.value;
+            yearSelect.innerHTML = '<option value="">전체 가입년도</option>';
+            (data.join_years || []).forEach((year) => {
+                const opt = document.createElement('option');
+                opt.value = String(year);
+                opt.textContent = `${year}년 가입`;
+                yearSelect.appendChild(opt);
+            });
+            if (currentYear && [...yearSelect.options].some((opt) => opt.value === currentYear)) {
+                yearSelect.value = currentYear;
+            }
+        }
+        const majorSelect = document.getElementById('majorFilter');
+        if (majorSelect) {
+            const currentMajor = majorSelect.value;
+            majorSelect.innerHTML = '<option value="">전체 전공</option>';
+            (data.majors || []).forEach((major) => {
+                const opt = document.createElement('option');
+                opt.value = major;
+                opt.textContent = major;
+                majorSelect.appendChild(opt);
+            });
+            if (currentMajor && [...majorSelect.options].some((opt) => opt.value === currentMajor)) {
+                majorSelect.value = currentMajor;
+            }
+        }
+    } catch (err) {
+        console.error('회원 현황 로드 실패:', err);
+    }
+}
+
 // 필터 적용
 function filterUsers() {
     const userType = document.getElementById('userTypeFilter')?.value || '';
     const searchQuery = (document.getElementById('searchUser')?.value || '').toLowerCase();
 
-    let filtered = users;
-
-    if (userType) {
-        filtered = filtered.filter(u => u.user_type === userType);
-    }
-    if (searchQuery) {
-        filtered = filtered.filter(u =>
-            (u.name || '').toLowerCase().includes(searchQuery) ||
-            (u.email || '').toLowerCase().includes(searchQuery)
-        );
-    }
-    currentPage = 1;
-    displayUsers(filtered);
+    loadUsers().then(() => {
+        let filtered = users;
+        if (userType) {
+            filtered = filtered.filter(u => u.user_type === userType);
+        }
+        if (searchQuery) {
+            filtered = filtered.filter(u =>
+                (u.name || '').toLowerCase().includes(searchQuery) ||
+                (u.email || '').toLowerCase().includes(searchQuery)
+            );
+        }
+        currentPage = 1;
+        displayUsers(filtered);
+        loadMemberSummary();
+    });
 }
 
 // 페이지 이동
@@ -593,6 +680,9 @@ function switchUserTab(tab) {
     const vcWrap = document.getElementById('visitCardsTableWrap');
 
     // REQ-JOB-008: 방문조사카드 탭 (기업 승인 탭 옆)
+    const summary = document.getElementById('memberSummary');
+    if (summary) summary.style.display = tab === 'active' ? 'flex' : 'none';
+
     if (tab === 'visitcards') {
         if (userFilter) userFilter.style.display = 'none';
         if (companyFilter) companyFilter.style.display = 'none';

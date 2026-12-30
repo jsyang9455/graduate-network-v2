@@ -18,6 +18,69 @@ async function loadAnnouncementById(id) {
   return result.rows[0] || null;
 }
 
+async function resolveTripSchoolId(announcement) {
+  if (announcement.school_id) return announcement.school_id;
+  const school = await query(
+    `SELECT id FROM schools WHERE name = '전주공업고등학교' ORDER BY id LIMIT 1`
+  );
+  return school.rows[0]?.id || null;
+}
+
+/** Keep field_trips in sync. The public visit page reads field_trips, not announcements. */
+async function syncIndustryVisitTrip(announcement) {
+  if (!announcement || announcement.type !== 'industry-visit') return;
+  const schoolId = await resolveTripSchoolId(announcement);
+  if (!schoolId) return;
+  const existing = await query(
+    'SELECT id FROM field_trips WHERE source_announcement_id = $1 LIMIT 1',
+    [announcement.id]
+  );
+  const company = (announcement.organizer || announcement.title || '').trim() || announcement.title;
+  if (existing.rows.length) {
+    await query(
+      `UPDATE field_trips SET
+         school_id = $1, company_name = $2, title = $3, description = $4, place = $5,
+         event_date = $6, event_time = $7, capacity = $8, deadline = $9, fee = $10,
+         benefits = $11, requirements = $12, contact_phone = $13, contact_email = $14,
+         tags = $15, image_url = $16, is_active = true, updated_at = CURRENT_TIMESTAMP
+       WHERE id = $17`,
+      [
+        schoolId, company, announcement.title, announcement.description, announcement.location,
+        announcement.event_date, announcement.event_time, announcement.capacity || 0,
+        announcement.deadline, announcement.fee, announcement.benefits, announcement.requirements,
+        announcement.contact_phone, announcement.contact_email, announcement.tags,
+        announcement.image_url, existing.rows[0].id,
+      ]
+    );
+    return;
+  }
+  await query(
+    `INSERT INTO field_trips (
+       school_id, company_name, title, description, place, event_date, event_time,
+       capacity, deadline, mode, fee, benefits, requirements, contact_phone, contact_email,
+       tags, image_url, is_active, source_announcement_id
+     ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,'fifo',$10,$11,$12,$13,$14,$15,$16,true,$17)`,
+    [
+      schoolId, company, announcement.title, announcement.description, announcement.location,
+      announcement.event_date, announcement.event_time, announcement.capacity || 0,
+      announcement.deadline, announcement.fee, announcement.benefits, announcement.requirements,
+      announcement.contact_phone, announcement.contact_email, announcement.tags,
+      announcement.image_url, announcement.id,
+    ]
+  );
+}
+
+async function deactivateIndustryVisitTrip(announcement) {
+  if (!announcement || announcement.type !== 'industry-visit') return;
+  await query(
+    `UPDATE field_trips
+     SET is_active = false, updated_at = CURRENT_TIMESTAMP
+     WHERE source_announcement_id = $1
+        OR (source_announcement_id IS NULL AND school_id IS NOT DISTINCT FROM $2 AND title = $3 AND is_active = true)`,
+    [announcement.id, announcement.school_id, announcement.title]
+  );
+}
+
 // ── 신청 관련 API ─────────────────────────────────────────────
 
 // 신청하기 (로그인 필수)
@@ -259,6 +322,10 @@ router.post('/', auth, async (req, res) => {
       ]
     );
 
+    if (type === 'industry-visit') {
+      await syncIndustryVisitTrip(result.rows[0]);
+    }
+
     res.json({
       message: 'Announcement created successfully',
       announcement: result.rows[0]
@@ -330,6 +397,10 @@ router.put('/:id', auth, async (req, res) => {
       return res.status(404).json({ error: 'Announcement not found' });
     }
 
+    if (result.rows[0].type === 'industry-visit') {
+      await syncIndustryVisitTrip(result.rows[0]);
+    }
+
     res.json({
       message: 'Announcement updated successfully',
       announcement: result.rows[0]
@@ -349,7 +420,7 @@ router.delete('/:id', auth, async (req, res) => {
 
     const { id } = req.params;
 
-    const existing = await query('SELECT school_id FROM announcements WHERE id = $1', [id]);
+    const existing = await query('SELECT id, school_id, title, type FROM announcements WHERE id = $1', [id]);
     if (!existing.rows.length) {
       return res.status(404).json({ error: 'Announcement not found' });
     }
@@ -361,13 +432,15 @@ router.delete('/:id', auth, async (req, res) => {
       `UPDATE announcements 
        SET is_active = false, updated_at = CURRENT_TIMESTAMP
        WHERE id = $1
-       RETURNING id, title, type`,
+       RETURNING id, title, type, school_id`,
       [id]
     );
 
     if (result.rows.length === 0) {
       return res.status(404).json({ error: 'Announcement not found' });
     }
+
+    await deactivateIndustryVisitTrip(result.rows[0]);
 
     res.json({
       message: 'Announcement deleted successfully',

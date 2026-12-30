@@ -57,10 +57,20 @@ function parseSessionDate(input) {
   return Number.isNaN(d.getTime()) ? null : d;
 }
 
+function counselorBelongsToSchool(counselor, school) {
+  if (!counselor || !school) return false;
+  if (counselor.school_id != null) {
+    return Number(counselor.school_id) === Number(school.id);
+  }
+  const counselorName = String(counselor.school_name || '').trim();
+  const schoolName = String(school.name || '').trim();
+  return Boolean(counselorName && schoolName && counselorName === schoolName);
+}
+
 /** Active counselor (teacher or admin with is_counselor), same school when scoped. */
 async function validateCounselorForSession(res, counselorId, schoolId) {
   const counselor = await query(
-    `SELECT id, school_id, name FROM users
+    `SELECT id, school_id, school_name, name FROM users
      WHERE id = $1 AND is_active = true
        AND user_type IN ${COUNSELOR_TYPES}
        AND COALESCE(is_counselor, false) = true`,
@@ -70,11 +80,13 @@ async function validateCounselorForSession(res, counselorId, schoolId) {
     sendError(res, 404, 'NOT_FOUND', '상담교사를 찾을 수 없습니다');
     return false;
   }
-  // system/admin counselors may have null school — allow same-school students only when counselor has school
-  if (schoolId != null && counselor.rows[0].school_id != null
-      && Number(counselor.rows[0].school_id) !== Number(schoolId)) {
-    forbidCrossSchool(res);
-    return false;
+  // NULL-school counselors are hidden from school users unless school_name matches.
+  if (schoolId != null) {
+    const school = await query('SELECT id, name FROM schools WHERE id = $1', [schoolId]);
+    if (!counselorBelongsToSchool(counselor.rows[0], school.rows[0] || { id: schoolId, name: null })) {
+      forbidCrossSchool(res);
+      return false;
+    }
   }
   return true;
 }
@@ -87,6 +99,20 @@ function denySession(res, session, req) {
   return sendError(res, 404, 'NOT_FOUND', 'Session not found');
 }
 
+async function resolveRequesterSchool(user) {
+  if (user.school_id) {
+    const school = await query('SELECT id, name FROM schools WHERE id = $1', [user.school_id]);
+    return school.rows[0] || { id: user.school_id, name: user.school_name || null };
+  }
+  const schoolName = String(user.school_name || '').trim();
+  if (!schoolName) return null;
+  const school = await query(
+    'SELECT id, name FROM schools WHERE name = $1 ORDER BY id LIMIT 1',
+    [schoolName]
+  );
+  return school.rows[0] || null;
+}
+
 router.get('/teachers', auth, schoolScope, async (req, res) => {
   try {
     const colCheck = await query(
@@ -94,25 +120,34 @@ router.get('/teachers', auth, schoolScope, async (req, res) => {
        WHERE table_name = 'users' AND column_name = 'school_name'`
     );
     const hasSchoolName = colCheck.rows.length > 0;
-    const schoolNameSel = hasSchoolName ? 'school_name' : 'null AS school_name';
-
     const params = [];
     let sql = `
-      SELECT id, name, email, ${schoolNameSel}, school_id, user_type
-      FROM users
-      WHERE is_active = true
-        AND COALESCE(is_counselor, false) = true
-        AND user_type IN ${COUNSELOR_TYPES}
+      SELECT u.id, u.name, u.email, u.school_id, u.user_type,
+             COALESCE(s.name, ${hasSchoolName ? 'u.school_name' : 'null'}) AS school_name
+      FROM users u
+      LEFT JOIN schools s ON s.id = u.school_id
+      WHERE u.is_active = true
+        AND COALESCE(u.is_counselor, false) = true
+        AND u.user_type IN ${COUNSELOR_TYPES}
     `;
     if (!isSystemAdmin(req.user)) {
-      if (req.user.user_type === 'company' || !req.user.school_id) {
+      if (req.user.user_type === 'company') {
         return res.json({ teachers: [] });
       }
-      params.push(req.user.school_id);
-      // 같은 학교 상담자만 (학교 없는 시스템 관리자 제외)
-      sql += ` AND school_id = $1`;
+      const school = await resolveRequesterSchool(req.user);
+      if (!school) {
+        return res.json({ teachers: [] });
+      }
+      params.push(school.id);
+      // Same-school counselors. Legacy rows may have school_name only.
+      if (hasSchoolName && school.name) {
+        params.push(school.name);
+        sql += ` AND (u.school_id = $1 OR (u.school_id IS NULL AND u.school_name = $2))`;
+      } else {
+        sql += ` AND u.school_id = $1`;
+      }
     }
-    sql += ' ORDER BY name';
+    sql += ' ORDER BY u.name';
     const result = await query(sql, params);
     res.json({ teachers: result.rows });
   } catch (error) {
@@ -134,11 +169,20 @@ router.get('/available-slots', auth, schoolScope, async (req, res) => {
       WHERE is_active = true AND COALESCE(is_counselor, false) = true
         AND user_type IN ${COUNSELOR_TYPES}`;
     if (!isSystemAdmin(req.user)) {
-      if (req.user.user_type === 'company' || !req.user.school_id) {
+      if (req.user.user_type === 'company') {
         return res.json({ date, counselors: [], slots: [], bookedSessions: [] });
       }
-      counselorParams.push(req.user.school_id);
-      counselorSql += ` AND school_id = $1`;
+      const school = await resolveRequesterSchool(req.user);
+      if (!school) {
+        return res.json({ date, counselors: [], slots: [], bookedSessions: [] });
+      }
+      counselorParams.push(school.id);
+      if (school.name) {
+        counselorParams.push(school.name);
+        counselorSql += ` AND (school_id = $1 OR (school_id IS NULL AND school_name = $2))`;
+      } else {
+        counselorSql += ` AND school_id = $1`;
+      }
     }
     const counselors = await query(counselorSql, counselorParams);
 
@@ -241,7 +285,7 @@ router.post('/', auth, async (req, res) => {
 
     if (counselor_id) {
       const counselor = await query(
-        `SELECT id, school_id, name FROM users
+        `SELECT id, school_id, school_name, name FROM users
          WHERE id = $1 AND is_active = true
            AND user_type IN ${COUNSELOR_TYPES}
            AND COALESCE(is_counselor, false) = true`,
@@ -251,8 +295,8 @@ router.post('/', auth, async (req, res) => {
         return sendError(res, 404, 'NOT_FOUND', '상담교사를 찾을 수 없습니다');
       }
       if (!isSystemAdmin(req.user)) {
-        if (req.user.user_type === 'company' || !req.user.school_id
-            || Number(counselor.rows[0].school_id) !== Number(req.user.school_id)) {
+        const school = await resolveRequesterSchool(req.user);
+        if (req.user.user_type === 'company' || !counselorBelongsToSchool(counselor.rows[0], school)) {
           return forbidCrossSchool(res);
         }
       }

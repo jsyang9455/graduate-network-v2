@@ -23,6 +23,7 @@
 | `announcements` | 박람회/견학/자격 | 견학은 `field_trips`로 이관 예정 |
 | `education_programs` | 교육 프로그램 | `school_id` |
 | `site_stats` | 메인 현황 라벨·수동값 | **2026-12-22:** `GET /api/stats` 기본은 회원·합격 지원 실집계 (REQ-JOB-006) |
+| `success_stories` | 메인 성공 스토리 | **2026-12-30:** `033`. 이름·졸업 표시·성과·정렬·활성 |
 
 ## 2. 신규/확장 (과업지시서)
 
@@ -90,7 +91,8 @@ job_scraps (user_id, job_id, school_id)  -- REC-002 연관·관심
 ### 2.5 견학·공통
 
 ```
-field_trips (id, school_id, company_name, place, date, capacity, deadline, mode fifo|approval, ...)
+field_trips (id, school_id, company_name, place, date, capacity, deadline, mode fifo|approval, is_active, source_announcement_id, ...)
+success_stories (id, display_name, graduation_label, achievement, sort_order, is_active, ...)
 field_trip_applications (id, trip_id, user_id, status, attendance, ...)
 field_trip_reports (trip_id UNIQUE, school_id, author_id, summary, outcome, attendees_*, file_ids[])
 files (id, school_id, owner_user_id, bucket_key, mime, size, kind resume_pdf|counseling|attachment)

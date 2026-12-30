@@ -46,6 +46,7 @@ const roleRoutes = require('./routes/roles');
 const counselingLedgerRoutes = require('./routes/counseling-ledger');
 const counselingFormRoutes = require('./routes/counseling-forms');
 const visitCardRoutes = require('./routes/visit-cards');
+const successStoryRoutes = require('./routes/success-stories');
 
 app.use('/api/auth', authRoutes);
 app.use('/api/users', userRoutes);
@@ -57,6 +58,7 @@ app.use('/api/certificates', certificateRoutes);
 app.use('/api/posts', postRoutes);
 app.use('/api/majors', majorRoutes);
 app.use('/api/stats', statsRoutes);
+app.use('/api/success-stories', successStoryRoutes);
 app.use('/api/announcements', announcementRoutes);
 app.use('/api/counseling-journals', counselingJournalRoutes);
 app.use('/api/counseling-ledger', counselingLedgerRoutes);

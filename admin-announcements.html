@@ -551,13 +551,28 @@
             if (userNameEl && user) userNameEl.textContent = user.name;
         }
 
+        function tripToAnnouncement(trip) {
+            return {
+                ...trip,
+                type: 'industry-visit',
+                organizer: trip.organizer || trip.company_name,
+                location: trip.location || trip.place,
+            };
+        }
+
         async function loadAnnouncements() {
             try {
-                const response = await api.get(`/announcements/${currentType}`);
-                announcements = response.announcements || [];
+                if (currentType === 'industry-visit') {
+                    const response = await api.get('/field-trips');
+                    announcements = (response.field_trips || response.trips || []).map(tripToAnnouncement);
+                } else {
+                    const response = await api.get(`/announcements/${currentType}`);
+                    announcements = response.announcements || [];
+                }
                 displayAnnouncements();
             } catch (error) {
                 console.error('공지사항 로드 실패:', error);
+                announcements = [];
                 displayAnnouncements();
             }
         }
@@ -776,7 +791,29 @@
 
             try {
                 const savedType = data.type;
-                if (editingId) {
+                if (savedType === 'industry-visit') {
+                    const tripBody = {
+                        company_name: data.organizer || data.title,
+                        title: data.title,
+                        description: data.description,
+                        place: data.location,
+                        event_date: data.event_date,
+                        event_time: data.event_time,
+                        capacity: data.capacity,
+                        deadline: data.deadline,
+                        fee: data.fee,
+                        contact_phone: data.contact_phone,
+                        contact_email: data.contact_email,
+                        tags: data.tags,
+                    };
+                    if (editingId) {
+                        await api.put(`/field-trips/${editingId}`, tripBody);
+                        alert('산업체 견학이 수정되었습니다.');
+                    } else {
+                        await api.post('/field-trips', tripBody);
+                        alert('산업체 견학이 등록되었습니다.');
+                    }
+                } else if (editingId) {
                     await api.put(`/announcements/${editingId}`, data);
                     alert('공지사항이 수정되었습니다.');
                 } else {
@@ -795,7 +832,11 @@
             if (!confirm('정말 삭제하시겠습니까?')) return;
 
             try {
-                await api.delete(`/announcements/${id}`);
+                if (currentType === 'industry-visit') {
+                    await api.delete(`/field-trips/${id}`);
+                } else {
+                    await api.delete(`/announcements/${id}`);
+                }
                 alert('삭제되었습니다.');
                 loadAnnouncements();
             } catch (error) {

@@ -18,7 +18,7 @@ v1은 다페이지 HTML이다. 라우터 프레임워크 없이 **페이지 파�
 
 | 화면 | 파일 | v2 |
 |------|------|----|
-| 메인 | `index.html` | 학교 선택 불필요(로그인 후 소속). 현황은 `site_stats`. **2026-12-29:** 푸터 「선생님 사용설명서 PDF」 → `manuals/jjobb-teacher-manual.pdf`. 푸터에 「정보보안담당자 김병모 / 연락처: 063-210-9390」 |
+| 메인 | `index.html` | 학교 선택 불필요(로그인 후 소속). 현황은 `site_stats`. **2026-12-29:** 푸터 「선생님 사용설명서 PDF」 → `manuals/jjobb-teacher-manual.pdf`. 푸터에 「정보보안담당자 김병모 / 연락처: 063-210-9390」. **2026-12-30:** 성공 스토리는 `GET /api/success-stories`. 관리자는 메인에서 등록·수정·삭제 |
 | 로그인 | `login.html` | 유지. 「비밀번호 찾기」 → 관리자 요청 안내 펼침 |
 | 회원가입 | `register.html` | 학교 목록 `GET /api/schools`. **유형: 졸업생·선생님·기업**. 졸업생: 후속관리(필수)·올케어(선택) 온라인 확인·체크 → 관리자 `consent-print.html` 2장 증빙. |
 | 취업상담카드 | `counseling-card.html` | 상담일지에서 진입. 학생 정보 자동기입(교사 수정 가능)·체크·사진 → PDF/DOCX |
@@ -33,7 +33,7 @@ v1은 다페이지 HTML이다. 라우터 프레임워크 없이 **페이지 파�
 | 공고 상세/지원 | jobs 상세 흐름 | **Sprint 2:** 지원 시 이력서 선택 모달 (`resume_id`) |
 | 경력/이력 | `career.html` + `js/career.js` | **Sprint 1:** 이력서 마법사(복수·대표·미리보기·PDF). **2026-12-22:** 버전 이력·복구 (REQ-RSM-002). LocalStorage `career_*` 제거. `/api/resumes` |
 | 이력서 PDF | (신규 `resume.html` 또는 career 확장) | 미리보기·다운로드 |
-| 상담 예약 | `counseling.html` | 유지 |
+| 상담 예약 | `counseling.html` | 유지. **2026-12-30:** 상담교사 목록은 `GET /api/counseling/teachers`. 같은 학교 상담교사가 없으면 안내 문구 |
 | 자격/교육/박람회/견학 | `certificates.html`, `education-programs.html`, `job-fair.html`, `industry-visit.html`, `certification-support.html` | Sprint 4: `industry-visit.html`은 `/api/field-trips` 사용. **2026-12-22:** 로그인 시 `auth.isLoggedIn()`/`api.getToken()`으로 인증 호출 (REQ-TRP-001). **2026-12-02:** `certification-support.html` UI 명칭 **청년취업지원**(안내 목적, API type `certification` 유지). 박람회·견학·청년취업지원은 **사이드바 공지사항**에만 두고 상단 네비는 대시보드/채용/밴드/상담/도움말로 통일. **2026-12-18:** 사이드바 없는 페이지(index/help/login/register) 모바일 드로어에 `js/nav.js`가 동일 「공지사항」 3링크를 주입(PC 상단에는 숨김) |
 | 네트워킹 | `networking.html` | 유지 + 커뮤니티와 역할 정리 |
 | 커뮤니티 | `community.html` | Sprint 6: 분류·태그·스크랩·첨부·내 스크랩 (REQ-COM-002/003) |
@@ -104,10 +104,10 @@ v1은 다페이지 HTML이다. 라우터 프레임워크 없이 **페이지 파�
 
 | 화면 | 파일 | v2 |
 |------|------|----|
-| 회원 | `admin-users.html` | school_admin은 소속만, 전입/전출, 역할 지정. **기업 승인 탭**: pending 목록 → 승인/반려 (`PATCH .../company-approval`). 수정 창 「비밀번호 재설정」 → 임시 비밀번호 1회 표시. 탈퇴 탭: 같은 이메일로 재가입한 회원은 「재가입」 표시, 복구 버튼 없음. v1 `admin` 표시명 → **시스템 관리자** |
+| 회원 | `admin-users.html` | school_admin은 소속만, 전입/전출, 역할 지정. **기업 승인 탭**: pending 목록 → 승인/반려 (`PATCH .../company-approval`). 수정 창 「비밀번호 재설정」 → 임시 비밀번호 1회 표시. 탈퇴 탭: 같은 이메일로 재가입한 회원은 「재가입」 표시, 복구 버튼 없음. v1 `admin` 표시명 → **시스템 관리자**. **2026-12-30:** 유형별 인원, 학교·가입년도·전공 필터 (`GET /api/users/summary`) |
 | 공고 | `admin-jobs.html` | **Sprint 1:** LocalStorage `jobPostings` 폴백 삭제. `/api/jobs`만 |
 | 게시판 | `admin-board.html` | API만. Sprint 5: 블라인드 버튼(`include_blinded`) |
-| 공지/행사 | `admin-announcements.html` | 견학 모듈과 정렬 |
+| 공지/행사 | `admin-announcements.html` | 견학 모듈과 정렬. **2026-12-30:** 산업체 견학 탭은 `/api/field-trips` 등록·수정·삭제. 삭제하면 공개 `industry-visit.html`에서도 사라짐 |
 | 코드 | `admin-codes.html` | 학교 등록: **주 담당자 필수** + 로고 업로드(`POST …/logo`). `GET/POST/PATCH /api/schools`. LocalStorage 삭제 |
 | (신규) 학교 관리 | `admin-schools.html` | system_admin |
 | **권한 매트릭스** | `admin-permissions.html` | system_admin — 역할별 `company_approval` 부여/회수 |
