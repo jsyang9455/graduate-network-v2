@@ -683,6 +683,9 @@ function switchUserTab(tab) {
     const summary = document.getElementById('memberSummary');
     if (summary) summary.style.display = tab === 'active' ? 'flex' : 'none';
 
+    const excelBtn = document.getElementById('downloadUsersExcelBtn');
+    if (excelBtn) excelBtn.style.display = (tab === 'active' || tab === 'withdrawn') ? '' : 'none';
+
     if (tab === 'visitcards') {
         if (userFilter) userFilter.style.display = 'none';
         if (companyFilter) companyFilter.style.display = 'none';
@@ -727,3 +730,122 @@ function switchUserTab(tab) {
     loadUsers();
 }
 window.switchUserTab = switchUserTab;
+
+function excelXmlEscape(value) {
+    return String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+}
+
+function excelCell(value) {
+    return `<Cell><Data ss:Type="String">${excelXmlEscape(value)}</Data></Cell>`;
+}
+
+function memberRoleLabel(userType) {
+    if (window.RoleLabels) return RoleLabels.displayRoleLabel(userType);
+    return ({
+        student: '학생',
+        graduate: '졸업생',
+        teacher: '교사',
+        company: '기업',
+        admin: '시스템 관리자',
+        system_admin: '시스템 관리자',
+        school_admin: '학교 관리자',
+    }[userType] || userType || '');
+}
+
+function formatMemberDate(value) {
+    if (!value) return '';
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return '';
+    const y = date.getFullYear();
+    const m = String(date.getMonth() + 1).padStart(2, '0');
+    const d = String(date.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+}
+
+function withdrawnShownEmail(user) {
+    const releasedPrefix = `withdrawn-${user.id}__`;
+    const email = String(user.email || '');
+    return email.startsWith(releasedPrefix) ? email.slice(releasedPrefix.length) : email;
+}
+
+function downloadUsersExcel() {
+    if (currentView !== 'active' && currentView !== 'withdrawn') {
+        alert('활성 회원 또는 탈퇴 회원 목록만 엑셀로 받을 수 있습니다.');
+        return;
+    }
+    const rows = Array.isArray(filteredUsers) ? filteredUsers : [];
+    if (!rows.length) {
+        alert('다운로드할 회원이 없습니다.');
+        return;
+    }
+
+    const withdrawn = currentView === 'withdrawn';
+    const headers = withdrawn
+        ? ['ID', '이름', '이메일', '유형', '상담교사', '전화번호', '학교/회사', '학과명', '전공', '탈퇴일', '탈퇴 사유', '재가입']
+        : ['ID', '이름', '이메일', '유형', '상담교사', '전화번호', '학교/회사', '학과명', '전공', '등록일'];
+
+    const counselorTypes = ['teacher', 'admin', 'system_admin', 'school_admin'];
+    const body = rows.map((user) => {
+        const counselor = counselorTypes.includes(user.user_type) && user.is_counselor ? '예' : '';
+        const schoolName = user.school_name || user.current_company || '';
+        if (withdrawn) {
+            const releasedPrefix = `withdrawn-${user.id}__`;
+            const rejoined = String(user.email || '').startsWith(releasedPrefix);
+            return [
+                user.id,
+                user.name || '',
+                withdrawnShownEmail(user),
+                memberRoleLabel(user.user_type),
+                counselor,
+                user.phone || '',
+                schoolName,
+                user.department_name || '',
+                user.major || '',
+                formatMemberDate(user.withdrawn_at),
+                user.withdraw_reason || '',
+                rejoined ? '예' : '',
+            ];
+        }
+        return [
+            user.id,
+            user.name || '',
+            user.email || '',
+            memberRoleLabel(user.user_type),
+            counselor,
+            user.phone || '',
+            schoolName,
+            user.department_name || '',
+            user.major || '',
+            formatMemberDate(user.created_at),
+        ];
+    });
+
+    const sheetRows = [headers, ...body]
+        .map((cols) => `<Row>${cols.map(excelCell).join('')}</Row>`)
+        .join('');
+    const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<?mso-application progid="Excel.Sheet"?>
+<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet"
+ xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">
+<Worksheet ss:Name="${withdrawn ? '탈퇴회원' : '활성회원'}">
+<Table>${sheetRows}</Table>
+</Worksheet>
+</Workbook>`;
+
+    const stamp = formatMemberDate(new Date()).replace(/-/g, '');
+    const filename = withdrawn ? `회원목록_탈퇴_${stamp}.xls` : `회원목록_활성_${stamp}.xls`;
+    const blob = new Blob([xml], { type: 'application/vnd.ms-excel;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+}
+window.downloadUsersExcel = downloadUsersExcel;
