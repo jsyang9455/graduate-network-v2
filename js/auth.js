@@ -471,16 +471,20 @@ class AuthManager {
             ['admin-board.html', 'community', 'manage', 'board', '게시판 관리'],
             ['admin-codes.html', 'schools', 'write', 'settings', '코드 관리'],
             ['admin-announcements.html', 'field_trips', 'write', 'announce', '공지사항 관리'],
+            ['admin-success-stories.html', '', '', 'board', '성공 스토리'],
         ];
         section.querySelectorAll('a.menu-item').forEach((a) => a.remove());
         defs.forEach(([href, menu, min, icon, label]) => {
             const a = document.createElement('a');
             a.href = href;
             a.className = 'menu-item';
-            a.setAttribute('data-menu', menu);
-            a.setAttribute('data-menu-min', min);
+            if (menu) a.setAttribute('data-menu', menu);
+            if (min) a.setAttribute('data-menu-min', min);
             a.innerHTML = `<span class="icon" data-icon="${icon}" aria-hidden="true"></span><span>${label}</span>`;
             section.appendChild(a);
+            if (window.MenuIcons && typeof window.MenuIcons.apply === 'function') {
+                try { window.MenuIcons.apply(a); } catch (_) { /* ignore */ }
+            }
         });
         section.dataset.normalized = '1';
     }
@@ -584,6 +588,7 @@ class AuthManager {
         }
         if (link && link.id === 'visitCardMenu' && !this.isStaffAdmin(user)) return false;
         if (path.endsWith('visit-card.html') && !(this.isStaffAdmin(user) || isCompany)) return false;
+        if (path.endsWith('admin-success-stories.html') && !this.isStaffAdmin(user)) return false;
 
         if (!isCompany && link && (link.id === 'companyJobCreateMenu' || link.id === 'companyProfileMenu')) {
             return false;

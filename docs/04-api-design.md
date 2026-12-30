@@ -201,9 +201,9 @@
 | Method | Path | 조건 | REQ |
 |--------|------|------|-----|
 | GET | `/api/success-stories` | 공개. 활성 스토리 | 메인 성공 스토리 |
-| GET | `/api/success-stories/manage` | 관리자 | 메인 성공 스토리 |
-| POST | `/api/success-stories` | 관리자 | 메인 성공 스토리 |
-| PUT/DELETE | `/api/success-stories/:id` | 관리자. DELETE는 소프트 삭제 | 메인 성공 스토리 |
+| GET | `/api/success-stories/manage` | 관리자 | `admin-success-stories.html` |
+| POST | `/api/success-stories` | 관리자 | `admin-success-stories.html` |
+| PUT/DELETE | `/api/success-stories/:id` | 관리자. DELETE는 소프트 삭제 | `admin-success-stories.html` |
 
 ### Field trips
 

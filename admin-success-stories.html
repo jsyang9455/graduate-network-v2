@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>성공 스토리 관리 - 관리자</title>
+    <link rel="icon" type="image/png" href="images/logo-symbol.png?v=20261228">
+    <link rel="stylesheet" href="css/style.css?v=20261228">
+    <link rel="stylesheet" href="css/dashboard.css?v=20261228">
+    <link rel="stylesheet" href="css/theme.css?v=20261228">
+    <style>
+        .story-admin-toolbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 1rem;
+            flex-wrap: wrap;
+            margin-bottom: 1.25rem;
+        }
+        .story-admin-toolbar p {
+            margin: 0;
+            color: #6b7280;
+        }
+        .story-admin-table {
+            background: #fff;
+            border-radius: 12px;
+            overflow: auto;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.08);
+        }
+        .story-admin-table table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        .story-admin-table th,
+        .story-admin-table td {
+            padding: 0.85rem 1rem;
+            text-align: left;
+            border-bottom: 1px solid #e5e7eb;
+            vertical-align: middle;
+        }
+        .story-admin-table th {
+            background: #f9fafb;
+            font-size: 0.875rem;
+            color: #374151;
+        }
+        .story-admin-actions {
+            display: flex;
+            gap: 0.4rem;
+            flex-wrap: wrap;
+        }
+        .story-admin-table td:last-child {
+            white-space: nowrap;
+        }
+        .story-admin-empty {
+            padding: 2rem 1rem;
+            color: #6b7280;
+            text-align: center;
+        }
+        @media (max-width: 768px) {
+            .story-admin-table th:nth-child(1),
+            .story-admin-table td:nth-child(1),
+            .story-admin-table th:nth-child(3),
+            .story-admin-table td:nth-child(3) {
+                display: none;
+            }
+            .story-admin-table th,
+            .story-admin-table td {
+                padding: 0.7rem 0.55rem;
+            }
+            .story-admin-table td:last-child {
+                white-space: normal;
+            }
+            .story-admin-actions {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="dashboard-container">
+        <aside class="sidebar">
+            <div class="sidebar-menu">
+                <a href="dashboard.html" class="menu-item">
+                    <span class="icon" data-icon="home" aria-hidden="true"></span>
+                    <span>대시보드</span>
+                </a>
+                <div style="border-top: 1px solid #e5e7eb; margin: 1rem 0; padding-top: 1rem;">
+                    <p style="padding: 0 1rem; color: #6b7280; font-size: 0.875rem; font-weight: 600;">관리자 메뉴</p>
+                </div>
+                <a href="admin-users.html" class="menu-item" data-menu="users" data-menu-min="write">
+                    <span class="icon" data-icon="users" aria-hidden="true"></span>
+                    <span>회원 관리</span>
+                </a>
+                <a href="admin-permissions.html" class="menu-item" data-menu="schools" data-menu-min="manage">
+                    <span class="icon" data-icon="lock" aria-hidden="true"></span>
+                    <span>권한 매트릭스</span>
+                </a>
+                <a href="admin-jobs.html" class="menu-item" data-menu="jobs" data-menu-min="manage">
+                    <span class="icon" data-icon="jobs" aria-hidden="true"></span>
+                    <span>채용공고 관리</span>
+                </a>
+                <a href="admin-board.html" class="menu-item" data-menu="community" data-menu-min="manage">
+                    <span class="icon" data-icon="board" aria-hidden="true"></span>
+                    <span>게시판 관리</span>
+                </a>
+                <a href="admin-codes.html" class="menu-item" data-menu="schools" data-menu-min="write">
+                    <span class="icon" data-icon="settings" aria-hidden="true"></span>
+                    <span>코드 관리</span>
+                </a>
+                <a href="admin-announcements.html" class="menu-item" data-menu="field_trips" data-menu-min="write">
+                    <span class="icon" data-icon="announce" aria-hidden="true"></span>
+                    <span>공지사항 관리</span>
+                </a>
+                <a href="admin-success-stories.html" class="menu-item active">
+                    <span class="icon" data-icon="board" aria-hidden="true"></span>
+                    <span>성공 스토리</span>
+                </a>
+            </div>
+            <div class="sidebar-footer">
+                <button onclick="auth.logout()" class="btn-logout">로그아웃</button>
+            </div>
+        </aside>
+
+        <main class="main-content">
+            <header class="content-header">
+                <h1>성공 스토리 관리</h1>
+                <div class="user-info">
+                    <span id="userName"></span>
+                </div>
+            </header>
+
+            <div class="admin-content">
+                <div class="story-admin-toolbar">
+                    <p>메인 화면 「성공 스토리」에 표시할 졸업생 사례를 등록·수정·삭제합니다.</p>
+                    <button type="button" id="storyAddBtn" class="btn btn-primary">성공 스토리 등록</button>
+                </div>
+                <div id="storyStatus" class="story-admin-empty" hidden></div>
+                <div class="story-admin-table">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>순서</th>
+                                <th>이름</th>
+                                <th>졸업 표시</th>
+                                <th>성과</th>
+                                <th>관리</th>
+                            </tr>
+                        </thead>
+                        <tbody id="storyTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <div id="storyModal" class="story-modal" hidden>
+        <form id="storyForm" class="story-modal-card">
+            <h3 id="storyModalTitle">성공 스토리 등록</h3>
+            <input type="hidden" id="storyId">
+            <label>이름 <input type="text" id="storyName" maxlength="80" required></label>
+            <label>졸업 표시 <input type="text" id="storyGrad" maxlength="40" placeholder="예: '24년 졸업"></label>
+            <label>성과 <input type="text" id="storyAchievement" maxlength="200" required placeholder="예: 현대자동차 취업"></label>
+            <label>순서 <input type="number" id="storySort" min="1" step="1" placeholder="비우면 맨 뒤"></label>
+            <div class="story-modal-actions">
+                <button type="submit" class="btn btn-primary">저장</button>
+                <button type="button" class="btn btn-secondary" id="storyCancelBtn">취소</button>
+            </div>
+        </form>
+    </div>
+
+    <script src="js/api.js?v=20261222"></script>
+    <script src="js/auth.js?v=20261230"></script>
+    <script src="js/nav.js?v=20261228"></script>
+    <script src="js/admin-success-stories.js?v=20261230"></script>
+</body>
+</html>

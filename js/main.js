@@ -122,8 +122,6 @@ function setupScrollAnimations() {
     });
 }
 
-let storyAdmin = false;
-
 function storyInitial(name) {
     const text = String(name || '').trim();
     return text ? text.charAt(0) : '졸';
@@ -138,11 +136,6 @@ function renderStories(stories) {
     }
     grid.innerHTML = stories.map((story) => {
         const title = `${story.display_name}${story.graduation_label ? ` (${story.graduation_label})` : ''}`;
-        const actions = storyAdmin ? `
-            <div class="story-admin-actions">
-                <button type="button" class="btn btn-secondary btn-sm" data-story-edit="${story.id}">수정</button>
-                <button type="button" class="btn btn-secondary btn-sm" data-story-delete="${story.id}">삭제</button>
-            </div>` : '';
         return `
             <div class="story-card">
                 <div class="story-profile">
@@ -152,7 +145,6 @@ function renderStories(stories) {
                         <p class="role">${escapeHtml(story.achievement)}</p>
                     </div>
                 </div>
-                ${actions}
             </div>`;
     }).join('');
     setupScrollAnimations();
@@ -162,81 +154,10 @@ async function loadSuccessStories() {
     const grid = document.getElementById('storiesGrid');
     if (!grid) return;
     try {
-        if (typeof auth !== 'undefined' && auth.isLoggedIn && auth.isLoggedIn()) {
-            const user = await auth.whenUserLoaded();
-            storyAdmin = !!(user && auth.isStaffAdmin(user));
-        }
-        const addBtn = document.getElementById('storyAddBtn');
-        if (addBtn) addBtn.style.display = storyAdmin ? '' : 'none';
-        const data = storyAdmin
-            ? await api.get('/success-stories/manage')
-            : await api.get('/success-stories');
-        window.__stories = data.stories || [];
-        renderStories(window.__stories);
+        const data = await api.get('/success-stories');
+        renderStories(data.stories || []);
     } catch (err) {
         console.error('성공 스토리 로드 실패:', err);
-    }
-    bindStoryAdmin();
-}
-
-function bindStoryAdmin() {
-    const addBtn = document.getElementById('storyAddBtn');
-    const modal = document.getElementById('storyModal');
-    const form = document.getElementById('storyForm');
-    if (!storyAdmin || !modal || !form || form.dataset.bound === '1') return;
-    form.dataset.bound = '1';
-    addBtn?.addEventListener('click', () => openStoryModal());
-    document.getElementById('storyCancelBtn')?.addEventListener('click', closeStoryModal);
-    form.addEventListener('submit', saveStory);
-    document.getElementById('storiesGrid')?.addEventListener('click', async (event) => {
-        const editId = event.target.getAttribute('data-story-edit');
-        const deleteId = event.target.getAttribute('data-story-delete');
-        if (editId) {
-            const story = (window.__stories || []).find((s) => String(s.id) === String(editId));
-            if (story) openStoryModal(story);
-        }
-        if (deleteId) {
-            if (!confirm('이 성공 스토리를 삭제할까요?')) return;
-            try {
-                await api.delete(`/success-stories/${deleteId}`);
-                await loadSuccessStories();
-            } catch (err) {
-                alert('삭제하지 못했습니다. ' + (err.message || ''));
-            }
-        }
-    });
-}
-
-function openStoryModal(story) {
-    const modal = document.getElementById('storyModal');
-    document.getElementById('storyModalTitle').textContent = story ? '성공 스토리 수정' : '성공 스토리 등록';
-    document.getElementById('storyId').value = story ? story.id : '';
-    document.getElementById('storyName').value = story ? story.display_name : '';
-    document.getElementById('storyGrad').value = story ? (story.graduation_label || '') : '';
-    document.getElementById('storyAchievement').value = story ? story.achievement : '';
-    modal.hidden = false;
-}
-
-function closeStoryModal() {
-    const modal = document.getElementById('storyModal');
-    if (modal) modal.hidden = true;
-}
-
-async function saveStory(event) {
-    event.preventDefault();
-    const id = document.getElementById('storyId').value;
-    const body = {
-        display_name: document.getElementById('storyName').value,
-        graduation_label: document.getElementById('storyGrad').value,
-        achievement: document.getElementById('storyAchievement').value,
-    };
-    try {
-        if (id) await api.put(`/success-stories/${id}`, body);
-        else await api.post('/success-stories', body);
-        closeStoryModal();
-        await loadSuccessStories();
-    } catch (err) {
-        alert('저장하지 못했습니다. ' + (err.message || ''));
     }
 }
 
