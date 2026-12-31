@@ -6,6 +6,10 @@ let currentView = 'active'; // 'active' | 'withdrawn'
 let currentPage = 1;
 const PAGE_SIZE = 20;
 let filteredUsers = [];
+let usersLoadSeq = 0;
+let appliedGradYear = '';
+let gradYearUsers = [];
+let memberSummaryData = null;
 
 // 페이지 로드 시 초기화
 document.addEventListener('DOMContentLoaded', function() {
@@ -58,11 +62,14 @@ async function loadUsers() {
     try {
         console.log('회원 목록 로드 시작...');
         currentPage = 1;
+        const seq = ++usersLoadSeq;
+        const gradYear = document.getElementById('gradYearFilter')?.value || '';
         
         const response = await api.users.listAll({
             ...(currentView === 'withdrawn' ? { include_withdrawn: 'true' } : {}),
             ...currentMemberFilters(),
         });
+        if (seq !== usersLoadSeq) return;
         
         if (response && response.users) {
             users = response.users;
@@ -72,16 +79,22 @@ async function loadUsers() {
             users = [];
         }
         
+        // 졸업년도 (REQ-IAM-004): 가입 시 users.graduation_year에 저장되므로 불러온 목록에서 거른다
+        appliedGradYear = gradYear;
+        renderGradYearOptions();
+        gradYearUsers = gradYear ? users.filter(u => memberGradYear(u) === gradYear) : users;
+
         if (currentView === 'active') {
             updateStats();
+            renderMemberSummary();
             // activeCount 탭 카운트 업데이트
             const el = document.getElementById('activeCount');
-            if (el) el.textContent = users.length;
+            if (el) el.textContent = gradYearUsers.length;
         } else {
             const el = document.getElementById('withdrawnCount');
-            if (el) el.textContent = users.length;
+            if (el) el.textContent = gradYearUsers.length;
         }
-        displayUsers(users);
+        displayUsers(applyClientFilters(gradYearUsers));
     } catch (error) {
         console.error('회원 로드 실패:', error);
         
@@ -115,7 +128,7 @@ function displayUsers(userList) {
     const pageUsers = filteredUsers.slice(start, start + PAGE_SIZE);
 
     if (pageUsers.length === 0) {
-        const colCount = currentView === 'withdrawn' ? 11 : 10;
+        const colCount = currentView === 'withdrawn' ? 12 : 11;
         tbody.innerHTML = `<tr><td colspan="${colCount}" style="text-align: center; color: #999; padding: 40px;">회원이 없습니다.</td></tr>`;
         return;
     }
@@ -143,6 +156,8 @@ function displayUsers(userList) {
         const phone = user.phone || '-';
         const schoolName = user.school_name || user.current_company || '-';
         const major = user.major || '-';
+        const gradYear = memberGradYear(user);
+        const gradYearText = gradYear ? `${gradYear}년` : '-';
         // 상담교사 배지 (교사·관리자 + is_counselor)
         const counselorTypes = ['teacher', 'admin', 'system_admin', 'school_admin'];
         const counselorBadge = (counselorTypes.includes(user.user_type) && user.is_counselor)
@@ -165,6 +180,7 @@ function displayUsers(userList) {
                     <td>${escapeHtml(schoolName)}</td>
                     <td>${escapeHtml(user.department_name) || '-'}</td>
                     <td>${escapeHtml(major)}</td>
+                    <td>${escapeHtml(gradYearText)}</td>
                     <td style="color:#b91c1c;font-weight:600;">${withdrawnDate}</td>
                     <td style="max-width:200px;">
                         <span title="${escapeHtml(withdrawReason)}" style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#374151;">${escapeHtml(withdrawReason)}</span>
@@ -187,6 +203,7 @@ function displayUsers(userList) {
                 <td>${escapeHtml(schoolName)}</td>
                 <td>${escapeHtml(user.department_name) || '-'}</td>
                 <td>${escapeHtml(major)}</td>
+                <td>${escapeHtml(gradYearText)}</td>
                 <td>${joinDate}</td>
                 <td>
                     <button class="btn-small btn-primary" onclick="editUser('${user.id}')">수정</button>
@@ -212,7 +229,7 @@ function editUser(userId) {
     document.getElementById('editUserSchool').value = user.school_name || '';
     document.getElementById('editUserDept').value = user.department_name || '';
     document.getElementById('editUserMajor').value = user.major || user.gp_major || '';
-    document.getElementById('editUserGradYear').value = user.graduation_year || '';
+    document.getElementById('editUserGradYear').value = memberGradYear(user);
     document.getElementById('editUserDesiredJob').value = user.desired_job || '';
 
     // 상담교사 체크박스 (교사·관리자)
@@ -374,6 +391,78 @@ function currentMemberFilters() {
     return filters;
 }
 
+function memberGradYear(user) {
+    const year = parseInt(user.graduation_year || user.gp_graduation_year, 10);
+    return year > 0 ? String(year) : '';
+}
+
+function renderGradYearOptions() {
+    const select = document.getElementById('gradYearFilter');
+    if (!select) return;
+    const selected = select.value;
+    const years = new Set(users.map(memberGradYear).filter(Boolean));
+    // 결과가 없어도 선택한 연도는 남겨 목록과 선택값이 어긋나지 않게 한다
+    if (selected) years.add(selected);
+    select.innerHTML = '<option value="">전체 졸업년도</option>';
+    [...years].sort((a, b) => b - a).forEach((year) => {
+        const opt = document.createElement('option');
+        opt.value = year;
+        opt.textContent = `${year}년 졸업`;
+        select.appendChild(opt);
+    });
+    select.value = selected;
+}
+
+function applyClientFilters(list) {
+    const userType = document.getElementById('userTypeFilter')?.value || '';
+    const searchQuery = (document.getElementById('searchUser')?.value || '').toLowerCase();
+    let filtered = list;
+    if (userType) {
+        filtered = filtered.filter(u => u.user_type === userType);
+    }
+    if (searchQuery) {
+        filtered = filtered.filter(u =>
+            (u.name || '').toLowerCase().includes(searchQuery) ||
+            (u.email || '').toLowerCase().includes(searchQuery)
+        );
+    }
+    return filtered;
+}
+
+// GET /api/users/summary와 같은 학교 범위로 센다 (REQ-IAM-009)
+function countMembersByType(list) {
+    const isSystem = auth.isSystemAdmin && auth.isSystemAdmin(currentUser);
+    const byType = {};
+    let total = 0;
+    list.forEach((u) => {
+        if (!isSystem) {
+            const inScope = currentUser.school_id
+                ? String(u.school_id) === String(currentUser.school_id)
+                : String(u.id) === String(currentUser.id);
+            if (!inScope) return;
+        }
+        byType[u.user_type] = (byType[u.user_type] || 0) + 1;
+        total += 1;
+    });
+    return { total, by_type: byType };
+}
+
+function renderMemberSummary() {
+    const data = appliedGradYear ? countMembersByType(gradYearUsers) : memberSummaryData;
+    if (!data) return;
+    const byType = data.by_type || {};
+    const set = (id, value) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = `${value || 0}명`;
+    };
+    set('summaryTotal', data.total);
+    set('summaryStudent', byType.student);
+    set('summaryGraduate', byType.graduate);
+    set('summaryTeacher', byType.teacher);
+    set('summaryCompany', byType.company);
+    set('summarySchoolAdmin', byType.school_admin);
+}
+
 async function loadMemberFilterOptions() {
     const schoolSelect = document.getElementById('schoolFilter');
     if (schoolSelect && auth.isSystemAdmin && auth.isSystemAdmin(currentUser)) {
@@ -400,23 +489,19 @@ async function loadMemberSummary() {
     try {
         const params = new URLSearchParams(currentMemberFilters());
         const data = await api.get(`/users/summary?${params.toString()}`);
-        const byType = data.by_type || {};
-        const set = (id, value) => {
-            const el = document.getElementById(id);
-            if (el) el.textContent = `${value || 0}명`;
-        };
-        set('summaryTotal', data.total);
-        set('summaryStudent', byType.student);
-        set('summaryGraduate', byType.graduate);
-        set('summaryTeacher', byType.teacher);
-        set('summaryCompany', byType.company);
-        set('summarySchoolAdmin', byType.school_admin);
+        memberSummaryData = data;
+        renderMemberSummary();
 
         const yearSelect = document.getElementById('joinYearFilter');
         if (yearSelect) {
             const currentYear = yearSelect.value;
             yearSelect.innerHTML = '<option value="">전체 가입년도</option>';
-            (data.join_years || []).forEach((year) => {
+            const joinYears = (data.join_years || []).map(String);
+            if (currentYear && !joinYears.includes(currentYear)) {
+                joinYears.push(currentYear);
+                joinYears.sort((a, b) => b - a);
+            }
+            joinYears.forEach((year) => {
                 const opt = document.createElement('option');
                 opt.value = String(year);
                 opt.textContent = `${year}년 가입`;
@@ -447,24 +532,7 @@ async function loadMemberSummary() {
 
 // 필터 적용
 function filterUsers() {
-    const userType = document.getElementById('userTypeFilter')?.value || '';
-    const searchQuery = (document.getElementById('searchUser')?.value || '').toLowerCase();
-
-    loadUsers().then(() => {
-        let filtered = users;
-        if (userType) {
-            filtered = filtered.filter(u => u.user_type === userType);
-        }
-        if (searchQuery) {
-            filtered = filtered.filter(u =>
-                (u.name || '').toLowerCase().includes(searchQuery) ||
-                (u.email || '').toLowerCase().includes(searchQuery)
-            );
-        }
-        currentPage = 1;
-        displayUsers(filtered);
-        loadMemberSummary();
-    });
+    loadUsers().then(() => loadMemberSummary());
 }
 
 // 페이지 이동
@@ -727,7 +795,7 @@ function switchUserTab(tab) {
         if (thWithdrawReason) thWithdrawReason.style.display = 'none';
     }
 
-    loadUsers();
+    loadUsers().then(() => loadMemberSummary());
 }
 window.switchUserTab = switchUserTab;
 
@@ -785,8 +853,8 @@ function downloadUsersExcel() {
 
     const withdrawn = currentView === 'withdrawn';
     const headers = withdrawn
-        ? ['ID', '이름', '이메일', '유형', '상담교사', '전화번호', '학교/회사', '학과명', '전공', '탈퇴일', '탈퇴 사유', '재가입']
-        : ['ID', '이름', '이메일', '유형', '상담교사', '전화번호', '학교/회사', '학과명', '전공', '등록일'];
+        ? ['ID', '이름', '이메일', '유형', '상담교사', '전화번호', '학교/회사', '학과명', '전공', '졸업년도', '탈퇴일', '탈퇴 사유', '재가입']
+        : ['ID', '이름', '이메일', '유형', '상담교사', '전화번호', '학교/회사', '학과명', '전공', '졸업년도', '등록일'];
 
     const counselorTypes = ['teacher', 'admin', 'system_admin', 'school_admin'];
     const body = rows.map((user) => {
@@ -805,6 +873,7 @@ function downloadUsersExcel() {
                 schoolName,
                 user.department_name || '',
                 user.major || '',
+                memberGradYear(user),
                 formatMemberDate(user.withdrawn_at),
                 user.withdraw_reason || '',
                 rejoined ? '예' : '',
@@ -820,6 +889,7 @@ function downloadUsersExcel() {
             schoolName,
             user.department_name || '',
             user.major || '',
+            memberGradYear(user),
             formatMemberDate(user.created_at),
         ];
     });

@@ -118,8 +118,11 @@
                     <select id="schoolFilter" style="min-width:160px; display:none;">
                         <option value="">전체 학교</option>
                     </select>
-                    <select id="joinYearFilter" style="min-width:130px;">
+                    <select id="joinYearFilter" aria-label="가입년도" style="min-width:130px;">
                         <option value="">전체 가입년도</option>
+                    </select>
+                    <select id="gradYearFilter" aria-label="졸업년도" style="min-width:130px;">
+                        <option value="">전체 졸업년도</option>
                     </select>
                     <select id="majorFilter" style="min-width:140px;">
                         <option value="">전체 전공</option>
@@ -140,6 +143,7 @@
                                 <th>학교/회사</th>
                                 <th>학과명</th>
                                 <th>전공</th>
+                                <th>졸업년도</th>
                                 <th id="thJoinDate">등록일</th>
                                 <th id="thWithdrawnDate" style="display:none;">탈퇴일</th>
                                 <th id="thWithdrawReason" style="display:none;">탈퇴 사유</th>
@@ -302,7 +306,7 @@
     <script src="js/auth.js?v=20261230"></script>
     <script src="js/nav.js?v=20261228"></script>
     <script src="js/form-sheet.js?v=20261215"></script>
-    <script src="js/admin-users.js?v=20261231"></script>
+    <script src="js/admin-users.js?v=20261231b"></script>
     <script src="js/admin-visit-cards.js?v=20261215"></script>
 </body>
 </html>
