@@ -93,6 +93,7 @@ JJOBB_API=http://127.0.0.1:5050/api node scripts/smoke-tenancy-dx.cjs
 - v1 로그인/채용 목록/상담 예약/게시글이 additive 변경 후에도 동작
 - `user_type` 기존 5종 로그인
 - 메인 취업률·등록 학생은 `GET /api/stats` 실집계 (REQ-JOB-006). 관리자 라벨만 `site_stats`
+- 팝업 안내문(`backend/tests/popups-2026-12-31.test.js`): 등록·수정·삭제, 숨김·기간 외 미노출, 학교 간 격리, 비관리자 403, 잘못된 링크·이미지 거부 (REQ-IAM-009, REQ-PLT-002~004)
 
 ## 6. QA 운영
 

@@ -232,6 +232,7 @@ class AuthManager {
         if (path.includes('company-approval')) return 'company_approval';
         if (path.includes('admin-jobs') || path.includes('job-create') || path.includes('job-edit')) return 'jobs';
         if (path.includes('admin-board')) return 'community';
+        if (path.includes('admin-popups')) return 'field_trips';
         if (path.includes('admin-announcements') || path.includes('industry-visit') || path.includes('job-fair')) return 'field_trips';
         if (path.includes('counseling-journal') || path.includes('counseling-ledger') || path.includes('counseling-card') || path.includes('counseling.html')) return 'counseling';
         if (path.includes('career.html')) return 'resumes';
@@ -472,6 +473,7 @@ class AuthManager {
             ['admin-codes.html', 'schools', 'write', 'settings', '코드 관리'],
             ['admin-announcements.html', 'field_trips', 'write', 'announce', '공지사항 관리'],
             ['admin-success-stories.html', '', '', 'board', '성공 스토리'],
+            ['admin-popups.html', 'field_trips', 'write', 'bell', '팝업 관리'],
         ];
         section.querySelectorAll('a.menu-item').forEach((a) => a.remove());
         defs.forEach(([href, menu, min, icon, label]) => {
@@ -589,6 +591,7 @@ class AuthManager {
         if (link && link.id === 'visitCardMenu' && !this.isStaffAdmin(user)) return false;
         if (path.endsWith('visit-card.html') && !(this.isStaffAdmin(user) || isCompany)) return false;
         if (path.endsWith('admin-success-stories.html') && !this.isStaffAdmin(user)) return false;
+        if (path.endsWith('admin-popups.html') && !this.isStaffAdmin(user)) return false;
 
         if (!isCompany && link && (link.id === 'companyJobCreateMenu' || link.id === 'companyProfileMenu')) {
             return false;

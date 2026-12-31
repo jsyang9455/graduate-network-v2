@@ -1,0 +1,46 @@
+/* 팝업 안내문 — index.html, dashboard.html, admin-popups.html 공용 */
+.site-popup {
+    margin: auto;
+    padding: 0;
+    border: none;
+    border-radius: 14px;
+    width: min(440px, calc(100vw - 32px));
+    max-height: calc(100vh - 32px);
+    max-height: calc(100dvh - 32px);
+    background: #fff;
+    color: var(--text-color, #37383c);
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.25);
+    overflow: hidden;
+}
+.site-popup[open] { display: flex; flex-direction: column; }
+.site-popup::backdrop { background: rgba(17, 20, 24, 0.55); }
+.site-popup [hidden] { display: none !important; }
+
+.site-popup__scroll { overflow-y: auto; flex: 1 1 auto; min-height: 0; overscroll-behavior: contain; }
+.site-popup__media { display: block; background: var(--bg-light, #f7f7f8); }
+.site-popup__media img { display: block; width: 100%; height: auto; max-height: 60vh; object-fit: contain; margin: 0 auto; }
+.site-popup__content { padding: 1.25rem 1.4rem 1.4rem; }
+.site-popup__title { margin: 0; font-size: 1.2rem; line-height: 1.4; font-weight: 700; color: var(--text-dark, #171719); overflow-wrap: anywhere; }
+.site-popup__body { margin: 0.7rem 0 0; font-size: 0.95rem; line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; }
+.site-popup__link { display: block; width: 100%; margin-top: 1.1rem; }
+
+.site-popup__pager {
+    display: flex; align-items: center; justify-content: center; gap: 1rem;
+    padding: 0.5rem; border-top: 1px solid var(--border-color, #e1e2e4);
+    font-size: 0.875rem; color: var(--text-light, #70737c);
+}
+.site-popup__pager button {
+    width: 36px; height: 36px; border: 1px solid var(--border-color, #e1e2e4); border-radius: 50%;
+    background: #fff; font-size: 1.2rem; line-height: 1; cursor: pointer; color: inherit;
+}
+.site-popup__footer {
+    display: flex; justify-content: space-between; align-items: center; gap: 0.75rem;
+    padding: 0.6rem 0.75rem 0.6rem 1.4rem; background: var(--bg-light, #f7f7f8);
+    border-top: 1px solid var(--border-color, #e1e2e4); font-size: 0.875rem;
+}
+.site-popup__hide { display: flex; align-items: center; gap: 0.45rem; cursor: pointer; }
+.site-popup__hide input { width: 16px; height: 16px; accent-color: var(--primary-color, #00875a); }
+.site-popup__close {
+    margin-left: auto; padding: 0.55rem 0.9rem; border: none; background: none;
+    font: inherit; font-weight: 700; color: var(--text-dark, #171719); cursor: pointer;
+}

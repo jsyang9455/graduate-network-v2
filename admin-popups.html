@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>팝업 관리 - 관리자</title>
+    <link rel="icon" type="image/png" href="images/logo-symbol.png?v=20261228">
+    <link rel="stylesheet" href="css/style.css?v=20261228">
+    <link rel="stylesheet" href="css/dashboard.css?v=20261228">
+    <link rel="stylesheet" href="css/theme.css?v=20261228">
+    <link rel="stylesheet" href="css/popup.css?v=20261231">
+    <style>
+        .popup-admin [hidden], .popup-editor [hidden] { display: none !important; }
+        .popup-admin__toolbar { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.25rem; }
+        .popup-admin__toolbar p { margin: 0; color: var(--text-light); flex: 1 1 320px; }
+        .popup-admin__status { padding: 2.5rem 1rem; text-align: center; color: var(--text-light); background: #fff; border: 1px solid var(--border-color); border-radius: 12px; }
+        .popup-admin__list { list-style: none; display: grid; gap: 0.75rem; margin: 0; padding: 0; }
+        .popup-card { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; padding: 1rem; background: #fff; border: 1px solid var(--border-color); border-radius: 12px; }
+        .popup-card__thumb { flex: 0 0 88px; height: 88px; border-radius: 8px; background: var(--bg-light); color: var(--text-light); font-size: 0.8rem; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+        .popup-card__thumb img { width: 100%; height: 100%; object-fit: contain; }
+        .popup-card__info { flex: 1 1 220px; min-width: 0; }
+        .popup-card__title { margin: 0.35rem 0; font-size: 1rem; font-weight: 700; color: var(--text-dark); overflow-wrap: anywhere; }
+        .popup-card__meta { margin: 0; font-size: 0.85rem; color: var(--text-light); overflow-wrap: anywhere; }
+        .popup-card__meta--link { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .popup-card__actions { display: flex; gap: 0.4rem; flex-wrap: wrap; margin-left: auto; }
+        .popup-card__actions .btn, .popup-editor__image .btn { padding: 0.5rem 0.9rem; font-size: 0.875rem; min-height: 0; }
+        .popup-badge { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 0.75rem; font-weight: 600; background: #eef0f2; color: #4b5563; }
+        .popup-badge--live { background: #dcfce7; color: #166534; }
+        .popup-badge--scheduled { background: #dbeafe; color: #1e40af; }
+
+        .popup-editor { margin: auto; padding: 0; border: none; border-radius: 14px; width: min(600px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow-y: auto; color: var(--text-color); }
+        .popup-editor::backdrop { background: rgba(17, 20, 24, 0.55); }
+        .popup-editor form { display: grid; gap: 1rem; padding: 1.5rem; }
+        .popup-editor h2 { margin: 0; font-size: 1.25rem; }
+        .popup-field { display: grid; align-content: start; gap: 0.35rem; min-width: 0; }
+        .popup-field > label, .popup-field__label { font-size: 0.9rem; font-weight: 600; color: var(--text-dark); }
+        .popup-field small { color: var(--text-light); font-size: 0.8rem; }
+        .popup-field input:not([type="checkbox"]), .popup-field textarea, .popup-field select {
+            width: 100%; min-width: 0; padding: 0.6rem 0.75rem; border: 1px solid var(--border-strong); border-radius: 8px; font: inherit; font-size: 0.95rem; background: #fff; color: var(--text-dark);
+        }
+        .popup-field textarea { resize: vertical; min-height: 110px; }
+        .popup-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+        .popup-editor__image { display: flex; align-items: center; gap: 0.75rem; }
+        .popup-editor__image img { width: 120px; height: 90px; object-fit: contain; background: var(--bg-light); border-radius: 8px; }
+        .popup-check { display: flex; align-items: center; gap: 0.5rem; font-size: 0.95rem; }
+        .popup-check input { width: 18px; height: 18px; accent-color: var(--primary-color); }
+        .popup-editor__error { margin: 0; padding: 0.7rem 0.9rem; border-radius: 8px; background: #fef2f2; color: #b91c1c; font-size: 0.9rem; }
+        .popup-editor__actions { display: flex; justify-content: flex-end; gap: 0.5rem; flex-wrap: wrap; }
+        .popup-editor__actions #popupPreviewBtn { margin-right: auto; }
+        @media (max-width: 640px) {
+            .popup-card__info { flex-basis: 0; }
+            .popup-card__thumb { flex-basis: 64px; height: 64px; }
+            .popup-card__actions { width: 100%; }
+            .popup-card__actions .btn { flex: 1; }
+            .popup-row { grid-template-columns: 1fr; }
+            .popup-editor form { padding: 1.1rem; }
+            .popup-editor__actions .btn { padding: 0.7rem 1rem; }
+        }
+    </style>
+</head>
+<body>
+    <div class="dashboard-container">
+        <aside class="sidebar">
+            <div class="sidebar-menu">
+                <a href="dashboard.html" class="menu-item">
+                    <span class="icon" data-icon="home" aria-hidden="true"></span>
+                    <span>대시보드</span>
+                </a>
+                <div style="border-top: 1px solid #e5e7eb; margin: 1rem 0; padding-top: 1rem;">
+                    <p style="padding: 0 1rem; color: #6b7280; font-size: 0.875rem; font-weight: 600;">관리자 메뉴</p>
+                </div>
+                <a href="admin-users.html" class="menu-item" data-menu="users" data-menu-min="write">
+                    <span class="icon" data-icon="users" aria-hidden="true"></span>
+                    <span>회원 관리</span>
+                </a>
+                <a href="admin-permissions.html" class="menu-item" data-menu="schools" data-menu-min="manage">
+                    <span class="icon" data-icon="lock" aria-hidden="true"></span>
+                    <span>권한 매트릭스</span>
+                </a>
+                <a href="admin-jobs.html" class="menu-item" data-menu="jobs" data-menu-min="manage">
+                    <span class="icon" data-icon="jobs" aria-hidden="true"></span>
+                    <span>채용공고 관리</span>
+                </a>
+                <a href="admin-board.html" class="menu-item" data-menu="community" data-menu-min="manage">
+                    <span class="icon" data-icon="board" aria-hidden="true"></span>
+                    <span>게시판 관리</span>
+                </a>
+                <a href="admin-codes.html" class="menu-item" data-menu="schools" data-menu-min="write">
+                    <span class="icon" data-icon="settings" aria-hidden="true"></span>
+                    <span>코드 관리</span>
+                </a>
+                <a href="admin-announcements.html" class="menu-item" data-menu="field_trips" data-menu-min="write">
+                    <span class="icon" data-icon="announce" aria-hidden="true"></span>
+                    <span>공지사항 관리</span>
+                </a>
+                <a href="admin-success-stories.html" class="menu-item">
+                    <span class="icon" data-icon="board" aria-hidden="true"></span>
+                    <span>성공 스토리</span>
+                </a>
+                <a href="admin-popups.html" class="menu-item active" data-menu="field_trips" data-menu-min="write">
+                    <span class="icon" data-icon="bell" aria-hidden="true"></span>
+                    <span>팝업 관리</span>
+                </a>
+            </div>
+            <div class="sidebar-footer">
+                <button onclick="auth.logout()" class="btn-logout">로그아웃</button>
+            </div>
+        </aside>
+
+        <main class="main-content">
+            <header class="content-header">
+                <h1>팝업 관리</h1>
+                <div class="user-info">
+                    <span id="userName"></span>
+                </div>
+            </header>
+
+            <div class="admin-content popup-admin">
+                <div class="popup-admin__toolbar">
+                    <p id="popupIntro">메인 화면과 대시보드에 띄울 팝업 안내문을 관리합니다.</p>
+                    <button type="button" id="popupAddBtn" class="btn btn-primary">팝업 등록</button>
+                </div>
+                <p id="popupStatus" class="popup-admin__status" role="status">불러오는 중...</p>
+                <ul id="popupList" class="popup-admin__list"></ul>
+            </div>
+        </main>
+    </div>
+
+    <dialog id="popupEditor" class="popup-editor" aria-labelledby="popupEditorTitle">
+        <form id="popupForm">
+            <h2 id="popupEditorTitle">팝업 등록</h2>
+            <div class="popup-field">
+                <label for="popupTitle">제목 *</label>
+                <input type="text" id="popupTitle" maxlength="100" required placeholder="예: 2027 채용박람회 안내">
+            </div>
+            <div class="popup-field">
+                <label for="popupBody">안내 내용</label>
+                <textarea id="popupBody" maxlength="2000" rows="5" placeholder="팝업에 보여 줄 내용을 입력하세요"></textarea>
+                <small>안내 내용과 이미지 중 하나는 꼭 넣어 주세요.</small>
+            </div>
+            <div class="popup-field">
+                <label for="popupImage">이미지</label>
+                <div id="popupImageBox" class="popup-editor__image" hidden>
+                    <img id="popupImagePreview" alt="선택한 이미지 미리보기">
+                    <button type="button" id="popupImageRemove" class="btn btn-secondary btn-sm">이미지 삭제</button>
+                </div>
+                <input type="file" id="popupImage" accept="image/jpeg,image/png,image/gif,image/webp">
+                <small>JPG, PNG, GIF, WEBP · 5MB 이하</small>
+            </div>
+            <div class="popup-row">
+                <div class="popup-field">
+                    <label for="popupLink">링크</label>
+                    <input type="text" id="popupLink" maxlength="1000" inputmode="url" placeholder="https://example.com">
+                    <small>사이트 안 화면은 jobs.html처럼 입력</small>
+                </div>
+                <div class="popup-field">
+                    <label for="popupLinkLabel">버튼 문구</label>
+                    <input type="text" id="popupLinkLabel" maxlength="30" placeholder="자세히 보기">
+                </div>
+            </div>
+            <div class="popup-field" id="popupSchoolField" hidden>
+                <label for="popupSchool">노출 대상</label>
+                <select id="popupSchool"><option value="">전체 공개 (로그인 전에도 표시)</option></select>
+            </div>
+            <div class="popup-row">
+                <div class="popup-field">
+                    <label for="popupStart">시작일</label>
+                    <input type="date" id="popupStart">
+                </div>
+                <div class="popup-field">
+                    <label for="popupEnd">종료일</label>
+                    <input type="date" id="popupEnd">
+                </div>
+            </div>
+            <div class="popup-row">
+                <div class="popup-field">
+                    <label for="popupSort">순서</label>
+                    <input type="number" id="popupSort" min="0" max="9999" step="1" value="0">
+                    <small>숫자가 작을수록 먼저 보입니다.</small>
+                </div>
+                <div class="popup-field">
+                    <span class="popup-field__label">노출</span>
+                    <label class="popup-check"><input type="checkbox" id="popupActive" checked> 팝업 사용</label>
+                    <small>기간을 비우면 계속 노출됩니다.</small>
+                </div>
+            </div>
+            <p id="popupError" class="popup-editor__error" role="alert" hidden></p>
+            <div class="popup-editor__actions">
+                <button type="button" id="popupPreviewBtn" class="btn btn-secondary">미리보기</button>
+                <button type="button" id="popupCancelBtn" class="btn btn-secondary">취소</button>
+                <button type="submit" id="popupSaveBtn" class="btn btn-primary">저장</button>
+            </div>
+        </form>
+    </dialog>
+
+    <script src="js/api.js?v=20261228b"></script>
+    <script src="js/auth.js?v=20261231"></script>
+    <script src="js/nav.js?v=20261228"></script>
+    <script src="js/popup.js?v=20261231"></script>
+    <script src="js/admin-popups.js?v=20261231"></script>
+</body>
+</html>

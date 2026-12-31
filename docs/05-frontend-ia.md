@@ -18,7 +18,7 @@ v1은 다페이지 HTML이다. 라우터 프레임워크 없이 **페이지 파�
 
 | 화면 | 파일 | v2 |
 |------|------|----|
-| 메인 | `index.html` | 학교 선택 불필요(로그인 후 소속). 현황은 `site_stats`. **2026-12-29:** 푸터 「선생님 사용설명서 PDF」 → `manuals/jjobb-teacher-manual.pdf`. 푸터에 「정보보안담당자 김병모 / 연락처: 063-210-9390」. **2026-12-30:** 성공 스토리는 `GET /api/success-stories`만 표시. 등록·수정·삭제는 메인에 두지 않음 |
+| 메인 | `index.html` | 학교 선택 불필요(로그인 후 소속). 현황은 `site_stats`. **2026-12-29:** 푸터 「선생님 사용설명서 PDF」 → `manuals/jjobb-teacher-manual.pdf`. 푸터에 「정보보안담당자 김병모 / 연락처: 063-210-9390」. **2026-12-30:** 성공 스토리는 `GET /api/success-stories`만 표시. 등록·수정·삭제는 메인에 두지 않음. **2026-12-31:** 노출 중인 팝업 안내문(`js/popup.js`, `dashboard.html`도 동일) |
 | 로그인 | `login.html` | 유지. 「비밀번호 찾기」 → 관리자 요청 안내 펼침 |
 | 회원가입 | `register.html` | 학교 목록 `GET /api/schools`. **유형: 졸업생·선생님·기업**. 졸업생: 후속관리(필수)·올케어(선택) 온라인 확인·체크 → 관리자 `consent-print.html` 2장 증빙. |
 | 취업상담카드 | `counseling-card.html` | 상담일지에서 진입. 학생 정보 자동기입(교사 수정 가능)·체크·사진 → PDF/DOCX |
@@ -76,7 +76,7 @@ v1은 다페이지 HTML이다. 라우터 프레임워크 없이 **페이지 파�
 - 교육프로그램: 졸업생 신청 + 교사/관리자 「신청자」 이력
 - 상담교사로 지정되지 않은 교사: 진로상담·상담일지 메뉴 숨김(사이드바+상단), 직접 접근 시 대시보드로 이동
 - 경력 관리(`career.html`) 상단 네비: 다른 업무 페이지와 동일하게 「도움말」 링크 (REQ-PLT-008)
-- 관리자 메뉴(`#adminMenuSection`): 모든 페이지에서 `auth.normalizeAdminMenu()`로 같은 목록 후 권한 필터 — admin 7개, school_admin 5개(회원·게시판·코드·공지·성공 스토리)
+- 관리자 메뉴(`#adminMenuSection`): 모든 페이지에서 `auth.normalizeAdminMenu()`로 같은 목록 후 권한 필터 — admin 8개, school_admin 6개(회원·게시판·코드·공지·성공 스토리·팝업 관리)
 - 기업 사이드바: 모든 페이지에서 「공고 등록」「기업 프로필」 동일 표시(`ensureCompanyMenuLinks`), 빈 구분 제목은 숨김
 
 ### 기업 가입·공고 (2026-11-27 정책 변경)
@@ -109,6 +109,7 @@ v1은 다페이지 HTML이다. 라우터 프레임워크 없이 **페이지 파�
 | 게시판 | `admin-board.html` | API만. Sprint 5: 블라인드 버튼(`include_blinded`) |
 | 공지/행사 | `admin-announcements.html` | 견학 모듈과 정렬. **2026-12-30:** 산업체 견학 탭은 `/api/field-trips` 등록·수정·삭제. 삭제하면 공개 `industry-visit.html`에서도 사라짐 |
 | 성공 스토리 | `admin-success-stories.html` | **2026-12-30:** 관리자 메뉴. `GET /api/success-stories/manage`, 등록·수정·삭제. 메인 `index.html`은 목록만 |
+| 팝업 관리 | `admin-popups.html` | **2026-12-31:** 관리자 메뉴(`field_trips` write). 제목·내용·이미지·링크·기간·순서·사용 여부로 등록·수정·삭제, 미리보기. 시스템 관리자는 전체 공개 또는 학교 선택, 학교 관리자는 소속 학교만. 표시(`js/popup.js`): 메인·대시보드, 여러 건은 넘겨 보기, 외부 링크는 새 탭. 닫으면 같은 탭에서 다시 안 뜸(sessionStorage), 「오늘 하루 보지 않기」는 쿠키에 팝업 번호만 저장 |
 | 코드 | `admin-codes.html` | 학교 등록: **주 담당자 필수** + 로고 업로드(`POST …/logo`). `GET/POST/PATCH /api/schools`. LocalStorage 삭제 |
 | (신규) 학교 관리 | `admin-schools.html` | system_admin |
 | **권한 매트릭스** | `admin-permissions.html` | system_admin — 역할별 `company_approval` 부여/회수 |
@@ -180,4 +181,4 @@ v1은 다페이지 HTML이다. 라우터 프레임워크 없이 **페이지 파�
 - **D10 REQ-JOB-006:** 기업 대시보드 총 지원자/조회수 `Number()` 합산.
 - **D11:** `auth.updateAuthUI()`가 `#userMenu` 유무와 관계없이 `#userName`을 채움 → 대시보드·채용 헤더에 사용자 이름(JWT로 즉시, `/me` 후 갱신).
 - **박람회·자격증 목록 + 전국 지역 (2026-11-09, REQ-IAM-003):** `job-fair.html`·`certification-support.html`이 토큰 없이 `/api/announcements/:type`을 호출해 서버가 비로그인으로 보고 `school_id IS NULL` 공지만 반환 → 관리자가 등록한(학교 지정) 공지가 안 보였음. 로그인 시 `Authorization` 헤더 전송으로 수정. 공용 `js/regions.js`(시/도 17 + 시/군/구 229, 온라인): `admin-announcements.html` 장소를 시/도·시/군/구·상세 장소로 입력(저장 형식 `"시/도 시/군/구 상세"`), `job-fair.html` 지역 필터를 시/도 → 시/군/구 2단계로 교체(기존 자유 입력 장소는 이름으로 추정 매칭). 수정 화면 날짜는 `formatLocalDate`로 채움(ISO 문자열이라 비던 문제).
-- **관리자 사이드바 통일 (REQ-IAM-008):** `admin-*.html` 6개 화면의 왼쪽 메뉴가 화면마다 달랐음(권한 매트릭스·공지사항 관리 누락, `data-menu` 없음). 모두 대시보드 `#adminMenuSection`과 같은 항목·순서·`data-menu`/`data-menu-min`으로 통일 — 대시보드, 회원 관리, 권한 매트릭스, 채용공고 관리, 게시판 관리, 코드 관리, 공지사항 관리. **2026-12-30:** 성공 스토리(`admin-success-stories.html`)를 공지사항 관리 다음에 추가. 새 관리자 화면 추가 시 `admin-*.html` 사이드바와 `auth.normalizeAdminMenu()`를 함께 수정.
+- **관리자 사이드바 통일 (REQ-IAM-008):** `admin-*.html` 6개 화면의 왼쪽 메뉴가 화면마다 달랐음(권한 매트릭스·공지사항 관리 누락, `data-menu` 없음). 모두 대시보드 `#adminMenuSection`과 같은 항목·순서·`data-menu`/`data-menu-min`으로 통일 — 대시보드, 회원 관리, 권한 매트릭스, 채용공고 관리, 게시판 관리, 코드 관리, 공지사항 관리. **2026-12-30:** 성공 스토리(`admin-success-stories.html`)를 공지사항 관리 다음에 추가. **2026-12-31:** 그 다음에 팝업 관리(`admin-popups.html`) 추가. 새 관리자 화면 추가 시 `admin-*.html` 사이드바와 `auth.normalizeAdminMenu()`를 함께 수정.

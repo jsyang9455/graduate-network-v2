@@ -205,6 +205,21 @@
 | POST | `/api/success-stories` | 관리자 | `admin-success-stories.html` |
 | PUT/DELETE | `/api/success-stories/:id` | 관리자. DELETE는 소프트 삭제 | `admin-success-stories.html` |
 
+### Popups (2026-12-31)
+
+| Method | Path | 조건 | REQ |
+|--------|------|------|-----|
+| GET | `/api/popups` | 공개(토큰 선택). 사용 중이고 오늘(KST)이 기간 안인 전체 공개 팝업 + 로그인 사용자의 소속 학교 팝업. 최대 10건 | IAM-009 |
+| GET | `/api/popups/:id/image` | 노출 중인 전체 공개 이미지는 공개. 학교 팝업은 같은 학교 회원, 숨김·기간 외는 관리 가능한 관리자만. 그 외 404 | PLT-004 |
+| GET | `/api/popups/manage` | 관리자 + `field_trips` write. 학교 관리자는 소속 학교만 | IAM-009, PLT-003 |
+| POST | `/api/popups` | 위와 같음. `multipart/form-data` 또는 JSON | PLT-002~004 |
+| PUT/DELETE | `/api/popups/:id` | 위와 같음. 다른 학교·전체 공개 팝업은 학교 관리자에게 403. DELETE는 행과 이미지를 지운다 | IAM-009, PLT-003 |
+
+- 필드: `title`(필수, 100자), `body`(2000자), `image`(JPG·PNG·GIF·WEBP, 5MB, 파일 내용으로 판별), `remove_image`, `link_url`(http(s) 또는 `/경로`·`jobs.html`), `link_label`(30자), `start_date`, `end_date`, `is_active`, `sort_order`(0~9999). `body`와 이미지 중 하나는 필수
+- `school_id`는 시스템 관리자만 지정(빈 값 = 전체 공개). 학교 관리자는 항상 소속 학교
+- PUT은 전체 교체. 이미지를 보내지 않으면 기존 이미지 유지
+- 오류: 400 `VALIDATION`, 403 `FORBIDDEN`, 404 `NOT_FOUND`, 409 `CONFLICT`, 413 `FILE_TOO_LARGE`. 등록·수정·삭제는 감사 로그(`popup.*`)
+
 ### Field trips
 
 | Method | Path | REQ |
